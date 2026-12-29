@@ -4,7 +4,7 @@ Crystal Voxel is an independent derivative fork of Dramatic Shape 1.9.2 for the 
 
 ## Install or update
 
-> **iPad users must fully close G1R after installing or updating this mod.** Open the App Switcher, swipe the G1R preview up to close it, then launch G1R again. Returning to the Home Screen alone leaves G1R running.
+> **iOS users must fully close G1R after installing or updating this mod.** Open the App Switcher, swipe the G1R preview up to close it, then launch G1R again. Returning to the Home Screen alone leaves G1R running.
 
 1. Back up your saves and keep your previous mod ZIP. Use a compatible host with mod API 2 and your own game data.
 2. Disable the previous Crystal Voxel or Dramatic Shape build. Import this ZIP through the Mods manager and enable only one copy. If installing manually, place manifest.json directly inside mods/DRAMATIC_SHAPE/ in a clean folder.
