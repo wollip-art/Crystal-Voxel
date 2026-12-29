@@ -1,4 +1,4 @@
-# Crystal Voxel | Preview 15
+# Crystal Voxel | Preview 18
 
 Crystal Voxel is an independent derivative fork of Dramatic Shape 1.9.2 for the Gen 1 and Gen 2 recompilation project. This build keeps the DRAMATIC_SHAPE identifier for existing settings.
 
@@ -12,6 +12,17 @@ Crystal Voxel is an independent derivative fork of Dramatic Shape 1.9.2 for the 
 4. To roll back, disable this build, restore the previous mod folder or ZIP and restart.
 
 ## What's new
+
+- Recessed shafts and leveled crossing paths in Sprout Tower and Tin Tower.
+- Corrected Olivine Lighthouse wall heights and window placement.
+
+- Restored the Battle Tower exterior and surrounding trees, fences and signs.
+- Leveled Route 24 at Cerulean City and corrected raised grass and path tiles.
+- Restored water and rounded dock posts at both ports.
+
+- Route 34 Day Care: the outer tree rows now use 3D voxel geometry instead of flat blocks.
+- National Park: restore a shallow masonry fountain basin, reflective water, flat surrounding paths and voxel border trees.
+- Invalidate old terrain meshes so the geometry rebuilds on first launch.
 
 - Sprout Tower: the existing central pillar sways side to side on all three floors. The base stays rooted.
 

@@ -237,6 +237,12 @@ return {
     TILESET_AERODACTYL_WORD_ROOM = {
       wall = { 10, 11 },
     },
+    TILESET_BATTLE_TOWER_OUTSIDE = {
+      ground = { 5, 6 },
+      cylinder = { 19, 21, 30, 31, 62, 63 },
+      post = { 89, 90 },
+      signpost = { 78, 79, 94, 95 },
+    },
     TILESET_BATTLE_TOWER_INSIDE = {
       -- preview8t: nothing hung on a wall lies on top of it
       wall_top_art = { [72] = 68, [74] = 68, [80] = 68, [84] = 68, [73] = 69, [81] = 69, [85] = 69, [93] = 91 },
@@ -358,6 +364,12 @@ return {
       table = { 47 },
     },
     TILESET_PARK = {
+      -- Preview16: flat water and a low masonry basin, independent of WALL collision.
+      water = { 20 },
+      bed = { 21 },
+      heights = { bed = 4 },
+      ground = { 0, 6, 22 },
+      cylinder = { 12, 13, 14, 15, 28, 29, 30, 31, 44, 45, 46, 47, 60, 61, 62, 63 },
       -- Gen 2 Edition preview6: National Park's wooden railing (arched tops
       -- 35/36, rails 51/52, curls 37/38 over 53/54, posts 43, the upright
       -- runs 27/67/83). Unlisted, every piece was a solid 16px wall, and
@@ -419,7 +431,7 @@ return {
       water = { 20 },
       -- preview7: plain path ($06) stays flat in a fenced-off patch with
       -- no walkable cell (west of Goldenrod's Radio Tower rose as a slab)
-      ground = { 6 },
+      ground = { 5, 6 },
       -- hand-placed: the Johto tree (30/31 over 62/63) as round hulls
       -- hand-placed: tall grass (4) gets the tufts
       -- hand-placed: the town signs / mailboxes (78/79 over 94/95)
@@ -432,7 +444,7 @@ return {
       -- this tileset (they are Goldenrod's and Azalea's orange trees), so
       -- they stay hulls, and $2F (47) is the pink brick plaza under the
       -- Route 35 gate, not a tree -- it stood there as raised blue slabs.
-      cylinder = { 30, 31, 46, 62, 63, 43, 44, 45, 59, 60, 61, 75, 76, 77 },
+      cylinder = { 19, 21, 30, 31, 46, 62, 63, 43, 44, 45, 59, 60, 61, 75, 76, 77 },
       -- preview7: the same ids also draw Goldenrod's river bank (a run of
       -- 59 down the shore, 75/76 along it). Beside water they are the
       -- shore and stay on the water sheet -- as hulls they stood as a row
@@ -457,6 +469,7 @@ return {
       wall = { 10, 11 },
     },
     TILESET_KANTO = {
+      ground = { 44, 57 },
       -- preview7: water ($14) by TILE as well as by cell collision -- past
       -- the map's edge (the border ring) there is no collision to ask, and
       -- ring water stood as a raised blue plateau
@@ -567,6 +580,8 @@ return {
       heights = { stool = 7 },
     },
     TILESET_PORT = {
+      water = { 20 },
+      cylinder = { 1, 2, 17, 18 },
       bookcase = { 69 },
       wall = { 13 },
     },
@@ -3827,6 +3842,14 @@ return {
   -- the flood itself, which every model here depends on, for one scenery
   -- placement.
   buildings = {
+    TILESET_PARK = {
+      -- The complete park border tree uses the existing round tree model.
+      { id = "park_border_tree", vox = "tree_large_kanto_day", voxPitch = -1,
+        tiles = { { 12, 13, 14, 15 }, { 28, 29, 30, 31 },
+                  { 44, 45, 46, 47 }, { 60, 61, 62, 63 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+    },
     -- Gen 2 Edition (Wollip + AI): every Johto house drawing found on the
     -- maps (a 16/17/18 roof over walls down to the 1..22 footing), each
     -- modelled like Gen 1's gabled houses: the roof rows as depth under a
@@ -7000,6 +7023,38 @@ return {
     },
     TILESET_BATTLE_TOWER_OUTSIDE = {
       {
+        id = "tower_tree_tall",
+        vox = "crystal_pine_tall", voxSpread = 1.1,
+        voxOffset = { 0, 0, 16 },
+        tiles = { { 30, 31 }, { 19, 21 }, { 19, 21 }, { 62, 63 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "tower_tree_short",
+        vox = "crystal_pine_short", voxSpread = 1.1,
+        tiles = { { 30, 31 }, { 62, 63 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      -- preview7: Goldenrod's and Azalea's round orange 32px trees as the
+      -- big MagicaVoxel tree (Ilex Forest's), recoloured from the tree's
+      -- own tiles (VoxelScene VOX_SAMPLE).
+      {
+        id = "tower_round_tree",
+        vox = "tree_large_kanto_day",
+        voxPitch = -1,
+        tiles = {
+          { 43, 44, 44, 45 },
+          { 59, 60, 60, 61 },
+          { 59, 60, 60, 61 },
+          { 75, 76, 76, 77 },
+        },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0,
+      },
+      -- Crystal stores tower artwork above the reserved tile range.
+      {
         frontEave = 4,
         id = "gen2c_battle_tower",
         roofBack = 2,
@@ -7009,26 +7064,26 @@ return {
         seal = "n",
         slab = 4,
         tiles = {
-          { 160, 161, 161, 161, 161, 161, 162, 99, 100, 101, 102, 100, 107, 165, 161, 161, 161, 161, 161, 166 },
-          { 167, 168, 0, 0, 0, 0, 169, 115, 116, 117, 118, 116, 124, 170, 0, 0, 0, 0, 171, 172 },
-          { 126, 142, 164, 164, 164, 164, 174, 99, 100, 101, 102, 100, 107, 175, 163, 163, 163, 163, 143, 125 },
-          { 96, 126, 173, 173, 173, 173, 173, 115, 116, 117, 118, 116, 124, 173, 173, 173, 173, 173, 125, 108 },
-          { 126, 96, 97, 109, 109, 109, 98, 99, 100, 101, 102, 100, 107, 97, 109, 109, 109, 98, 108, 125 },
-          { 96, 126, 112, 113, 113, 113, 114, 115, 116, 117, 118, 116, 124, 112, 113, 113, 113, 114, 125, 108 },
-          { 126, 96, 97, 109, 109, 109, 98, 99, 100, 101, 102, 100, 107, 97, 109, 109, 109, 98, 108, 125 },
-          { 96, 126, 112, 113, 113, 113, 114, 115, 116, 117, 118, 116, 124, 112, 113, 113, 113, 114, 125, 108 },
-          { 126, 96, 97, 109, 109, 109, 98, 99, 100, 101, 102, 100, 107, 97, 109, 109, 109, 98, 108, 125 },
-          { 96, 126, 112, 113, 113, 113, 114, 115, 116, 117, 118, 116, 124, 112, 113, 113, 113, 114, 125, 108 },
-          { 126, 96, 97, 109, 109, 109, 98, 99, 100, 101, 102, 100, 107, 97, 109, 109, 109, 98, 108, 125 },
-          { 96, 126, 112, 113, 113, 113, 114, 115, 116, 117, 118, 116, 124, 112, 113, 113, 113, 114, 125, 108 },
-          { 126, 96, 97, 109, 109, 109, 98, 99, 100, 101, 102, 100, 107, 97, 109, 109, 109, 98, 108, 125 },
-          { 96, 126, 112, 113, 113, 113, 114, 115, 116, 117, 118, 116, 124, 112, 113, 113, 113, 114, 125, 108 },
-          { 126, 96, 97, 109, 109, 109, 98, 99, 100, 101, 102, 100, 107, 97, 109, 109, 109, 98, 108, 125 },
-          { 96, 126, 112, 113, 113, 113, 114, 115, 116, 117, 118, 116, 124, 112, 113, 113, 113, 114, 125, 108 },
-          { 96, 96, 97, 109, 135, 128, 0, 129, 130, 131, 132, 130, 133, 0, 134, 136, 109, 111, 108, 108 },
-          { 155, 96, 97, 109, 137, 144, 145, 146, 146, 146, 146, 146, 146, 147, 148, 138, 110, 111, 108, 159 },
-          { 6, 155, 156, 157, 139, 127, 176, 153, 149, 150, 149, 150, 153, 179, 141, 140, 157, 158, 159, 6 },
-          { 6, 6, 6, 6, 6, 6, 177, 154, 151, 152, 151, 152, 154, 178, 6, 6, 6, 6, 6, 6 },
+          { 192, 193, 193, 193, 193, 193, 194, 131, 132, 133, 134, 132, 139, 197, 193, 193, 193, 193, 193, 198 },
+          { 199, 200, 0, 0, 0, 0, 201, 147, 148, 149, 150, 148, 156, 202, 0, 0, 0, 0, 203, 204 },
+          { 158, 174, 196, 196, 196, 196, 206, 131, 132, 133, 134, 132, 139, 207, 195, 195, 195, 195, 175, 157 },
+          { 128, 158, 205, 205, 205, 205, 205, 147, 148, 149, 150, 148, 156, 205, 205, 205, 205, 205, 157, 140 },
+          { 158, 128, 129, 141, 141, 141, 130, 131, 132, 133, 134, 132, 139, 129, 141, 141, 141, 130, 140, 157 },
+          { 128, 158, 144, 145, 145, 145, 146, 147, 148, 149, 150, 148, 156, 144, 145, 145, 145, 146, 157, 140 },
+          { 158, 128, 129, 141, 141, 141, 130, 131, 132, 133, 134, 132, 139, 129, 141, 141, 141, 130, 140, 157 },
+          { 128, 158, 144, 145, 145, 145, 146, 147, 148, 149, 150, 148, 156, 144, 145, 145, 145, 146, 157, 140 },
+          { 158, 128, 129, 141, 141, 141, 130, 131, 132, 133, 134, 132, 139, 129, 141, 141, 141, 130, 140, 157 },
+          { 128, 158, 144, 145, 145, 145, 146, 147, 148, 149, 150, 148, 156, 144, 145, 145, 145, 146, 157, 140 },
+          { 158, 128, 129, 141, 141, 141, 130, 131, 132, 133, 134, 132, 139, 129, 141, 141, 141, 130, 140, 157 },
+          { 128, 158, 144, 145, 145, 145, 146, 147, 148, 149, 150, 148, 156, 144, 145, 145, 145, 146, 157, 140 },
+          { 158, 128, 129, 141, 141, 141, 130, 131, 132, 133, 134, 132, 139, 129, 141, 141, 141, 130, 140, 157 },
+          { 128, 158, 144, 145, 145, 145, 146, 147, 148, 149, 150, 148, 156, 144, 145, 145, 145, 146, 157, 140 },
+          { 158, 128, 129, 141, 141, 141, 130, 131, 132, 133, 134, 132, 139, 129, 141, 141, 141, 130, 140, 157 },
+          { 128, 158, 144, 145, 145, 145, 146, 147, 148, 149, 150, 148, 156, 144, 145, 145, 145, 146, 157, 140 },
+          { 128, 128, 129, 141, 167, 160, 0, 161, 162, 163, 164, 162, 165, 0, 166, 168, 141, 143, 140, 140 },
+          { 187, 128, 129, 141, 169, 176, 177, 178, 178, 178, 178, 178, 178, 179, 180, 170, 142, 143, 140, 191 },
+          { 6, 187, 188, 189, 171, 159, 208, 185, 181, 182, 181, 182, 185, 211, 173, 172, 189, 190, 191, 6 },
+          { 6, 6, 6, 6, 6, 6, 209, 186, 183, 184, 183, 184, 186, 210, 6, 6, 6, 6, 6, 6 },
         },
       },
       {

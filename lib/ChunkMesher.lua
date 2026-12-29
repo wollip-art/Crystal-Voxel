@@ -803,6 +803,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
              and (topTile == 86 or topTile == 87) and tile ~= topTile then
             topTile = 2
           end
+          -- Keep the window and moss bands on the vertical wall faces.
+          if s.lighthouse then topTile = 74 + tx % 2 end
           if s.gateRail and topTile == 7 then
             if tile == 7 then vTop, vBot = 0, 4 else vTop, vBot = 4, 8 end
           end
@@ -835,7 +837,13 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
               local y1 = math.min(h, band * 8 + 8)
               if y1 > y0 then
                 local src, shade = tile, Voxel3D.FACE_SHADE[d]
-                if s.gateRail then
+                if s.lighthouse then
+                  src = tile
+                  if band > 0 then
+                    local prev = S.tileAt[keyOf(tx,ty-1)]
+                    src = (prev == 78 or prev == 90 or prev == 91) and prev or (74 + tx % 2)
+                  end
+                elseif s.gateRail then
                   src = 36 + ((d == 5 or d == 6) and tx or ty) % 2
                 elseif run then
                   -- fold the structure's artwork up this face: band k

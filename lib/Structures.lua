@@ -286,6 +286,10 @@ function Structures.forMap(map)
           if above and above.class == "wall" then tile = wallUnder[tile] end
         end
         local s = TileShape.at(map, shapes, tile, tx, ty)
+        -- The bridge deck reaches the Cerulean seam at walking height.
+        if tile == 75 and map.id == "ROUTE_24" and def.tileset == "TILESET_KANTO" then
+          s = {class="ground",art="flat",h=0,authored=true}
+        end
         -- Reef stones have their own geometry. Exclude them from wall
         -- grouping so adjacent shore tiles cannot inherit a vertical slab.
         if tile==88 and (def.tileset=="TILESET_JOHTO" or def.tileset=="TILESET_JOHTO_MODERN") then
@@ -300,6 +304,33 @@ function Structures.forMap(map)
         -- unbuilt so the black void shows through, as it does in 2D.
         if not (indoorVoid and s and s == shapes.classes.void) then
           shapeAt[k], tileAt[k] = s, tile
+        end
+      end
+    end
+  end
+
+  -- Tower shafts are drawn looking down. Keep the lips at deck height
+  -- and recess the dark courses so they cannot hide the crossing paths.
+  local tower = def.tileset == "TILESET_TOWER" and
+    (map.id:match("^TIN_TOWER_%d+F$") or map.id:match("^SPROUT_TOWER_%d+F$"))
+  local lighthouse = def.tileset == "TILESET_LIGHTHOUSE" and map.id:match("^OLIVINE_LIGHTHOUSE_%d+F$")
+  if tower or lighthouse then
+    local deck = {class="ground",art="flat",h=0,authored=true}
+    local shaft = {class="ground",art="flat",h=-9,authored=true}
+    local stone = {class="wall",art="top",h=16,authored=true,lighthouse=true}
+    local masonry = {[74]=true,[75]=true,[76]=true,[77]=true,[78]=true,
+                     [90]=true,[91]=true,[94]=true,[95]=true}
+    for y=0,th-1 do
+      for x=0,tw-1 do
+        local k=keyOf(x,y)
+        local id=tileAt[k]
+        if tower then
+          if id==27 then shapeAt[k]=shaft
+          elseif id==10 or id==11 or id==26 or id==3 or id==70 or id==71 or id==86 or id==87 then
+            shapeAt[k]=deck
+          end
+        elseif masonry[id] then
+          shapeAt[k]=stone
         end
       end
     end
