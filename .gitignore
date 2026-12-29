@@ -1,0 +1,12 @@
+# Local saves, ROMs, caches, and packages
+/baseroms/
+/mod_cache/
+/saves/
+*.gb
+*.gbc
+*.gba
+*.z64
+*.n64
+*.sav
+*.zip
+*.log

@@ -1,0 +1,41 @@
+{
+  "id": "DRAMATIC_SHAPE",
+  "name": "Crystal Voxel - Preview 15",
+  "version": "1.15.0+ipad-v1.06-g2pre15",
+  "api": 2,
+  "entry": "main.lua",
+  "profile": "content",
+  "category": "GRAPHICS",
+  "game_version": "0.0.0-dev || >=0.1.37 <2.0.0",
+  "priority": 100,
+  "dependencies": [],
+  "optional_dependencies": [
+    "VOXEL_VR"
+  ],
+  "conflicts": [
+    "ds_fp_ceiling"
+  ],
+  "permissions": [
+    "engine_internals"
+  ],
+  "affects_link": false,
+  "description": "Sprout Tower beams gently sway on all three floors. Crystal Voxel, a derivative fork with dynamic daylight, window rays and nighttime entrance lights. Draws the overworld as a 3D diorama. Optional PCVR via VoxelVR. Optional Stadium ROM (baseroms/) for 3D-BTL STADIUM models. iPad Edition v1.06 by Wollip + AI (vibe coded together): Gold/Silver/Crystal support (preview: Johto trees, houses, signs, tall grass, colours from the game; 3D MagicaVoxel pines, hop ledges, CUT trees, cave mouths and berry trees plus extra Johto/Kanto buildings merged from PotatoVoxel 1.9.6), black void and flush bookcases indoors, round 3D trash cans, crisp stairs everywhere, pulled-out bookshelves, door frames on room exits, healing balls in the machine tray, a 3D title logo, sunbeams and day-night windows indoors, a glowing healing machine, a Slowpoke poster in the Game Corner, Metal shader fixes, iPad-tuned 3D building, black void border with an adjustable 3D BORDER band, distance haze and vignette in T-SHIFT. Based on Dramatic Shape 1.9.2 by DramaticShape. 3D models and Gen 2 building templates from PotatoVoxel by ShaneMcGovernIE.",
+  "optional_imports": [
+    {
+      "id": "stadium1_rom",
+      "name": "Pokemon Stadium (USA) v1.0 ROM",
+      "file": "baserom.z64",
+      "format": "n64",
+      "md5": "ed1378bc12115f71209a77844965ba50",
+      "description": "Optional: enables 3D-BTL STADIUM models. Pokemon Stadium (USA) v1.0, 32 MiB, MD5 ed1378bc12115f71209a77844965ba50. Stored as baseroms/baserom.z64 in this mod root. In-game STADIUM ROM picker still works."
+    }
+  ],
+  "games": [
+    "red",
+    "blue",
+    "yellow",
+    "gold",
+    "silver",
+    "crystal"
+  ]
+}
