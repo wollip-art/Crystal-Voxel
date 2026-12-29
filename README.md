@@ -5,7 +5,9 @@ Explore G1R in 3D with voxel towns, map-based battles and lighting that follows 
 > [!IMPORTANT]
 > **On iPad, fully close G1R after installing or updating the mod, then start it again.** Open the App Switcher, swipe up on the G1R preview, then reopen G1R. Going to the Home Screen alone leaves the app running.
 
-## [Download Preview 14 RC1](https://github.com/wollip-art/Gen-2-Voxel-Mod/releases/tag/v1.14.0-rc.1)
+## Preview 14 RC1 installation
+
+Check [Releases](https://github.com/wollip-art/Gen-2-Voxel-Mod/releases) for availability. Install only once the mod ZIP appears under Assets.
 
 1. Back up your saves and keep a copy of the previous mod. Use a compatible G1R build with mod API 2 and your own game data.
 2. Download **Gen2Voxel-Preview14-RC1.zip** under Assets. GitHub’s automatic source archives contain repository documentation only.
