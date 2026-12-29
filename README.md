@@ -7,7 +7,7 @@ Explore G1R in 3D with voxel towns, map-based battles and lighting that follows 
 
 ## Preview 14 RC1 installation
 
-Check [Releases](https://github.com/wollip-art/Gen-2-Voxel-Mod/releases) for availability. Install only once the mod ZIP appears under Assets.
+[Download Preview 14 RC1](https://github.com/wollip-art/Gen-2-Voxel-Mod/releases/download/v1.14.0-rc.1/Gen2Voxel-Preview14-RC1.zip) or view the [release notes](https://github.com/wollip-art/Gen-2-Voxel-Mod/releases/tag/v1.14.0-rc.1).
 
 1. Back up your saves and keep a copy of the previous mod. Use a compatible G1R build with mod API 2 and your own game data.
 2. Download **Gen2Voxel-Preview14-RC1.zip** under Assets. GitHub’s automatic source archives contain repository documentation only.
@@ -18,7 +18,7 @@ Check [Releases](https://github.com/wollip-art/Gen-2-Voxel-Mod/releases) for ava
 
 Look for sunlight through the windows of the Goldenrod Flower Shop and warm pools of light outside Cherrygrove entrances at night. Try Day and Night under DAYTIME to compare them.
 
-Tested on Windows with OpenGL and a GTX 980 Ti. iPad and Metal testing is pending. Please report visual bugs with the device, G1R version, map, time setting and a screenshot.
+Tested on Windows with OpenGL and a GTX 980 Ti. Tested on iPad by Wollip. Please report visual bugs with the device, G1R version, map, time setting and a screenshot.
 
 ## Credits
 
