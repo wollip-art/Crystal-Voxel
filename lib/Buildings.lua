@@ -1669,7 +1669,7 @@ local function sideDoorsAt(map, tileset, tx, ty, bw, bh, t)
     if world and world.maps then defs = world.maps end
   end
   local warps = map.def and map.def.warps
-  if not (defs and warps and warps[1]) then return nil end
+  if not ((gen2 or defs) and warps and warps[1]) then return nil end
 
   local out, seen = nil, {}
   -- Match the actual stamped model origin/extent, including seam gates.
@@ -1679,27 +1679,41 @@ local function sideDoorsAt(map, tileset, tx, ty, bw, bh, t)
   local carpetSide = { [0x70] = "n", [0x76] = "e", [0x7e] = "w",
                        [0x78] = "s" }
   for _, w in ipairs(warps) do
-    local dest = defs[w.destMap]
-    if dest and type(dest.tileset) == "string"
-       and dest.tileset:find("GATE", 1, true)
-       and map:isWalkableCell(w.x, w.y)
-       and (gen2 or not map:isDoorTileCell(w.x, w.y)) then
-      -- A Gen 2 door collision is not evidence of drawn door art, while
-      -- the Gen 1 predicate really does identify a drawn facade tile.
-      -- Gen 2 directional carpets also tell us which wall is entered.
+    local dest = defs and defs[w.destMap or w.destMapId]
+    local gate = dest and type(dest.tileset) == "string"
+                 and dest.tileset:find("GATE", 1, true)
+    -- Crystal's outdoor side entrances include non-gate destinations.
+    -- The warp and adjoining flank are available even during cache builds.
+    local x,y = w.x,w.y
+    local collision = gen2 and map:cellCollision(x,y)
+    local expected = carpetSide[collision]
+    local johto = tileset.id == "TILESET_JOHTO" or tileset.id == "TILESET_JOHTO_MODERN"
+    local mat = gen2 and johto and map:tileAt(x*2,y*2)==64
+    local lateral = gen2 and (mat or expected=="e" or expected=="w")
+    if (gate or gen2) and (lateral or map:isWalkableCell(x,y))
+       and (gen2 or not map:isDoorTileCell(x,y)) then
       local lx = w.x * 16 - tx * 8
       local lz = w.y * 16 - (ty * 8 + zShift)
       local side, off
-      if lz == -16 and lx >= 0 and lx + DOOR <= width then
+      if gate and lz == -16 and lx >= 0 and lx + DOOR <= width then
         side, off = "n", lx
       elseif lx == -16 and lz >= 0 and lz + DOOR <= depth then
         side, off = "w", lz
       elseif lx == width and lz >= 0 and lz + DOOR <= depth then
         side, off = "e", lz
       end
+      if gen2 and not side and lateral and lz >= 0 and lz + DOOR <= depth then
+        -- Some entry triggers occupy the outermost cell of the footprint.
+        if lx == 0 and expected == "w" then side, off = "w", lz
+        elseif lx == width - DOOR and expected == "e" then side, off = "e", lz end
+      end
       if side and gen2 then
-        local expected = carpetSide[map:cellCollision(w.x, w.y)]
-        if expected and expected ~= side then side = nil end
+        if side == "n" then
+          if expected and expected ~= side then side = nil end
+        elseif not mat and ((expected and expected ~= side)
+            or (not lateral and map.isDoorTileCell and map:isDoorTileCell(x,y))) then
+          side = nil
+        end
       end
       if side then
         local key = side .. off

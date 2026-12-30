@@ -1,4 +1,4 @@
-# Crystal Voxel | Preview 18
+# Crystal Voxel | Preview 19
 
 Crystal Voxel is an independent derivative fork of Dramatic Shape 1.9.2 for the Gen 1 and Gen 2 recompilation project. This build keeps the DRAMATIC_SHAPE identifier for existing settings.
 
@@ -13,6 +13,7 @@ Crystal Voxel is an independent derivative fork of Dramatic Shape 1.9.2 for the 
 
 ## What's new
 
+- Render side doors at east and west entrance warps even when the destination is not a gatehouse.
 - Recessed shafts and leveled crossing paths in Sprout Tower and Tin Tower.
 - Corrected Olivine Lighthouse wall heights and window placement.
 
