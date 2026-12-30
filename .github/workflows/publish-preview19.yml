@@ -1,0 +1,26 @@
+name: Publish Crystal Voxel Preview 19
+on:
+  push:
+    branches: [publish-preview19]
+permissions:
+  contents: write
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ab0e417c1581f7a5d6e7f39c5fdbf50890dc30af
+          persist-credentials: false
+      - name: Package and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          grep -q '1.19.0+ipad-v1.06-g2pre19' manifest.json
+          zip -qr Crystal-Voxel-Preview19.zip README.md assets data lib main.lua manifest.json
+          unzip -tq Crystal-Voxel-Preview19.zip
+          gh release create preview19 Crystal-Voxel-Preview19.zip --target ab0e417c1581f7a5d6e7f39c5fdbf50890dc30af --latest --title 'Crystal Voxel Preview 19' --notes 'Gen 2 buildings with east or west entrances now display doors even when the destination is outside the gatehouse category. The geometry cache refreshes on update.
+
+          Install Crystal-Voxel-Preview19.zip from Assets. On iPad, fully close G1R in the App Switcher after installation and reopen it.'
+          gh release view preview19 --json assets --jq '.assets[].name' | grep -Fx Crystal-Voxel-Preview19.zip
