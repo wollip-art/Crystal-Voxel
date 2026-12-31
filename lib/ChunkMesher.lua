@@ -959,7 +959,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           -- which is right -- a sign at the waterline stands on a plot, not
           -- on the pond.
           topQuad(x0, z0, h, plainTop(s, topTile),
-                  s.art == "upright" and VOLUME_TOP_SHADE or 1,
+                  s.topShade or s.art == "upright" and VOLUME_TOP_SHADE or 1,
                   (s.class == "water") and waterPush or nil, vTop, vBot)
         end
 
