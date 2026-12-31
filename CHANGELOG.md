@@ -8,6 +8,8 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Counters are one level surface with clean corners. In the Dept. Stores the corner stood up as a block, and countertop was drawn up the counter's sides and across the top of the wall behind it. The sides now show the counter's own panel.
 - The Goldenrod Bike Shop's counter is counter height, with a 3D cash register on it.
 - Counter corners in the Pokémon Centers, the Battle Tower and Viridian's Trainer House are fixed too.
+- Goldenrod's railroad lies level with the ground, with wooden sleepers and steel rails, instead of standing up as big blocks. The Magnet Train's track in both stations does too.
+- The Magnet Train is a new 3D model in both stations: a rounded body on the rails, a pointed nose with a wrap-round windscreen at each end, sunken doors and a big lit window.
 
 ## 1.20.0
 
