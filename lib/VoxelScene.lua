@@ -176,9 +176,11 @@ end
 
 -- The Strength boulder and the Rock Smash rock: solid models where the game
 -- has flat sprites. They are still the game's own objects, so a boulder
--- slides wherever the push takes it.
+-- slides wherever the push takes it. The odd tree on Route 36 is another.
 local ROCKS = { strength_boulder = true, smash_rock = true }
 local RockSmash = V.require("RockSmash")
+local TreeDance = V.require("TreeDance")
+local ODD_TREE = TreeDance.MODEL
 
 local function mixColor(a, b, t)
   return { math.floor(a[1] + (b[1] - a[1]) * t + 0.5),
@@ -208,10 +210,18 @@ local function rockRamp(pal)
            mixColor(pal[2], pal[3], 0.75), mixColor(pal[3], pal[4], 0.5) }
 end
 
+-- The odd tree's: bark and its shade, leaves and theirs. The sprite's
+-- light colour is the bark and its middle one the leaf balls.
+local function oddTreeRamp(pal)
+  return { pal[2], mixColor(pal[2], pal[4], 0.3),
+           pal[3], mixColor(pal[3], pal[4], 0.45) }
+end
+
 local function spriteVoxTexture(name, sprite, colors)
-  if ROCKS[name] then
+  local ramp = ROCKS[name] and rockRamp or name == ODD_TREE and oddTreeRamp
+  if ramp then
     local ok, tex = pcall(function()
-      return VoxAssets().texture(rockRamp(objectColors(sprite, colors)))
+      return VoxAssets().texture(ramp(objectColors(sprite, colors)))
     end)
     if ok and tex then return tex end
   end
@@ -219,9 +229,10 @@ local function spriteVoxTexture(name, sprite, colors)
 end
 
 -- How far south of its cell an entity's card stands. A rock is no card:
--- it fills its cell, so it stands exactly on it.
+-- it fills its cell, so it stands exactly on it. So does the odd tree.
 local function standOffset(sprite, dy)
-  return ROCKS[spriteVox(sprite.def)] and 0 or dy
+  local name = spriteVox(sprite.def)
+  return (ROCKS[name] or name == ODD_TREE) and 0 or dy
 end
 
 -- What the active display mode actually paints with.
@@ -931,6 +942,7 @@ local function posesOf(state, spriteColors)
   local me = nil
   local dy = spriteYOffset()
   RockSmash.step(state.map)
+  TreeDance.step(state)
   for _, g in ipairs(state.ghosts or {}) do
     local sprite, vx, vy, facing, phase, flip = g.npc:pose()
     posed[#posed + 1] = {
@@ -950,9 +962,10 @@ local function posesOf(state, spriteColors)
         lift = e.py - vy, colors = colors,
       }
       local rock = spriteVox(sprite.def)
-      if not ROCKS[rock] or RockSmash.pose(e, rock, p) then
-        posed[#posed + 1] = p
-      end
+      local still = true
+      if ROCKS[rock] then still = RockSmash.pose(e, rock, p)
+      elseif rock == ODD_TREE then still = TreeDance.pose(e, p) end
+      if still then posed[#posed + 1] = p end
       if e == state.player then
         me = p
         -- marked so the camera draw can leave the card out in first
@@ -1043,6 +1056,9 @@ local function drawCast(state, posed, atlasFor)
   end
   RockSmash.each(function(mesh, model, b)
     Voxel3D.draw(mesh, spriteVoxTexture(b.name, b.sprite, b.colors), model)
+  end)
+  TreeDance.each(function(mesh, model, d)
+    Voxel3D.draw(mesh, spriteVoxTexture(ODD_TREE, d.sprite, d.colors), model)
   end)
   -- back on for everything textured from the atlas again -- figures, grass
   -- and flowers all sample it, where the mask's coordinates are honest
@@ -1217,6 +1233,7 @@ local function shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
     put(p.facing); put(p.phase); put(p.flip and 1 or 0)
   end
   put(RockSmash.signature())
+  put(TreeDance.signature())
   for i = n + 1, #sigBuf do sigBuf[i] = nil end
   return table.concat(sigBuf, ",")
 end
@@ -1328,6 +1345,9 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
     end
   end
   RockSmash.each(function(mesh, model)
+    ShadowMap.draw(mesh, voxTexture(), model)
+  end)
+  TreeDance.each(function(mesh, model)
     ShadowMap.draw(mesh, voxTexture(), model)
   end)
   -- a staged fight's mons (VR frames only): the same cards the eye pass
