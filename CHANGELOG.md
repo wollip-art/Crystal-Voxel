@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- The left side wall of the Battle Tower is solid. A one-pixel gap in its outline used to hollow it out into black slots. The ground at its foot is path again, and the trees around it stand on grass.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.

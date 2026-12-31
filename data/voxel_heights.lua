@@ -7568,6 +7568,7 @@ return {
     TILESET_BATTLE_TOWER_OUTSIDE = {
       {
         id = "tower_tree_tall",
+        ground = 5,  -- drawn on grass, also beside the path
         vox = "crystal_pine_tall", voxSpread = 1.1,
         voxOffset = { 0, 0, 16 },
         tiles = { { 30, 31 }, { 19, 21 }, { 19, 21 }, { 62, 63 } },
@@ -7576,6 +7577,7 @@ return {
       },
       {
         id = "tower_tree_short",
+        ground = 5,  -- drawn on grass, also beside the path
         vox = "crystal_pine_short", voxSpread = 1.1,
         tiles = { { 30, 31 }, { 62, 63 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
@@ -7586,6 +7588,7 @@ return {
       -- own tiles (VoxelScene VOX_SAMPLE).
       {
         id = "tower_round_tree",
+        ground = 5,  -- drawn on grass, also beside the path
         vox = "tree_large_kanto_day",
         voxPitch = -1,
         tiles = {
@@ -7601,6 +7604,10 @@ return {
       {
         frontEave = 4,
         id = "gen2c_battle_tower",
+        ground = 6,  -- the path its own last row is drawn on
+        -- one missing outline pixel at each lower corner: the left one let
+        -- the silhouette flood into the whole pink side wall
+        plug = { { 8, 141 }, { 151, 141 } },
         roofBack = 2,
         roofCycle = { 2, 23 },
         roofFront = 8,
