@@ -1,0 +1,212 @@
+# Changelog
+
+Newest first.
+
+## Preview 19
+
+- Render side doors at east and west entrance warps even when the destination is not a gatehouse.
+
+## Preview 18
+
+- Recessed shafts and leveled crossing paths in Sprout Tower and Tin Tower.
+- Corrected Olivine Lighthouse wall heights and window placement.
+- Restored the Battle Tower exterior and surrounding trees, fences and signs.
+- Leveled Route 24 at Cerulean City and corrected raised grass and path tiles.
+- Restored water and rounded dock posts at both ports.
+- Route 34 Day Care: the outer tree rows now use 3D voxel geometry instead of flat blocks.
+- National Park: restore a shallow masonry fountain basin, reflective water, flat surrounding paths and voxel border trees.
+
+## Preview 15
+
+- Sprout Tower: the existing central pillar sways side to side on all three floors. The base stays rooted.
+- Renamed to Crystal Voxel, keeping the `DRAMATIC_SHAPE` identifier.
+
+## Preview 14 RC1
+
+- In Crystal, daylight enters through matching house windows. Its angle, reach and tint vary with the sun. Beams fade away at night.
+- Moving patches of shade soften outdoor daylight. At night, up to two nearby exterior doors cast warm light.
+- Lighting follows the existing clock controls. Rooms without matching windows receive no new rays.
+
+## Earlier development notes
+
+Preview 9d restores side-facing gatehouse door textures on Gen 2 maps using
+actual entrance warps and native tileset art. Terrain mesh cache rebuilds once.
+
+Preview 9c preserves overworld sprites through battle transitions and renders
+local bystanders with shadows in map arenas. Nearby clear battle staging
+takes priority, with curated arenas retained as fallback.
+
+Preview 9b moves the north-facing lab monitor to the right and the phone to the left.
+
+Preview 9a gives tall pines, short pines, round trees and large trees separate palettes. Terrain cache rebuilds once.
+
+### iPad Edition v1.06 (Gen 1 + Gen 2 preview) -- by Wollip + AI
+
+A personal build of Dramatic Shape 1.9.2 by DramaticShape, vibe coded together
+by Wollip and Claude (AI) to run well on iPad:
+
+- Gen 2 preview8z gives ascending stairs four solid steps, with a westward
+  flight in the Pokemon Center. Downstairs use the preview8x tile profiles.
+  Walking height stays capped as in preview8y. Terrain cache rebuilds once.
+- Gen 2 preview8y: correct detached sign tops, upright trainer emotes
+  and healing effects, rich forest greens and separate cut-tree bark/leaf
+  colors; add shallow stair geometry for identified Crystal stair cells
+  and cap walking character elevation to a quarter-cell. Static item
+  balls on furniture retain their support height.
+- Preview8y performance: reserve palette rows once, build model quads only
+  on demand, prefer LOD geometry directly for distant stamps, reduce voxel
+  parsing and remap allocations, and bound the recolored palette cache.
+  Terrain mesh cache is rebuilt once for this revision. Visual defaults
+  are unchanged; device performance and appearance not yet measured.
+- Gen 2 preview8x: keep the 3D arena through the final move, fainting,
+  battle rewards and exit presentation; only the screen completion ends
+  the arena, not the earlier model outcome event.
+- Gen 2 preview8w: Elm’s freestanding lab computer faces north; the
+  walkable cells behind it retain floor-level characters for normal
+  scenery occlusion and silhouettes.
+- Gen 2 preview8v: left- and right-hop ledges in Johto keep their 3D
+  models when the inward collision cell permits the hop; decorative
+  side lines and pond shores retain their prior treatment.
+  Rebuilds the terrain cache for this revision.
+
+- 3D world and battles working on iPad/iPhone (Metal shader fixes)
+- iPad-tuned 3D building: smooth walking, chunks saved to disk, grass not stuck
+- black void past the map, behind an adjustable band of real 3D trees
+  (3D WORLD > 3D BORDER: 4 / 8 / 12 tiles, and 16 / 24 / 32 EXPERIMENTAL)
+- T-SHIFT adds distance haze, a vignette and a lens-style blur
+- fix for a typo in 1.9.2 that stopped the profiler file loading
+- Gen 2 preview4: 3D MagicaVoxel models merged from PotatoVoxel 1.9.6 --
+  Johto pines (tall and short), hop ledges, CUT trees (Johto and Kanto),
+  cave mouths and the Crystal berry tree -- plus PotatoVoxel's extra Gen 2
+  building templates (Olivine lighthouse, Ecruteak pagodas and halls,
+  Goldenrod Radio Tower and Dept. Store, gates, Kanto buildings, Battle
+  Tower). Our own Johto houses keep first claim. Drop more `.vox` files in
+  `assets/vox/` (see `assets/vox/README.md`).
+- Gen 2 preview5: characters, NPCs and item balls stand on their own cell
+  again (they were drawn half a cell north on Gold/Silver/Crystal -- inside
+  walls at doors, on top of the Pokemon Center counter).
+- Gen 2 preview5: no door frame around staircases (the Pokemon Center
+  stairs); room exits keep theirs.
+- Gen 2 preview6: Ilex Forest's big trees are real 3D tree models (in the
+  forest's own colours, the border ring included) instead of smeared
+  slabs, and its red flowers stand as 3D tufts like tall grass.
+- Gen 2 preview6: the 3D pines, ledges and cave mouths take their colours
+  from each map's palette.
+- Gen 2 preview6: route gates cut in half by a map seam (Route 35 /
+  Goldenrod, Route 46 / Route 29) stand as one gate building -- no more
+  blue slabs in Goldenrod or a lidless box on Route 29.
+- Gen 2 preview6: Goldenrod's and Azalea's orange trees are round trees
+  again (preview4 read them as ledges), and Goldenrod's pink plaza is
+  flat ground again.
+- Gen 2 preview6: National Park's railing stands as low posts instead of
+  a tall flat wall.
+- Gen 2 preview6: rows of pines close up, so no thin line of ground shows
+  through them at the middle of the screen.
+- Gen 2 preview7: characters stand ON the floor at every camera angle. Gen 2
+  characters were floating a full cell above the ground (the 3D view read
+  every floor as a wall's top), which is why they looked too far north --
+  worst at 50 and 75 degrees -- and why their shadows came loose from their
+  feet. Ledge hops now lift the 3D character too.
+- Gen 2 preview7: Azalea's and Goldenrod's green pines are 3D pine models
+  and their orange trees are big round 3D trees, not boxes or drums.
+- Gen 2 preview7: water ringing the map edge (Goldenrod, Cerulean,
+  Vermilion, Route 12, Route 27) lies flat instead of standing as raised
+  blue blocks, and the fenced path in Goldenrod is flat ground.
+- Gen 2 preview7: Johto flowers (Route 37 and others) stand as 3D tufts.
+- Gen 2 preview7: Goldenrod's own gate to Route 35 is one roofed building.
+- Gen 2 preview8p: interiors are floors again, not plateaus. preview8m
+  authored $01 in the player's-house tileset as a bookcase, having read it
+  off a cropped screenshot -- but $01 is those houses' own FLOOR (164 of
+  its positions in Red's house alone), so Red's, Copycat's, Elm's and the
+  player's houses all stood up as a solid field of full-height boxes. The
+  classification is corrected, and a guard now backs it up: under Gen 2 a
+  tile authored as a full-cell solid (wall, cliff, tree, fence, sign,
+  bookcase) that lands on a cell the player can WALK ON is drawn as ground
+  instead. No character can be standing inside a 16px block, so a bad
+  classification can no longer raise a floor. Counters, tables and desks
+  are deliberately left alone -- those are half-cell furniture you can
+  legitimately step behind.
+- Gen 2 preview8o: battles are framed as composed again. On a touchscreen
+  every tap that advances the battle text is a touch that MOVES a few
+  points, and the battle camera took all of it as a steer -- with no
+  threshold, and with the steer never reset between fights. A few dozen
+  taps walked the camera to its two stops (45 degrees up, swung side-on)
+  and left it there for the rest of the session, which is why battles came
+  up with the ground filling the screen and the foe pushed out of shot.
+  A finger now has to travel 24 points before it steers at all, and every
+  battle opens on the shot the rig solved for.
+- Gen 2 preview8n: second pass of the interior shape-data sweep, with a
+  wider net (medium-size clusters, plus the ruins/gym/tower/train-station/
+  underground tilesets left out of the first pass). Fixed more floor
+  patterns rising as wall stubs (Ruins of Alph's brick floor, the gym
+  floors in Cianwood/Pewter/Ecruteak/Sprout Tower, the Fighting Dojo's
+  planks and Viridian Gym's tile, several Underground-tileset diamond
+  floors incl. Goldenrod Dept Store B1F and Team Rocket's base), the Fast
+  Ship 1F porthole band (was floating as a stub inside its own wall), the
+  Fighting Dojo's pedestal statues, and a drawer/shelf/TV group repeated
+  in Ecruteak's and Kurt's houses.
+- Gen 2 preview8m: full interior shape-data sweep -- scanned every
+  indoor tileset's tile grid against its furniture classes, not just
+  the rooms that were reported. Fixed: a duplicate `billboard` entry
+  in Elm's lab that was silently dropping the wall-console tiles added
+  in preview8l; floor patterns in several Pokecenter/Mart/Radio Tower/
+  Gate rooms that were rising as wall stubs; the admin office's ATM
+  consoles (Pokecom Center); statues in Lance's room and the Battle
+  Tower lobby; the robot/trash-can prop outside Game Corner and Mart
+  doors; the pink floor cushions on the S.S. Aqua; a shelf/dresser
+  unit repeated across several houses; and a stray chair icon around
+  conference tables (Power Plant, Silph Co, Team Rocket's bases).
+- Gen 2 preview8l: shape-data pass (no new models) on furniture that
+  was standing up as plain boxes -- Elm's lab desk (a missing tile),
+  its two console machines (now billboard-treated like a real
+  machine), the living-room couch/table group and its stools, and the
+  player's/Elm's dining table base.
+- Gen 2 preview8k: Elm's lab floor is flat (it was authored as wall, so
+  Elm and the player sank into a raised grey plateau). Battle screen is
+  lined up with Gen 2's own frame instead of Gen 1's letterbox math, which
+  on the iPad put the wild Pokemon off the top of the screen and cut the
+  player's mon behind the text box. Door frames removed everywhere (the
+  floor mat already marks the way out).
+- Gen 2 preview8j: Mart display cases and shelves out on the floor are
+  lower and one cell deep, so the clerk and anyone in the aisle behind them
+  stay in view; the counter's end is counter height; the register faces the
+  clerk. (Vox templates now honour `atEdge` as well.)
+- Gen 2 preview8i: the Mart's cash register is a register model (body,
+  cash drawer, keypad, green display) and the clerk's counter is counter
+  height instead of 24px steps.
+- Gen 2 preview8h: trainer pics stand on the map without their white
+  paper square; the battle HUDs sit on clean white cards instead of ragged
+  strips; Poke Mart display cases, glass fridges and shelves are models
+  folded from their own art; the houses' big potted plants are real plants;
+  the pink-floored houses (TILESET_HOUSE $01) no longer stand up as walls.
+- Gen 2 preview8g: 3D battles work under Gold/Crystal. The fight is staged
+  on the map where it started: both Pokemon (and the trainers' pics) stand
+  on their tiles as billboards with shadows, and the HUDs, text box and
+  menus sit over the world -- through the intro slide and move animations
+  too (lib/Gen2Battle.lua).
+- Gen 2 preview8f: the corner PC is a monitor (screen, cursor, power
+  light) on a desk with drawers and a keyboard.
+- Gen 2 preview8e: the counter computer gets detail -- a CRT tube
+  tapering back, a shaded bezel with green text and a power light, a stand
+  and a keyboard.
+- Gen 2 preview8d: the computer on the counter is an upright monitor
+  (blue case, dark screen with a glare) standing on the counter.
+- Gen 2 preview8c: the Pokemon Center models are folded from the game's
+  own tile art (top of the drawing on the top, the rest down the front), so
+  they look like their 2D selves; the corner PC and the counter's arm stop
+  at the back wall instead of poking into it; heal balls re-seated.
+- Gen 2 preview8b: plain grass beside Johto ledges is flat again (no more
+  raised squares by the Route 27 ledges); the pink warp pad no longer
+  spreads under the trees round Route 38's gate.
+- Gen 2 preview8b: Pokemon Centers -- the red floor is flat, the blue and
+  white counter is counter height, and the healing machine, the blue
+  cabinet, the corner PC and the counter terminal are 3D models (no more
+  mirrored sprite blocks). The Poke Balls sit on the machine's tray while
+  it heals.
+- Gen 2 preview8: Kanto's round trees (and the tree walls round every Kanto
+  town) are 3D tree models, and the white stone posts along Kanto's shores
+  and paths stand round instead of as boxes.
+- Gen 2 preview8: the trees past the map edge are 3D models too, on every
+  side that does not join another map (Johto pines, Kanto trees), out to
+  the 3D BORDER depth. They use half-resolution models out there, so the
+  memory cost stays close to preview7's.
