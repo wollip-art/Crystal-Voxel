@@ -1653,7 +1653,10 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
     VoxelScene._grassPrevX, VoxelScene._grassPrevZ = gx, gz
   end
   Voxel3D.grassWind(true, gx, gz,
-                    VoxelScene._grassPrevX, VoxelScene._grassPrevZ)
+                    VoxelScene._grassPrevX, VoxelScene._grassPrevZ,
+                    -- the height a leaned card's plane does not have; an
+                    -- upright first-person card needs none of it
+                    math.cos(lean) * (1 - FirstPerson.cardBlend()))
   Voxel3D.draw(ChunkMesher.grass(state.map), atlasFor(state.map), nil, pull)
   for _, nb in ipairs(state.neighbors or {}) do
     if ViewBox.showsMap(nb) then
