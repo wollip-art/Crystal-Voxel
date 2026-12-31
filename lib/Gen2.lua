@@ -60,6 +60,7 @@ local function mapFor(world, id)
   mapCache[id] = m
   return m
 end
+Gen2.mapFor = mapFor
 
 -- Gen 1's seven-value pose on Gen 2's Player, which (unlike its NPC) has
 -- none: sprite, position, facing, walk phase, flip.
