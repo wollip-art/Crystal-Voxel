@@ -4148,6 +4148,12 @@ return {
         roofRows = 32, roofBack = 7, roofFront = 8, roofCycle = { 5, 12 },
         slab = 4, frontEave = 4, ledge = nil,
       },
+      -- the brick flower beds outside Goldenrod's Flower Shop: unclassified,
+      -- the two of them stood as one tall block with flowers on its faces
+      { id = "flower_shop_bed", vox = "flower_shop_bed", ground = 47,
+        tiles = { { 212, 213 }, { 214, 215 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- preview7: Azalea's green Johto trees as the Crystal pines, as in
       -- TILESET_JOHTO (this tileset had no tree templates: they stood as
       -- square hulls)
