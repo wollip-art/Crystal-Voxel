@@ -2,8 +2,14 @@
 
 Newest first.
 
-## Unreleased
+## Preview 20
 
+- Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
+- Kanto's wooden posts are round 3D posts on every map, instead of merging into blocks where they stand in pairs.
+- The Route 15 and Route 18 gates and the Ilex Forest gate in Azalea stand as proper buildings instead of smeared walls.
+- The small firs along Ilex Forest's paths are 3D trees instead of solid blocks.
+- National Park's tall grass stands up in 3D and sways, and its side fence is as low as the rest of the fence.
+- On every map, grass behind a character no longer cuts through their face.
 - Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
 - PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.
 

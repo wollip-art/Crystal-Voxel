@@ -4051,17 +4051,37 @@ end
 -- clean in half -- the two halves ended up 4px tall and 4px apart in
 -- depth, so a clump read as two stubs rather than one tuft.
 local GRASS_THICK = 2
+-- World pixels per art row of a 16px clump. At 1 the clumps reach a
+-- character's chin.
+local CLUMP_RISE = 0.7
 
-local function grassTemplate(map, data, tileId)
+-- `upperId` (a tileset entry's `grass_upper`: bottom tile -> the tile drawn
+-- above it) is for grass drawn as one 16px clump over two tile rows, like
+-- National Park's. The bottom tile stands the WHOLE drawing, 16 art rows, so
+-- no blade is cut at the tile seam; the top tile is plain ground. One slab
+-- per clump, at the front of the cell: a second one behind it would cross
+-- the leaned-back character cards at face height.
+local function grassTemplate(map, data, tileId, upperId)
   local perRow = map.tileset.tilesPerRow or 16
   local atlasW = map.tileset.imageWidth or 128
   local atlasH = map.tileset.imageHeight or 48
-  local ax0 = (tileId % perRow) * 8
-  local ay0 = math.floor(tileId / perRow) * 8
+  local rows = upperId and 16 or 8
+  local rise = upperId and CLUMP_RISE or 1
+
+  -- atlas origin of the tile that art row `py` is drawn in, offset so that
+  -- origin + py is always the row's own texel
+  local function origin(py)
+    local id, base = tileId, 0
+    if upperId then
+      if py > 7 then base = 8 else id = upperId end
+    end
+    return (id % perRow) * 8, math.floor(id / perRow) * 8 - base
+  end
 
   local function opaque(px, py)
-    if px < 0 or px > 7 or py < 0 or py > 7 then return false end
-    local r, g, b, a = data:getPixel(ax0 + px, ay0 + py)
+    if px < 0 or px > 7 or py < 0 or py >= rows then return false end
+    local ox, oy = origin(py)
+    local r, g, b, a = data:getPixel(ox + px, oy + py)
     return a > 0 and math.min(r, g, b) <= 0.83
   end
 
@@ -4070,9 +4090,10 @@ local function grassTemplate(map, data, tileId)
   -- rows of a cell are half a cell apart in depth
   local zMid = 4
   local zB, zF = zMid - GRASS_THICK / 2, zMid + GRASS_THICK / 2
-  for iy = 0, 7 do
-    local yTop = 8 - iy
-    local yBot = yTop - 1
+  for iy = 0, rows - 1 do
+    local ax0, ay0 = origin(iy)
+    local yTop = (rows - iy) * rise
+    local yBot = yTop - rise
     local ix = 0
     while ix < 8 do
       if opaque(ix, iy) then
@@ -4130,7 +4151,13 @@ end
 
 function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
   local templates = {}
-  local quads = S.grassQuads
+  local quads = S.grassQuads           -- leaves and fireflies only
+  local tufts = {}
+  S.grassTufts = tufts
+  local okP, prof = pcall(V.data, "voxel_heights")
+  local entry = okP and type(prof) == "table" and prof.tilesets
+                and prof.tilesets[map.tileset.id]
+  local upper = entry and entry.grass_upper or {}
   for ty = y0, y1 do
     for tx = x0, x1 do
       Budget.tick()
@@ -4146,22 +4173,18 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
         local tileId = S.tileAt[k]
         local tpl = templates[tileId]
         if not tpl then
-          tpl = grassTemplate(map, data, tileId)
+          tpl = grassTemplate(map, data, tileId, upper[tileId])
           templates[tileId] = tpl
         end
         local wx, wz = tx * 8, ty * 8
         -- Stable diagonal phase per tuft. Both ends of every quad receive
         -- the same value, so a gust bends the slab without shearing it.
         local sway = wx * 0.050 + wz * 0.031
-        for _, q in ipairs(tpl) do
-          quads[#quads + 1] = {
-            { q[1][1] + wx, q[1][2], q[1][3] + wz },
-            { q[2][1] + wx, q[2][2], q[2][3] + wz },
-            { q[3][1] + wx, q[3][2], q[3][3] + wz },
-            { q[4][1] + wx, q[4][2], q[4][3] + wz },
-            uv = q.uv, shade = q.shade, sway = sway,
-            cx = wx + 4, cz = wz + 4,
-          }
+        -- One shared template per tile id, placed: ChunkMesher expands the
+        -- placements straight into the mesh, so a park full of grass does
+        -- not hold a table per blade face.
+        if #tpl > 0 then
+          tufts[#tufts + 1] = { quads = tpl, wx = wx, wz = wz, sway = sway }
         end
 
         -- Sparse wind-borne leaf. It reuses one opaque grass texel and is

@@ -1099,7 +1099,7 @@ function ChunkMesher.persistentCacheDirectory()
   return MeshCache.DIRECTORY
 end
 
-local function quadsMesh(quads, grass)
+local function quadsMesh(quads)
   if #quads == 0 then return nil end
   local verts, indices, n = {}, {}, 0
   for _, q in ipairs(quads) do
@@ -1107,17 +1107,11 @@ local function quadsMesh(quads, grass)
       local c = q[i]
       local uv = q.uv and q.uv[i] or { q.u, q.v }
       local v = { c[1], c[2], c[3], uv[1], uv[2], q.shade }
-      if grass then
-        v[7], v[8], v[9], v[10] = q.sway or 0, q.cx or 0,
-                                     q.cz or 0,
-                                     q.firefly and 2 or (q.leaf and 1 or 0)
-      end
       verts[#verts + 1] = v
     end
     Voxel3D.pushQuad(indices, n)
     n = n + 1
   end
-  if grass then return Voxel3D.newGrassMesh(verts, indices) end
   return Voxel3D.newMesh(verts, indices)
 end
 
@@ -1125,8 +1119,56 @@ end
 -- characters so the southern row of a grass cell still overdraws a
 -- walker's feet (characters stamp over terrain, Gen 1 style, so ordinary
 -- terrain could never do this).
+--
+-- Every tuft is a placement of its tile's shared template (Structures
+-- buildGrass), expanded in batches through one scratch buffer like the
+-- models in buildVoxMesh.
+local GRASS_BATCH = 8192   -- vertices handed to the mesh per upload
 local function buildGrassMesh(map)
-  return quadsMesh(Structures.forMap(map).grassQuads, true)
+  local S = Structures.forMap(map)
+  local tufts, extras = S.grassTufts or {}, S.grassQuads
+  local total = #extras
+  for i = 1, #tufts do total = total + #tufts[i].quads end
+  if total == 0 then return nil end
+  local okM, mesh = pcall(love.graphics.newMesh, Voxel3D.GRASS_FORMAT,
+                          total * 4, "triangles", "static")
+  if not (okM and mesh) then return nil end
+  local indices, n = {}, 0
+  local batch, bn, start = {}, 0, 1
+  local function put(q, wx, wz, sway, cx, cz, kind)
+    for k = 1, 4 do
+      local c, uv = q[k], q.uv and q.uv[k]
+      bn = bn + 1
+      local v = batch[bn]
+      if not v then v = {}; batch[bn] = v end
+      v[1], v[2], v[3] = c[1] + wx, c[2], c[3] + wz
+      v[4], v[5], v[6] = uv and uv[1] or q.u, uv and uv[2] or q.v, q.shade
+      v[7], v[8], v[9], v[10] = sway, cx, cz, kind
+    end
+    Voxel3D.pushQuad(indices, n)
+    n = n + 1
+    if bn == GRASS_BATCH then
+      mesh:setVertices(batch, start)
+      start, bn = start + bn, 0
+      Budget.check()
+    end
+  end
+  for i = 1, #tufts do
+    local t = tufts[i]
+    for _, q in ipairs(t.quads) do
+      put(q, t.wx, t.wz, t.sway, t.wx + 4, t.wz + 4, 0)
+    end
+  end
+  for _, q in ipairs(extras) do
+    put(q, 0, 0, q.sway or 0, q.cx or 0, q.cz or 0,
+        q.firefly and 2 or (q.leaf and 1 or 0))
+  end
+  if bn > 0 then
+    for i = #batch, bn + 1, -1 do batch[i] = nil end
+    mesh:setVertices(batch, start)
+  end
+  pcall(mesh.setVertexMap, mesh, indices)
+  return mesh
 end
 
 -- The flower billboards as their own mesh, for the same reason as the

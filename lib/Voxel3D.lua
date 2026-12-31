@@ -120,6 +120,7 @@ local SHADER = [[
   uniform mat4 sunVP;         // world -> the shadow map's unit cube
   uniform vec3 eye;
   uniform float pull;
+  uniform float grassRoot;   // pull a blade gives up per pixel of height
   uniform vec3 curve;         // xy = the focus in world XZ, z = k; 0 = off
   uniform vec4 fogInfo;       // density, start, heightK; density 0 = clear
   uniform vec4 movingLight; // daylight, dusk, slow wind phase, reserved
@@ -285,10 +286,17 @@ local SHADER = [[
     // a couple of cells from what it is looking at, and for a first-person
     // eye standing in the grass. Half the range is the ceiling: at that
     // distance nothing is losing a depth fight the other half would win.
-    if (pull > 0.0) {
+    // Grass is depth-tested as if every blade lay at its ROOT. A character
+    // card leans back to face the camera, so its whole face is as deep as
+    // its feet; without this the tufts behind the feet pierced the head.
+    // Only depth moves: the vertex stays on its own ray to the eye.
+    float reach = pull;
+    if (grassWind.x > 0.5 && VertexGrass.w < 0.5)
+      reach = max(0.0, pull - grassRoot * vertex_position.y);
+    if (reach > 0.0) {
       vec3 toEye = eye - w.xyz;
       float range = length(toEye);
-      w.xyz += toEye / max(range, 1e-4) * min(pull, range * 0.5);
+      w.xyz += toEye / max(range, 1e-4) * min(reach, range * 0.5);
     }
     return vp * w;
   }
@@ -1362,6 +1370,7 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   pcall(sh.send, sh, "glassOn", 1)
   -- still until the dedicated grass pass enables it
   pcall(sh.send, sh, "grassWind", { 0, 0, 0, 0 })
+  pcall(sh.send, sh, "grassRoot", 0)
   pcall(sh.send, sh, "grassPlayer", { -100000, -100000, 1, 0 })
   pcall(sh.send, sh, "grassPrevious", { -100000, -100000 })
   -- the curved world bends about the camera's focus, so the horizon keeps
@@ -1668,12 +1677,15 @@ end
 
 -- Enable wind only around tall-grass draws. px/pz are the current player's
 -- feet in world pixels; previous values make collision continuous per frame.
-function Voxel3D.grassWind(on, px, pz, previousX, previousZ)
+-- `root` is how much camera-ward pull a blade gives up per pixel of its
+-- height (see the shader); nil leaves the draw's own pull alone.
+function Voxel3D.grassWind(on, px, pz, previousX, previousZ, root)
   if not (active and activeShader) then return end
   if not on then
     pcall(activeShader.send, activeShader, "grassWind", { 0, 0, 0, 0 })
     return
   end
+  pcall(activeShader.send, activeShader, "grassRoot", root or 0)
   local now = love.timer and love.timer.getTime and love.timer.getTime() or 0
   pcall(activeShader.send, activeShader, "grassWind",
         { 1, now, Voxel3D.GRASS_WIND_PIXELS, Voxel3D.GRASS_WIND_SPEED })
