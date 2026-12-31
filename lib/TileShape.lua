@@ -340,9 +340,10 @@ local function authoredConditions(tilesetId, heights)
   return any and out or nil
 end
 
--- `rock_top`: solid tiles whose collision byte says "floor" because nothing
--- can reach them (a cave's rock mass). On the listed maps they keep their
--- authored height; everywhere else the walkable-cell rule still applies.
+-- `rock_top`: a cave's rock storey. Its tiles sit in cells whose collision
+-- byte says "floor", yet stand at full wall height, whether anyone can reach
+-- them or not; `stairs` are the flights that climb to it. On `flat_maps` the
+-- walkable-cell rule applies as everywhere else.
 local function setOf(list)
   local set = {}
   for _, v in ipairs(type(list) == "table" and list or {}) do set[v] = true end
@@ -354,8 +355,8 @@ local function authoredRockTop(tilesetId)
   local entry = s and s.tilesets and s.tilesets[tilesetId]
   local spec = entry and entry.rock_top
   if type(spec) ~= "table" then return nil end
-  return { tiles = setOf(spec.tiles), maps = setOf(spec.maps),
-           exits = setOf(spec.exits), exitRows = spec.exit_rows or 0 }
+  return { tiles = setOf(spec.tiles), stairs = setOf(spec.stairs),
+           flat = setOf(spec.flat_maps), exits = setOf(spec.exits), exitRows = spec.exit_rows or 0 }
 end
 
 -- Whether the rock at (tx, ty) stands: false in the short passage that
@@ -580,9 +581,42 @@ local function crystalFlightAt(map, tile, tx, ty)
   return nil
 end
 
+local ROCK_FLIGHT = { class = "stair_n", h = 16, art = "stair", flat = false,
+                      authored = true, solidFlight = true }
+
+-- How high a character stands in a cave with a rock storey: nil when the map
+-- has none. `py` (world pixels) slides them up and down a flight; without it
+-- a flight answers its middle.
+function TileShape.rockLift(map, cx, cy, py)
+  local shapes = TileShape.forMap(map)
+  local rock = shapes.rockTop
+  if not rock or rock.flat[map.id] then return nil end
+  local function at(y)
+    if not map:inBounds(cx, y) then return 0 end
+    local t = map:tileAt(cx * 2, y * 2 + 1)
+    if rock.stairs[t] then return 8, true end
+    if not rock.tiles[t] then return 0 end
+    local s = TileShape.at(map, shapes, t, cx * 2, y * 2 + 1)
+    return s.class == "wall" and s.h or 0
+  end
+  if py then
+    local y = math.floor(py / 16)
+    local f = py / 16 - y
+    local h0, s0 = at(y)
+    if f == 0 then return h0 end
+    local h1, s1 = at(y + 1)
+    if s0 or s1 then return h0 + (h1 - h0) * f end
+  end
+  return (at(cy))
+end
+
 function TileShape.at(map, shapes, tile, tx, ty)
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
+  local storey = shapes.rockTop
+  if storey and storey.stairs[tile] and not storey.flat[map.id] then
+    return ROCK_FLIGHT
+  end
   local s = shapes[tile]
   -- conditional pins first: they are authored answers that need the
   -- POSITION to resolve, so they outrank both the flat pin on the same
@@ -640,7 +674,7 @@ function TileShape.at(map, shapes, tile, tx, ty)
       local rock = shapes.rockTop
       -- half of a cave pool's bank cell is rock art, and you surf over it
       if rock and map:isWaterCell(cx, cy) then return shapes.classes.water end
-      if rock and rock.tiles[tile] and rock.maps[map.id] then
+      if rock and rock.tiles[tile] and not rock.flat[map.id] then
         return rockStands(map, rock, tx, ty) and s or shapes.classes.ground
       end
       if map:isWalkableCell(cx, cy) then return shapes.classes.ground end

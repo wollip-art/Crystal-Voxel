@@ -77,6 +77,7 @@ local VOX_SAMPLE = {
   TILESET_FOREST = { [3] = { 13, 14, 29, 30 }, [9] = { 13, 14, 29, 30 } },
   -- the boulders, in the drawing's own four colours: their speckle is the rock
   TILESET_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
+  TILESET_DARK_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
 }
 local rampCache = setmetatable({}, { __mode = "k" })  -- atlas -> bundle|false
 
@@ -342,6 +343,8 @@ local function groundAt(map, cellX, cellY, entity)
   local shapes = TileShape.forMap(map)
   local s
   if isGen2Map(map) then
+    local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
+    if lift and lift > 0 then return lift end
     -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
     -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
     -- in most Johto tilesets -- so every character stood one full cell up
