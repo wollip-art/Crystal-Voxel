@@ -259,7 +259,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
 
   -- Sample actual connected tiles for shoreline AO and side faces.
   -- The decorative ring remains available for unconnected coastline.
-  local edgeHeights = {}
+  local edgeHeights, edgeSlopes = {}, {}
   local width, height = map.def.width * 4, map.def.height * 4
   local g2 = V.require("Gen2")
   local world = g2.active() and g2.world
@@ -294,6 +294,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
             edgeHeights[keyOf(x, y)] =
               (shape.flat or (shape.authored and shape.art == "upright"))
               and shape.h or 0
+            if shape.slope then edgeSlopes[keyOf(x, y)] = shape end
           end
         end
       end
@@ -318,6 +319,33 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     if run then return run.h end
     local s = S.shapeAt[k]
     return s and s.h or 0
+  end
+
+  -- A cliff's side ramps across its cell (TileShape's `slope`), so its height
+  -- depends on x.  Returns the heights over a tile's west and east edges.
+  local function slopeAt(tx, ty)
+    local k = keyOf(tx, ty)
+    if edgeSlopes[k] then return edgeSlopes[k] end
+    if edgeHeights[k] ~= nil or S.skip[k] then return nil end
+    if ringless
+       and (tx < 0 or ty < 0 or tx >= width or ty >= height) then
+      return nil
+    end
+    local s = S.shapeAt[k]
+    return s and s.slope and s or nil
+  end
+  local function spanHeights(tx, ty)
+    local s = slopeAt(tx, ty)
+    if not s then
+      local h = heightAt(tx, ty)
+      return h, h
+    end
+    local function at(px)          -- px: 0..16 across the cell, from the west
+      local fall = s.slope > 0 and px / 16 or 1 - px / 16
+      return s.h - (s.h - s.slopeBase) * fall
+    end
+    local px = (tx % 2) * 8
+    return at(px), at(px + 8)
   end
 
   -- The tiles that belong on a DRAWN FACADE and nowhere else -- doorways,
@@ -518,6 +546,62 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     push(c, { { u0, v1 }, { u1, v1 }, { u1, v0 }, { u0, v0 } }, shade)
   end
 
+  -- One side of a tile where it, or the tile it faces, is a ramp: whatever
+  -- of (tx, ty) stands above the neighbour, cut where either edge crosses an
+  -- 8px course so the art keeps its scale.
+  local function slopeSide(d, tx, ty, nx, ny, tile)
+    local a0, a1 = spanHeights(tx, ty)
+    local b0, b1 = spanHeights(nx, ny)
+    if d == 1 then a0, b1 = a1, b0                     -- they meet at one x
+    elseif d == 2 then a1, b0 = a0, b1 end
+    if a0 <= b0 and a1 <= b1 then return end
+    local cuts = { 0, 1 }
+    local function cut(p, q, y)
+      if p ~= q then
+        local t = (y - p) / (q - p)
+        if t > 0 and t < 1 then cuts[#cuts + 1] = t end
+      end
+    end
+    local lo, hi = math.min(b0, b1), math.max(a0, a1)
+    for y = math.floor(lo / 8) * 8, hi, 8 do cut(a0, a1, y); cut(b0, b1, y) end
+    cut(a0 - b0, a1 - b1, 0)
+    table.sort(cuts)
+    local x0, z0 = tx * 8, ty * 8
+    local flip = d == 1 or d == 6     -- seen from outside, runs the other way
+    local shade = d == 5 and 1 or Voxel3D.FACE_SHADE[d]
+    local function corner(t, y)
+      if d == 5 then return { x0 + t * 8, y, z0 + 8 }
+      elseif d == 6 then return { x0 + t * 8, y, z0 }
+      elseif d == 1 then return { x0 + 8, y, z0 + t * 8 } end
+      return { x0, y, z0 + t * 8 }
+    end
+    for i = 1, #cuts - 1 do
+      local t0, t1 = cuts[i], cuts[i + 1]
+      if t1 - t0 > 1e-6 then
+        for band = math.floor(lo / 8), math.ceil(hi / 8) - 1 do
+          local y0, y1 = band * 8, band * 8 + 8
+          local function low(t) return math.min(y1, math.max(y0, b0 + (b1 - b0) * t)) end
+          local function high(t) return math.max(low(t), math.min(y1, a0 + (a1 - a0) * t)) end
+          local l0, l1, h0, h1 = low(t0), low(t1), high(t0), high(t1)
+          if h0 - l0 > 1e-6 or h1 - l1 > 1e-6 then
+            local u0, u1, v0, v1 = uvRect(tile, 0, 8)
+            local function uv(t, y)
+              local across = flip and 1 - t or t
+              return { u0 + (u1 - u0) * across, v0 + (v1 - v0) * (y1 - y) / 8 }
+            end
+            if flip then
+              push({ corner(t1, l1), corner(t0, l0), corner(t0, h0), corner(t1, h1) },
+                   { uv(t1, l1), uv(t0, l0), uv(t0, h0), uv(t1, h1) }, shade)
+            else
+              push({ corner(t0, l0), corner(t1, l1), corner(t1, h1), corner(t0, h0) },
+                   { uv(t0, l0), uv(t1, l1), uv(t1, h1), uv(t0, h0) }, shade)
+            end
+          end
+        end
+      end
+    end
+  end
+
   local def = map.def
   local tw, th = def.width * 4, def.height * 4         -- map size in tiles
   -- iPad patch: as wide as Structures analysed (the 3D BORDER EXPERIMENTAL rungs)
@@ -696,6 +780,17 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
             end
           end
         end
+      elseif s and s.slope then
+        local x0, z0 = tx * 8, ty * 8
+        local hw, he = spanHeights(tx, ty)
+        local u0, u1, v0, v1 = uvRect(s.slopeArt, 0, 8)
+        push({ { x0, hw, z0 }, { x0 + 8, he, z0 },
+               { x0 + 8, he, z0 + 8 }, { x0, hw, z0 + 8 } },
+             { { u0, v0 }, { u1, v0 }, { u1, v1 }, { u0, v1 } },
+             VOLUME_TOP_SHADE)
+        for _, side in ipairs(SIDES) do
+          slopeSide(side[3], tx, ty, tx + side[1], ty + side[2], s.slopeFace)
+        end
       elseif s then
         local run = S.runs[k]
         local h = run and run.h or s.h
@@ -855,7 +950,10 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
         -- band crops the art rows to match, so nothing ever stretches.
         for _, side in ipairs(SIDES) do
           local nh = heightAt(tx + side[1], ty + side[2])
-          if nh < h then
+          if s.plateauFace and slopeAt(tx + side[1], ty + side[2]) then
+            slopeSide(side[3], tx, ty, tx + side[1], ty + side[2],
+                      s.plateauFace[tile] or tile)
+          elseif nh < h then
             if reef and inBody and h==0 and nh==-2 then shore(tx,ty,side) end
             local d = side[3]
             -- the columns flanking this face, for the inside-corner term:
