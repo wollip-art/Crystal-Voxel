@@ -1,8 +1,8 @@
 # Changelog
 
-Newest first.
+Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
-## Preview 20
+## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
 - Kanto's wooden posts are round 3D posts on every map, instead of merging into blocks where they stand in pairs.
@@ -13,11 +13,11 @@ Newest first.
 - Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
 - PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.
 
-## Preview 19
+## 1.19.0
 
 - Render side doors at east and west entrance warps even when the destination is not a gatehouse.
 
-## Preview 18
+## 1.18.0
 
 - Recessed shafts and leveled crossing paths in Sprout Tower and Tin Tower.
 - Corrected Olivine Lighthouse wall heights and window placement.
@@ -27,12 +27,12 @@ Newest first.
 - Route 34 Day Care: the outer tree rows now use 3D voxel geometry instead of flat blocks.
 - National Park: restore a shallow masonry fountain basin, reflective water, flat surrounding paths and voxel border trees.
 
-## Preview 15
+## 1.15.0
 
 - Sprout Tower: the existing central pillar sways side to side on all three floors. The base stays rooted.
 - Renamed to Crystal Voxel, keeping the `DRAMATIC_SHAPE` identifier.
 
-## Preview 14 RC1
+## 1.14.0-rc.1
 
 - In Crystal, daylight enters through matching house windows. Its angle, reach and tint vary with the sun. Beams fade away at night.
 - Moving patches of shade soften outdoor daylight. At night, up to two nearby exterior doors cast warm light.

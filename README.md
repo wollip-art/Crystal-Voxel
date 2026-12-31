@@ -31,7 +31,7 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 
 ## Testing and bug reports
 
-Preview 14 is the last version confirmed on both Windows and iPad. Later
+Version 1.14.0-rc.1 is the last one confirmed on both Windows and iPad. Later
 versions were checked on Windows.
 
 Please include the host version, device, map, camera mode, DAYTIME setting and
