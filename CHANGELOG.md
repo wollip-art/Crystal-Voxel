@@ -10,6 +10,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Counter corners in the Pokémon Centers, the Battle Tower and Viridian's Trainer House are fixed too.
 - Goldenrod's railroad lies level with the ground, with wooden sleepers and steel rails, instead of standing up as big blocks. The Magnet Train's track in both stations does too.
 - The Magnet Train is a new 3D model in both stations: a rounded body on the rails, a pointed nose with a wrap-round windscreen at each end, sunken doors and a big lit window.
+- Unown no longer stands in a white square in 3D battles, yours or the wild one, from the front or the back. The gaps inside the letters, such as the O's ring, show the map behind them too.
 
 ## 1.20.0
 
