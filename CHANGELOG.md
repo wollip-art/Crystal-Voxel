@@ -19,6 +19,8 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The left side wall of the Battle Tower is solid. A one-pixel gap in its outline used to hollow it out into black slots. The ground at its foot is path again, and the trees around it stand on grass.
 - The back walls inside the Battle Tower are whole. The doors stand up in the wall instead of lying flat in a gap, every wall is one height, and the lamps, beams, score boards, steel panels and lift controls are carved in 3D.
 - Past the front desk, the Battle Tower's doors slide open for the trainers who walk in and close behind them. The elevator, hallway and battle room have side walls, the hallway has a low ledge along its open side, and the battle floor and its Poké Ball pads are raised tiles.
+- Cave entrances grow out of the cliffs. Each one in Johto and Kanto is a rocky outcrop in the same stone as the bank or cliff round it, with a dark tunnel, worn earth at the way in and a few fallen rocks, instead of a small arch in a square notch. Slowpoke Well matches.
+- The dirt banks on Route 33 and in Azalea Town are solid 3D banks like the rest of Johto's, not rows of striped logs, and Route 33's Union Cave entrance is 3D.
 
 ## 1.20.0
 

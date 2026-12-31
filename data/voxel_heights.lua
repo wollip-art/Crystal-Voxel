@@ -612,12 +612,13 @@ return {
       tuft = { 3 },
       signpost = { 78, 79, 94, 95 },
       grass = { 4 },
-      -- round 32px planter trees (43-45, 59-61, 75-77) too. Gen 2 Edition
-      -- preview6: unlike TILESET_JOHTO, these ids are NOT the dirt bank in
-      -- this tileset (they are Goldenrod's and Azalea's orange trees), so
-      -- they stay hulls, and $2F (47) is the pink brick plaza under the
-      -- Route 35 gate, not a tree -- it stood there as raised blue slabs.
-      cylinder = { 19, 21, 30, 31, 46, 62, 63, 43, 44, 45, 59, 60, 61, 75, 76, 77 },
+      -- 43-45 / 59-61 / 75-77 are the dirt bank, as in TILESET_JOHTO, but a
+      -- whole 4x4 of them is one of Goldenrod's and Azalea's orange trees:
+      -- `gen2_modern_tree` (buildings) claims those before the bank pieces.
+      -- $2F (47) is the pink brick plaza under the Route 35 gate, not a
+      -- tree -- it stood there as raised blue slabs.
+      cylinder = { 19, 21, 30, 31, 46, 62, 63 },
+      ledge = { 43, 44, 45, 59, 60, 61, 75, 76, 77 },
       -- preview7: the same ids also draw Goldenrod's river bank (a run of
       -- 59 down the shore, 75/76 along it). Beside water they are the
       -- shore and stay on the water sheet -- as hulls they stood as a row
@@ -635,6 +636,9 @@ return {
         [76] = { { beside = { 20, 88 }, class = "water" } },
         [77] = { { beside = { 20, 88 }, class = "water" } },
       },
+      -- a side line beside open ground is flat unless it is a hop, as above
+      when_right = { [59] = { { right = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127 }, class = "ground", unlessHop = "left" } } },
+      when_left = { [61] = { { left = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127 }, class = "ground", unlessHop = "right" } } },
       -- outdoor fork: fences stand as posts
       post = { 74, 89, 90 },
     },
@@ -4209,6 +4213,90 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0,
       },
+      -- Route 33's and Azalea's dirt banks and the Union Cave mouth, drawn
+      -- as in TILESET_JOHTO with the mouth under other tile ids. After the
+      -- whole 4x4 trees above, which share the bank's tiles.
+      {
+        id = "gen2_cave_entrance_modern", vox = "crystal_cave_entrance",
+        voxOffset = { -16, 0, -16 }, voxUnder = "crystal_cave_floor",
+        blockIds = { [0x73] = true }, blockOffset = { 2, 2 },
+        tiles = { { 69, 34 }, { 39, 40 } },
+      },
+      {
+        -- Slowpoke Well: the outcrop on open ground. The rock either side of
+        -- its steps, a row further south, is the bank pieces below.
+        id = "gen2_slowpoke_well", vox = "slowpoke_well",
+        voxUnder = "crystal_cave_floor", voxUnderAt = { 16, 16 },
+        tiles = {
+          { 41, 42, 41, 42, 41, 42 },
+          { 75, 72, 75, 72, 71, 72 },
+          { 41, 42, 85, 87, 41, 42 },
+          { 75, 72, 53, 53, 71, 72 },
+        },
+      },
+      {
+        id = "gen2_ledge_nw_modern", vox = "crystal_ledge_nw",
+        requireClass = "ledge", support = 7,
+        tiles = { { 43 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_n_modern", vox = "crystal_ledge_n",
+        requireClass = "ledge", support = 7,
+        tiles = { { 44 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_ne_modern", vox = "crystal_ledge_ne",
+        requireClass = "ledge", support = 7,
+        tiles = { { 45 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_w_modern", vox = "crystal_ledge_w",
+        requireClass = "ledge", support = 7,
+        tiles = { { 59 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_c_modern", vox = "crystal_ledge_c",
+        requireClass = "ledge", support = 7,
+        tiles = { { 60 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_e_modern", vox = "crystal_ledge_e",
+        requireClass = "ledge", support = 7,
+        tiles = { { 61 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_sw_modern", vox = "crystal_ledge_sw",
+        requireClass = "ledge", support = 7,
+        tiles = { { 75 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_s_modern", vox = "crystal_ledge_s",
+        requireClass = "ledge", support = 7,
+        tiles = { { 76 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_se_modern", vox = "crystal_ledge_se",
+        requireClass = "ledge", support = 7,
+        tiles = { { 77 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
       -- Gen 2 Edition preview6: the facade half of the ROUTE_35 gate at
       -- the top of Goldenrod (see johto_gate_seam_front under
       -- TILESET_JOHTO). This tileset has no copy of the Johto gate roof,
@@ -4979,7 +5067,10 @@ return {
         -- Johto cave mouths are the lower-left 2x2 drawing in block $73:
         -- 70/71 over 86/87.  The block guard matters because those four
         -- tiles are reused by unrelated indoor props in other tilesets.
+        -- The outcrop is three cells wide and reaches a cell back over the
+        -- bank (tools/cave_mouth.py); nobody can walk up there.
         id = "gen2_cave_entrance", vox = "crystal_cave_entrance",
+        voxOffset = { -16, 0, -16 }, voxUnder = "crystal_cave_floor",
         blockIds = { [0x73] = true }, blockOffset = { 0, 2 },
         tiles = { { 70, 71 }, { 86, 87 } },
       },
