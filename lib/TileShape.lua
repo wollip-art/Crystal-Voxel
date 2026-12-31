@@ -340,6 +340,37 @@ local function authoredConditions(tilesetId, heights)
   return any and out or nil
 end
 
+-- `rock_top`: a cave's rock storey. Its tiles sit in cells whose collision
+-- byte says "floor", yet stand at full wall height, whether anyone can reach
+-- them or not; `stairs` are the flights that climb to it. `floor` is the tile
+-- drawn under a boulder standing upstairs. A map listed in
+-- data/cave_levels.lua takes every height from there instead (storeyAt).
+local function setOf(list)
+  local set = {}
+  for _, v in ipairs(type(list) == "table" and list or {}) do set[v] = true end
+  return set
+end
+
+local function authoredRockTop(tilesetId)
+  local s = load()
+  local entry = s and s.tilesets and s.tilesets[tilesetId]
+  local spec = entry and entry.rock_top
+  if type(spec) ~= "table" then return nil end
+  return { tiles = setOf(spec.tiles), stairs = setOf(spec.stairs),
+           floor = spec.floor, exits = setOf(spec.exits), exitRows = spec.exit_rows or 0 }
+end
+
+-- Whether the rock at (tx, ty) stands: false in the short passage that
+-- runs south from an exit.
+local function rockStands(map, rock, tx, ty)
+  for dy = 1, rock.exitRows do
+    local above = map:tileAt(tx, ty - dy)
+    if rock.exits[above] then return false end
+    if not rock.tiles[above] then break end
+  end
+  return true
+end
+
 local function shapeFor(class, heights, authored)
   return { class = class, h = heights[class] or 0,
            art = ART[class] or "upright",
@@ -441,6 +472,7 @@ function TileShape.forMap(map)
     end
   end
   shapes.count = count
+  shapes.rockTop = authoredRockTop(id)
   cache[id] = shapes
   return shapes
 end
@@ -754,11 +786,105 @@ local function plateauAt(map, tile, tx, ty)
   return p.cells[k] or (not p.south[tile] and p.northCells[k]) or nil
 end
 
+-- Caves with more than one storey, or whose upper and lower floors share
+-- their tiles: data/cave_levels.lua states each tile's height outright, in
+-- 8px half-storeys. A digit is a height topped with the tileset's cap
+-- (wall_top); a letter, the same height wearing its own drawing on top; a
+-- dash, the low lip of a one-way hop.
+local function storeyAt(map, tx, ty)
+  local levels = V.data("cave_levels")[map.id]
+  if not levels then return nil end
+  local row = levels[math.max(1, math.min(#levels, ty + 1))]
+  local b = row:byte(math.max(1, math.min(#row, tx + 1)))
+  if b == 45 then return 0, false, true end
+  if b >= 97 then return b - 97, true end
+  if b >= 65 then return b - 55, false end
+  return b - 48, false
+end
+TileShape.storeyAt = storeyAt
+
+local storeyShapes = {}
+local function storeyShape(kind, v, own)
+  local key = kind .. v .. (own and "o" or "")
+  local s = storeyShapes[key]
+  if s then return s end
+  if kind == "wall" then
+    s = { class = "wall", h = 8 * v, art = "upright", flat = false,
+          authored = true, storey = true, ownTop = own }
+  elseif kind == "ledge" then
+    s = { class = "ledge", h = 6, art = ART.ledge, flat = false,
+          authored = true }
+  elseif kind == "water" then
+    s = { class = "water", h = 8 * v - 2, art = ART.water or "flat",
+          flat = true, authored = true }
+  else
+    s = { class = "stair_n", h = 8 * v, base = 8 * v - 16, art = "stair",
+          flat = false, authored = true, solidFlight = true }
+  end
+  storeyShapes[key] = s
+  return s
+end
+
+-- what stands upstairs under a boulder
+function TileShape.storeyFloor(map, tx, ty)
+  local v = storeyAt(map, tx, ty)
+  local rock = TileShape.forMap(map).rockTop
+  if not (v and v > 0 and rock and rock.floor) then return nil end
+  return storeyShape("wall", v, true), rock.floor
+end
+
+local ROCK_FLIGHT = { class = "stair_n", h = 16, art = "stair", flat = false,
+                      authored = true, solidFlight = true }
+
+-- How high a character stands in a cave with a rock storey: nil when the map
+-- has none. `py` (world pixels) slides them up and down a flight; without it
+-- a flight answers its middle.
+function TileShape.rockLift(map, cx, cy, py)
+  local shapes = TileShape.forMap(map)
+  local rock = shapes.rockTop
+  if not rock then return nil end
+  local storeys = storeyAt(map, 0, 0) ~= nil
+  local function at(y)
+    if not map:inBounds(cx, y) then return 0 end
+    local t = map:tileAt(cx * 2, y * 2 + 1)
+    if storeys then
+      local v = storeyAt(map, cx * 2, y * 2 + 1)
+      if rock.stairs[t] then return 8 * v - 8, true end
+      return 8 * v
+    end
+    if rock.stairs[t] then return 8, true end
+    if not rock.tiles[t] then return 0 end
+    local s = TileShape.at(map, shapes, t, cx * 2, y * 2 + 1)
+    return s.class == "wall" and s.h or 0
+  end
+  if py then
+    local y = math.floor(py / 16)
+    local f = py / 16 - y
+    local h0, s0 = at(y)
+    if f == 0 then return h0 end
+    local h1, s1 = at(y + 1)
+    if s0 or s1 or storeys then return h0 + (h1 - h0) * f end
+  end
+  return (at(cy))
+end
+
 function TileShape.at(map, shapes, tile, tx, ty)
   local plateau = plateauAt(map, tile, tx, ty)
   if plateau then return plateau end
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
+  local storey = shapes.rockTop
+  local v, own, lip
+  if storey then v, own, lip = storeyAt(map, tx, ty) end
+  if lip then return storeyShape("ledge", 0) end
+  if v and v > 0 then
+    if storey.stairs[tile] then return storeyShape("stair", v) end
+    if map:isWaterCell(math.floor(tx / 2), math.floor(ty / 2)) then
+      return storeyShape("water", v)
+    end
+    return storeyShape("wall", v, own)
+  end
+  if storey and not v and storey.stairs[tile] then return ROCK_FLIGHT end
   local s = shapes[tile]
   -- conditional pins first: they are authored answers that need the
   -- POSITION to resolve, so they outrank both the flat pin on the same
@@ -812,13 +938,20 @@ function TileShape.at(map, shapes, tile, tx, ty)
   -- tables have been tuned against its own maps for many previews.
   if s.authored then
     if SOLID_ON_FLOOR[s.class] and gen2Active()
-       and map.isWalkableCell and map:isWalkableCell(cx, cy) then
-      return shapes.classes.ground
+       and map.isWalkableCell then
+      local rock = shapes.rockTop
+      -- half of a cave pool's bank cell is rock art, and you surf over it
+      if rock and map:isWaterCell(cx, cy) then return shapes.classes.water end
+      if v then return shapes.classes.ground end
+      if rock and rock.tiles[tile] then
+        return rockStands(map, rock, tx, ty) and s or shapes.classes.ground
+      end
+      if map:isWalkableCell(cx, cy) then return shapes.classes.ground end
     end
     return s
   end
   if map:isWaterCell(cx, cy) then return shapes.classes.water end
-  if map:isWalkableCell(cx, cy) then return shapes.classes.ground end
+  if v or map:isWalkableCell(cx, cy) then return shapes.classes.ground end
   -- Gen 2 Edition preview8: a HOP-LEDGE cell is not walkable, so its
   -- plain tiles (the grass beside the drawn ledge line) fell to rule 4 and
   -- rose as 16px grass-textured blocks -- the "random high spots" along

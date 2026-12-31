@@ -75,6 +75,10 @@ local VOX_SAMPLE = {
                            [9] = { 44, 60, 61, 76 } },
   TILESET_KANTO = { [3] = { 45, 46, 61, 62 }, [9] = { 64, 65, 80, 81 } },
   TILESET_FOREST = { [3] = { 13, 14, 29, 30 }, [9] = { 13, 14, 29, 30 } },
+  -- the boulders, in the drawing's own four colours: their speckle is the rock
+  TILESET_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
+  TILESET_DARK_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
+  TILESET_ICE_PATH = { [1] = { 196, 197, 212, 213, exact = true } },
 }
 local rampCache = setmetatable({}, { __mode = "k" })  -- atlas -> bundle|false
 
@@ -111,6 +115,7 @@ local function rampFrom(data, tiles, perRow)
              math.floor(a[3] + (b[3] - a[3]) * t + 0.5) }
   end
   local n = #list
+  if tiles.exact and n >= 4 then return { list[1], list[2], list[3], list[4] } end
   local l1, l2 = list[1], list[math.min(2, n)]
   local l3, l4 = list[math.min(3, n)], list[math.min(4, n)]
   return { mix(l2, l1, 0.3), l2, l3, mix(l3, l4, 0.45) }
@@ -381,6 +386,8 @@ local function groundAt(map, cellX, cellY, entity)
   local shapes = TileShape.forMap(map)
   local s
   if isGen2Map(map) then
+    local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
+    if lift and lift > 0 then return lift end
     -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
     -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
     -- in most Johto tilesets -- so every character stood one full cell up
@@ -883,7 +890,7 @@ function VoxelScene.emoteHead(map, entity)
   if not (map and entity and entity.px and entity.py) then return nil end
   local cx = entity.cellX or math.floor(entity.px / 16)
   local cy = entity.cellY or math.floor(entity.py / 16)
-  local gh = groundAt(map, cx, cy)
+  local gh = groundAt(map, cx, cy, entity)
   local lift, px = 0, entity.px
   if entity.pose then
     local ok, _, vx, vy = pcall(entity.pose, entity)
@@ -902,6 +909,17 @@ end
 -- it fills its cell, so it stands exactly on it.
 local function standOffset(sprite, dy)
   return spriteVox(sprite.def) == BOULDER and 0 or dy
+end
+
+-- The camera climbs a cave's storeys with the player, easing over a step
+-- that is not a staircase (a boat shoved off a bank).
+local storeyMap = nil
+local function followStorey(map, me)
+  local goal = me and isGen2Map(map) and TileShape.rockLift(map, 0, 0) and me.gh or 0
+  local lift = Voxel3D.lift
+  if map ~= storeyMap or math.abs(goal - lift) < 0.25 then lift = goal
+  else lift = lift + (goal - lift) * 0.25 end
+  storeyMap, Voxel3D.lift = map, lift
 end
 
 local function posesOf(state, spriteColors)
@@ -1419,6 +1437,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   end
 
   local posed, me = posesOf(state, spriteColors)
+  followStorey(state.map, me)
 
   -- The first-person rig, built (or blended) for this frame and handed to
   -- Voxel3D BEFORE either pass runs: the sun's box is fitted around this

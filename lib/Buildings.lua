@@ -1932,13 +1932,26 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
     tint = .88 + (seed%9)*.02
   end
   Buildings.stamp(S, map, {}, tx, ty, bw, bh, t)
+  -- a boulder on a cave's upper storey: the rock under it is solid, so its
+  -- tiles go back to the mesher as that storey's floor
+  local lift = 0
+  local floor, floorTile = V.require("TileShape").storeyFloor(map, tx, ty)
+  if floor then
+    lift = floor.h
+    for r = 0, bh - 1 do
+      for c = 0, bw - 1 do
+        local k = keyOf(tx + c, ty + r)
+        S.shapeAt[k], S.tileAt[k], S.skip[k] = floor, floorTile, nil
+      end
+    end
+  end
   S.voxPlacements = S.voxPlacements or {}
   S.voxPlacements[#S.voxPlacements + 1] = {
     quads = voxQuads, rise = rise, tint = tint,
     -- Only the existing central Sprout Tower pillar is animated.
     swayingPillar = voxName == "tower_pillar" and
                    type(map.id) == "string" and map.id:match("^SPROUT_TOWER_[123]F$") ~= nil,
-    ox = tx * 8 + (off[1] or 0), oy = off[2] or 0,
+    ox = tx * 8 + (off[1] or 0), oy = (off[2] or 0) + lift,
     oz = ty * 8 + (off[3] or 0), scale = scale,
     rotation = t.voxRotation, width = mx, depth = mz,
     pitch = t.voxPitch, height = my,

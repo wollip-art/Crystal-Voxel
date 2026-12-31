@@ -156,6 +156,7 @@ local function profileForName(name)
       or name == "forest_sapling" then
     return { kind = "bg", slot = 3, foliage = name }
   end
+  if name == "cave_boulder" then return { kind = "bg", slot = 1 } end
   -- Cuttable trees use an authored two-material bark/leaf palette.
   -- A single terrain ramp would collapse brown bark into green foliage.
   if name == "crystal_cave_entrance"

@@ -2,8 +2,17 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
-## Unreleased
+## 1.20.0
 
+- Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
+- Kanto's wooden posts are round 3D posts on every map, instead of merging into blocks where they stand in pairs.
+- The Route 15 and Route 18 gates and the Ilex Forest gate in Azalea stand as proper buildings instead of smeared walls.
+- The small firs along Ilex Forest's paths are 3D trees instead of solid blocks.
+- National Park's tall grass stands up in 3D and sways, and its side fence is as low as the rest of the fence.
+- The boulders you push with STRENGTH are solid 3D rocks in every game, coloured from the palette the game gives them. They cast shadows and slide with the push.
+- On every map, grass behind a character no longer cuts through their face.
+- Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
+- PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.
 - Kanto's cliffs are solid. The rock on top of a cliff used to lie at ground level inside its raised edge; it now stands four layers high on all 24 maps that have cliffs, with sides that step down in tiers, and stacked terraces such as Silver Cave's step up one above the other.
 - Kanto's cave entrances (Mt. Moon, Diglett's Cave, Rock Tunnel, Silver Cave) are cut into the full-height rock.
 - The dark line on the ground at the border between connected Gen 2 maps, such as Viridian City and Route 22, is gone.
@@ -16,18 +25,11 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Kanto's tall grass and red flowers stand up in 3D like Johto's.
 - Kanto's white stone posts are proper round posts with flat tops, instead of lumpy boulders.
 - The white capped edging along Kanto's roads (Cerulean, Saffron, Vermilion, Cycling Road, Routes 5, 8 and 11) is a low 3D kerb with a round post at every end and corner.
-
-## 1.20.0
-
-- Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
-- Kanto's wooden posts are round 3D posts on every map, instead of merging into blocks where they stand in pairs.
-- The Route 15 and Route 18 gates and the Ilex Forest gate in Azalea stand as proper buildings instead of smeared walls.
-- The small firs along Ilex Forest's paths are 3D trees instead of solid blocks.
-- National Park's tall grass stands up in 3D and sways, and its side fence is as low as the rest of the fence.
-- The boulders you push with STRENGTH are solid 3D rocks in every game, coloured from the palette the game gives them. They cast shadows and slide with the push.
-- On every map, grass behind a character no longer cuts through their face.
-- Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
-- PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.
+- Mt. Moon and Rock Tunnel in Gold, Silver and Crystal are carved out of solid rock: the rock around the rooms stands up, every wall is one height, exits open through the rock, and boulders are round 3D rocks.
+- Upper floors in those caves are really higher, with 3D stairs you climb. The same goes for Union Cave, Victory Road, Dark Cave, Whirl Islands and most other Gen 2 caves.
+- The tall caves have all their levels: Silver Cave rooms 2 and 3, Mt. Mortar 1F, Burned Tower's basement, Tohjo Falls and Whirl Islands B2F. Their upper lakes sit higher too, with waterfalls dropping in steps, and the camera climbs with you.
+- Ice Path is rebuilt: raised snow floors with stairs, round ice rocks and low hop ledges, instead of tall broken-looking towers.
+- 3D battles in caves are staged on the level you are standing on.
 
 ## 1.19.0
 
