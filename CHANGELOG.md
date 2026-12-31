@@ -2,6 +2,11 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- Cave entrances grow out of the cliffs. Each one in Johto and Kanto is a rocky outcrop in the same stone as the bank or cliff round it, with a dark tunnel, worn earth at the way in and a few fallen rocks, instead of a small arch in a square notch. Slowpoke Well matches.
+- The dirt banks on Route 33 and in Azalea Town are solid 3D banks like the rest of Johto's, not rows of striped logs, and Route 33's Union Cave entrance is 3D.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.

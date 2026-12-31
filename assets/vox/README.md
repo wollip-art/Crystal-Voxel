@@ -54,10 +54,12 @@ Shipped models (from PotatoVoxel 1.9.6):
   (tiles 43–45 / 59–61 / 75–77). Exposed edges are beveled dirt; a
   template with `requireClass = "ledge"` leaves pond shores on the water
   sheet.
-- `crystal_cave_entrance.vox` — Johto block `$73` cave mouth (70/71 over
-  86/87), a three-layer tapered rock arch with a shallow dark opening. Its
-  surface uses the warm rock shades from BG palette slot 6 rather than the
-  pale highlight used by the surrounding grass.
+- `crystal_cave_entrance.vox` — every outdoor cave mouth, Johto (block `$73`)
+  and Kanto: an outcrop three cells wide with a tunnel, laid from the
+  `crystal_ledge_*` rock. `crystal_cave_floor.vox` is the earth at its foot and
+  `slowpoke_well.vox` the freestanding version in Azalea Town. All three are
+  written by `tools/cave_mouth.py`; colours 6 and 7 (the dark inside) are not
+  repainted from the map's palette.
 - `crystal_berry_tree.vox` — Crystal fruit-tree overworld sprite
   (`sprites/fruit_tree.png`). Drawn in place of the billboard.
 - `strength_boulder.vox` — the pushable STRENGTH boulder, Gen 1 and Gen 2
