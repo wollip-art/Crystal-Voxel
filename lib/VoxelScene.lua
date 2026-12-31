@@ -168,9 +168,11 @@ local function spriteVox(def)
   return name, mesh
 end
 
--- The Strength boulder: a solid rock where the game has a flat sprite. It is
--- still the game's own object, so it slides wherever the push takes it.
-local BOULDER = "strength_boulder"
+-- The Strength boulder and the Rock Smash rock: solid models where the game
+-- has flat sprites. They are still the game's own objects, so a boulder
+-- slides wherever the push takes it.
+local ROCKS = { strength_boulder = true, smash_rock = true }
+local RockSmash = V.require("RockSmash")
 
 local function mixColor(a, b, t)
   return { math.floor(a[1] + (b[1] - a[1]) * t + 0.5),
@@ -191,23 +193,29 @@ local function objectColors(sprite, colors)
   return (PaletteFX.dmgObj())
 end
 
--- The boulder's four shades, lightest first. The sprite dithers its two
+-- A rock's four shades, lightest first. The sprites dither their two
 -- lighter colours together, so the body is a blend of them; the black
 -- outline is softened so the cracks read as rock, not ink.
-local function boulderRamp(pal)
+local function rockRamp(pal)
   return { mixColor(pal[2], { 255, 255, 255 }, 0.15),
            mixColor(pal[2], pal[3], 0.35),
            mixColor(pal[2], pal[3], 0.75), mixColor(pal[3], pal[4], 0.5) }
 end
 
 local function spriteVoxTexture(name, sprite, colors)
-  if name == BOULDER then
+  if ROCKS[name] then
     local ok, tex = pcall(function()
-      return VoxAssets().texture(boulderRamp(objectColors(sprite, colors)))
+      return VoxAssets().texture(rockRamp(objectColors(sprite, colors)))
     end)
     if ok and tex then return tex end
   end
   return voxTexture()
+end
+
+-- How far south of its cell an entity's card stands. A rock is no card:
+-- it fills its cell, so it stands exactly on it.
+local function standOffset(sprite, dy)
+  return ROCKS[spriteVox(sprite.def)] and 0 or dy
 end
 
 -- What the active display mode actually paints with.
@@ -898,17 +906,12 @@ function VoxelScene.emoteHead(map, entity)
                          m[9]*8 + m[10]*16 + m[12])
 end
 
--- How far south of its cell an entity's card stands. A boulder is no card:
--- it fills its cell, so it stands exactly on it.
-local function standOffset(sprite, dy)
-  return spriteVox(sprite.def) == BOULDER and 0 or dy
-end
-
 local function posesOf(state, spriteColors)
   local colors = spriteColors(state.map)
   local posed = {}
   local me = nil
   local dy = spriteYOffset()
+  RockSmash.step(state.map)
   for _, g in ipairs(state.ghosts or {}) do
     local sprite, vx, vy, facing, phase, flip = g.npc:pose()
     posed[#posed + 1] = {
@@ -921,14 +924,18 @@ local function posesOf(state, spriteColors)
   for _, e in ipairs(state.entities or {}) do
     if not (state.flyAnim and e == state.player) then
       local sprite, vx, vy, facing, phase, flip = e:pose()
-      posed[#posed + 1] = {
+      local p = {
         sprite = sprite, px = vx, py = e.py + standOffset(sprite, dy),
         facing = facing, phase = phase, flip = flip,
         gh = groundAt(state.map, e.cellX, e.cellY, e),
         lift = e.py - vy, colors = colors,
       }
+      local rock = spriteVox(sprite.def)
+      if not ROCKS[rock] or RockSmash.pose(e, rock, p) then
+        posed[#posed + 1] = p
+      end
       if e == state.player then
-        me = posed[#posed]
+        me = p
         -- marked so the camera draw can leave the card out in first
         -- person, where it would fill the lens from inside; the SUN pass
         -- reads the same list and deliberately does not check the mark
@@ -1015,6 +1022,9 @@ local function drawCast(state, posed, atlasFor)
                  p.colors, p.lift)
     end
   end
+  RockSmash.each(function(mesh, model, b)
+    Voxel3D.draw(mesh, spriteVoxTexture(b.name, b.sprite, b.colors), model)
+  end)
   -- back on for everything textured from the atlas again -- figures, grass
   -- and flowers all sample it, where the mask's coordinates are honest
   Voxel3D.glass(true)
@@ -1187,6 +1197,7 @@ local function shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
     put(p.px); put(p.py); put(p.gh); put(p.lift or 0)
     put(p.facing); put(p.phase); put(p.flip and 1 or 0)
   end
+  put(RockSmash.signature())
   for i = n + 1, #sigBuf do sigBuf[i] = nil end
   return table.concat(sigBuf, ",")
 end
@@ -1297,6 +1308,9 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
                                             mirror)))
     end
   end
+  RockSmash.each(function(mesh, model)
+    ShadowMap.draw(mesh, voxTexture(), model)
+  end)
   -- a staged fight's mons (VR frames only): the same cards the eye pass
   -- stands on the arena, snugged like every thin card, marked as the cast
   -- so the water can decline them like everybody else's silhouette

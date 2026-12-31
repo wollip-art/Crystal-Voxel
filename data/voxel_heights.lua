@@ -183,6 +183,8 @@ return {
     fruit_tree = "crystal_berry_tree",
     -- the pushable Strength boulder, Gen 1 and Gen 2 alike
     boulder = "strength_boulder",
+    -- and the Gen 2 rock that ROCK SMASH breaks (lib/RockSmash.lua)
+    rock = "smash_rock",
   },
 
   -- class -> height in world pixels
