@@ -4242,12 +4242,15 @@ local CLUMP_RISE = 0.7
 -- no blade is cut at the tile seam; the top tile is plain ground. One slab
 -- per clump, at the front of the cell: a second one behind it would cross
 -- the leaned-back character cards at face height.
-local function grassTemplate(map, data, tileId, upperId)
+-- `lawn` (a tileset entry's `tuft_lawn`) is the height per art row of a
+-- decorative indoor lawn, lower than tall grass so it leaves the people
+-- standing in it visible.
+local function grassTemplate(map, data, tileId, upperId, lawn)
   local perRow = map.tileset.tilesPerRow or 16
   local atlasW = map.tileset.imageWidth or 128
   local atlasH = map.tileset.imageHeight or 48
   local rows = upperId and 16 or 8
-  local rise = upperId and CLUMP_RISE or 1
+  local rise = lawn or (upperId and CLUMP_RISE) or 1
 
   -- atlas origin of the tile that art row `py` is drawn in, offset so that
   -- origin + py is always the row's own texel
@@ -4339,6 +4342,7 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
   local entry = okP and type(prof) == "table" and prof.tilesets
                 and prof.tilesets[map.tileset.id]
   local upper = entry and entry.grass_upper or {}
+  local lawn = entry and entry.tuft_lawn or nil
   for ty = y0, y1 do
     for tx = x0, x1 do
       Budget.tick()
@@ -4354,7 +4358,7 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
         local tileId = S.tileAt[k]
         local tpl = templates[tileId]
         if not tpl then
-          tpl = grassTemplate(map, data, tileId, upper[tileId])
+          tpl = grassTemplate(map, data, tileId, upper[tileId], lawn)
           templates[tileId] = tpl
         end
         local wx, wz = tx * 8, ty * 8
@@ -4370,7 +4374,8 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
 
         -- Sparse wind-borne leaf. It reuses one opaque grass texel and is
         -- animated entirely on the GPU, so no per-frame Lua particles exist.
-        if #tpl > 0 and ((tx * 13 + ty * 7) % 11 == 0) then
+        -- None on an indoor lawn: they drift out over the black void.
+        if not lawn and #tpl > 0 and ((tx * 13 + ty * 7) % 11 == 0) then
           local src = tpl[1]
           local uv = src.uv and src.uv[1] or { src.u, src.v }
           local lx = wx + 2 + ((tx * 5 + ty * 3) % 5)
@@ -4386,7 +4391,7 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
 
         -- Rarer one-pixel firefly. Geometry exists all day, but the shader
         -- gives it zero glow outside outdoor night.
-        if #tpl > 0 and ((tx * 17 + ty * 11) % 29 == 0) then
+        if not lawn and #tpl > 0 and ((tx * 17 + ty * 11) % 29 == 0) then
           local src = tpl[1]
           local uv = src.uv and src.uv[1] or { src.u, src.v }
           local fx = wx + 2 + ((tx * 3 + ty * 5) % 5)
