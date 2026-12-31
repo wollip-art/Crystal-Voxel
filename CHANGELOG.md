@@ -13,6 +13,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Unown no longer stands in a white square in 3D battles, yours or the wild one, from the front or the back. The gaps inside the letters, such as the O's ring, show the map behind them too.
 - Falkner's gym in Violet City stands over a real drop: its brick walkways have edges that fall away into the dark. The twelve stone blocks are carved bird faces with a hooded brow, sunken eyes and a beak, and the back wall is stone with a plain top.
 - The Poké Ball statues in Johto's gyms and the Elite Four rooms sit in their pale cradle, with the shine on top.
+- The lawns in Azalea Town's gym and in Koga's room have 3D tufts of grass that sway and part around you, instead of flat drawings.
 
 ## 1.20.0
 

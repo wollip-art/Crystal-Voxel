@@ -408,6 +408,11 @@ return {
     TILESET_ELITE_FOUR_ROOM = {
       ground = { 1, 2, 56, 91, 57, 17, 18, 19, 81, 82, 4, 20 },
       water = { 14, 36, 80, 90, 92, 93 },
+      -- the lawn in Azalea Gym and Koga's room: this is the overworld's tall grass drawing (Johto's
+      -- tile 4) on ordinary floor cells, so `tuft` stands it, not `grass`.
+      -- `tuft_lawn`: pixels per art row (Structures.buildGrass)
+      tuft = { 30 },
+      tuft_lawn = 0.65,
     },
     TILESET_CHAMPIONS_ROOM = {
       -- preview8t: nothing hung on a wall lies on top of it
