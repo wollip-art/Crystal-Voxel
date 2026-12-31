@@ -134,7 +134,7 @@ end
 
 function DayTint.install()
   local Renderer = require("src.render.Renderer")
-  if Renderer.dramaticShapeTintHook then return end
+  if Renderer.crystalVoxelTintHook then return end
   local inner = Renderer.endFrame
 
   function Renderer:endFrame(zones, worldZones)
@@ -163,7 +163,7 @@ function DayTint.install()
     if not ok then error(err, 0) end
   end
 
-  Renderer.dramaticShapeTintHook = true
+  Renderer.crystalVoxelTintHook = true
 end
 
 return DayTint

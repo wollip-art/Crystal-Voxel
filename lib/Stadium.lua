@@ -672,8 +672,8 @@ end
 
 function Stadium.install()
   local BattleState = require("src.battle.BattleState")
-  if BattleState.dramaticShapeStadiumHook then return end
-  BattleState.dramaticShapeStadiumHook = true
+  if BattleState.crystalVoxelStadiumHook then return end
+  BattleState.crystalVoxelStadiumHook = true
 
   -- THE ATTACK. performMove is the one place a move is actually used, and
   -- the move's own `index` is the Gen 1 move id the Stadium tables are

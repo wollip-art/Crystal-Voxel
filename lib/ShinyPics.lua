@@ -90,7 +90,7 @@ end
 function ShinyPics.install()
   local ok, PaletteFX = pcall(require, "src.render.PaletteFX")
   if not ok or type(PaletteFX) ~= "table" then return false end
-  if PaletteFX.dramaticShapeShiny then return true end
+  if PaletteFX.crystalVoxelShiny then return true end
   local innerPal = PaletteFX.monPal
   local innerName = PaletteFX.monPalName
   if type(innerPal) ~= "function" or type(innerName) ~= "function" then
@@ -149,7 +149,7 @@ function ShinyPics.install()
     return name .. ShinyPics.SUFFIX
   end
 
-  PaletteFX.dramaticShapeShiny = true
+  PaletteFX.crystalVoxelShiny = true
   return true
 end
 

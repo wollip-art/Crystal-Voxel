@@ -1,4 +1,4 @@
--- Dramatic Shape Voxel Mod: a full 3D diorama overworld, shipped as a
+-- Crystal Voxel: a full 3D diorama overworld (a fork of Dramatic Shape), shipped as a
 -- rendering pipeline mod.
 --
 -- The engine's render_pipelines registry (src/mods/Schemas.lua) lets a mod
@@ -52,11 +52,11 @@ local _vrCompanion = nil
 local function chunkFor(rel)
   local source = mod:read(rel)
   if not source then
-    error(("DRAMATIC_SHAPE: %s is missing -- reinstall the mod"):format(rel), 0)
+    error(("CRYSTAL_VOXEL: %s is missing -- reinstall the mod"):format(rel), 0)
   end
   local chunk, err = load(source, "@" .. mod.path .. "/" .. rel)
   if not chunk then
-    error(("DRAMATIC_SHAPE: %s did not compile: %s"):format(rel, tostring(err)), 0)
+    error(("CRYSTAL_VOXEL: %s did not compile: %s"):format(rel, tostring(err)), 0)
   end
   return chunk
 end
@@ -78,6 +78,13 @@ function V.data(name)
   dataFiles[name] = value
   return value
 end
+
+-- ------- the old id
+--
+-- Up to 1.20.1 this mod was DRAMATIC_SHAPE. Its settings, save data and
+-- on/off switch move over here, before anything reads them.
+local IdMigration = V.require("IdMigration")
+IdMigration.begin()
 
 -- ------- pipelines
 
@@ -140,7 +147,7 @@ local ModLogExport = V.require("ModLogExport")
 function V.dlog(msg)
   msg = tostring(msg)
   if V.log then V.log:info("%s", msg) end
-  print("[DRAMATIC_SHAPE] " .. msg)
+  print("[CRYSTAL_VOXEL] " .. msg)
 end
 V.dlog(("main.lua loading path=%s id=%s"):format(
   tostring(mod.path), tostring(mod.id)))
@@ -732,7 +739,7 @@ local SETTINGS = {
     cat = "perf", full = true },
   -- ------- the top-level menu -- settings that are about the GAME
   --
-  -- SettingsMenu.ROOT as a `cat` puts a row on the DRAMATIC SHAPE screen
+  -- SettingsMenu.ROOT as a `cat` puts a row on the CRYSTAL VOXEL screen
   -- itself rather than inside one of the four categories, which is right
   -- here: the categories are the diorama, the fights, what the look costs
   -- and the headset, and how often a shiny appears is none of those.
@@ -1252,7 +1259,7 @@ end)
 -- is not a change and must not throw the mesh away.
 do
   local Map = require("src.world.Map")
-  if not Map.dramaticShapeBlockHook then
+  if not Map.crystalVoxelBlockHook then
     local setBlock = Map.setBlock
     Map.setBlock = function(self, bx, by, block)
       local before = self:blockAt(bx, by)
@@ -1261,7 +1268,7 @@ do
         ChunkMesher.refresh(self.id)
       end
     end
-    Map.dramaticShapeBlockHook = true
+    Map.crystalVoxelBlockHook = true
   end
 end
 
@@ -1320,7 +1327,7 @@ end)
 -- and always agree. A signature that outlives the suspension does not.
 do
   local OptionsMenu = require("src.ui.OptionsMenu")
-  if not V.require("Gen2").active() and not OptionsMenu.dramaticShapeFullHook then
+  if not V.require("Gen2").active() and not OptionsMenu.crystalVoxelFullHook then
     local OptionRows = require("src.ui.OptionRows")
     local Pipelines = require("src.render.Pipelines")
     local inner = OptionsMenu.update
@@ -1348,16 +1355,16 @@ do
     local innerNew = OptionsMenu.new
     function OptionsMenu.new(game, opts)
       local menu = innerNew(game, opts)
-      menu.dramaticShapeSig = signature()
+      menu.crystalVoxelSig = signature()
       return menu
     end
 
     function OptionsMenu:update(dt)
       local wasOn = idAt(self, self.index)
-      local before = self.dramaticShapeSig or signature()
+      local before = self.crystalVoxelSig or signature()
       inner(self, dt)
       local after = signature()
-      self.dramaticShapeSig = after
+      self.crystalVoxelSig = after
       if before ~= after then
         local rebuilt = OptionsMenu.new(self.game)
         self.rows = rebuilt.rows
@@ -1402,7 +1409,7 @@ do
       return zones
     end
 
-    OptionsMenu.dramaticShapeFullHook = true
+    OptionsMenu.crystalVoxelFullHook = true
   end
 end
 
@@ -1548,7 +1555,7 @@ end
 -- one rung SELECT could not step off of would be 1ST itself.
 do
   local OverworldState = require("src.world.OverworldController")
-  if not OverworldState.dramaticShapeSelectHook then
+  if not OverworldState.crystalVoxelSelectHook then
     local inner = OverworldState.handleInput
     function OverworldState:handleInput(...)
       local Game = require("src.core.Game")
@@ -1558,7 +1565,7 @@ do
       end
       return inner(self, ...)
     end
-    OverworldState.dramaticShapeSelectHook = true
+    OverworldState.crystalVoxelSelectHook = true
   end
 end
 
@@ -1736,5 +1743,7 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
   out[#out + 1] = ModLogExport.row()
   return out
 end)
+
+IdMigration.finish()
 
 V.log:info("main.lua load complete")

@@ -344,7 +344,7 @@ StadiumInstall.status = status
 -- falls back to the normal model. That is also what a half-finished install
 -- looks like, which is the behaviour we want from one.
 local function writePack(species, bytes, shinyBytes)
-  -- Always write into dramatic_shape/stadium/ on the engine save FS.
+  -- Always write into crystal_voxel/stadium/ on the engine save FS.
   -- mod.storage is playthrough-scoped and is the wrong place for packs.
   local f = fs()
   if not (f and f.write) then

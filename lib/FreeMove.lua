@@ -364,7 +364,7 @@ end
 -- free walk, because the wrap sits below them all.
 function FreeMove.install()
   local OverworldState = require("src.world.OverworldController")
-  if OverworldState.dramaticShapeFreeMoveHook then return end
+  if OverworldState.crystalVoxelFreeMoveHook then return end
   local inner = OverworldState.handleInput
 
   function OverworldState:handleInput()
@@ -381,7 +381,7 @@ function FreeMove.install()
     return FreeMove.tick(self)
   end
 
-  OverworldState.dramaticShapeFreeMoveHook = true
+  OverworldState.crystalVoxelFreeMoveHook = true
   if V.log then V.log:event("input", "FreeMove.install", { ok = "true" }) end
 end
 

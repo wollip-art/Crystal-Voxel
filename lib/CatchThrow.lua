@@ -59,7 +59,7 @@ local CatchThrow = {}
 
 -- the parked phase: any value BattleState:update has no branch for freezes
 -- the fight; namespaced so no future engine phase can collide with it
-CatchThrow.PHASE = "dramaticShapeCapture"
+CatchThrow.PHASE = "crystalVoxelCapture"
 
 -- ------- tuning
 --
@@ -602,7 +602,7 @@ local function paidAndAway()
     end
     S.consumed = true
   end
-  S.battle.dramaticShapeThrows = (S.battle.dramaticShapeThrows or 0) + 1
+  S.battle.crystalVoxelThrows = (S.battle.crystalVoxelThrows or 0) + 1
   S.phase = "flight"
   S.tFly, S.acc = 0, 0
   -- a charged ball keeps its screen-plane roll all the way in; a plain
@@ -794,7 +794,7 @@ local function resolveCaught()
     V.require("LetsGo").noteCatch(b, {
       tier = S.tier,
       mult = throwMult(),
-      firstThrow = (b.dramaticShapeThrows or 1) == 1,
+      firstThrow = (b.crystalVoxelThrows or 1) == 1,
       safari = S.safari,
     })
   end)
@@ -864,7 +864,7 @@ function CatchThrow.cancel(declined)
       require("src.inventory.Bag").add(game().save, S.ballId, 1, game().data)
     end)
   end
-  if declined then b.dramaticShapeDeclined = true end
+  if declined then b.crystalVoxelDeclined = true end
   b.phase = "menu"
   endSession()
   sound("Press_AB")

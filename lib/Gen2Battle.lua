@@ -324,7 +324,7 @@ end
 -- The screen drawn over the world shot.
 function Gen2Battle.install(OverworldBattle)
   local BS = screenClass()
-  if not BS or BS.dramaticShapeGen2Hook then return end
+  if not BS or BS.crystalVoxelGen2Hook then return end
   local okC, Chrome = pcall(require, "src.ui.gen2.Chrome")
   if not okC then return end
 
@@ -332,7 +332,7 @@ function Gen2Battle.install(OverworldBattle)
   -- and a mod's own coloured art is left as it was drawn.
   local function onMap(battle, mon)
     return mon and mon.species == "UNOWN"
-      and (texturing or battle.dramaticShapeShot)
+      and (texturing or battle.crystalVoxelShot)
   end
   local innerImage = BS.pic
   function BS:pic(mon, back)
@@ -353,7 +353,7 @@ function Gen2Battle.install(OverworldBattle)
 
   local innerPic = BS.drawPic
   function BS:drawPic(mon, back)
-    if texturing or not self.dramaticShapeShot then
+    if texturing or not self.crystalVoxelShot then
       return innerPic(self, mon, back)
     end
     -- standing on the map as a billboard; under BACK SPRITES the player's
@@ -369,7 +369,7 @@ function Gen2Battle.install(OverworldBattle)
   local inkShader
   local function outlined(draw)
     return function(self, ...)
-      if not self.dramaticShapeShot or self.captureScreen then
+      if not self.crystalVoxelShot or self.captureScreen then
         return draw(self, ...)
       end
       if inkShader == nil then
@@ -418,10 +418,10 @@ function Gen2Battle.install(OverworldBattle)
   function BS:drawWidescreen(winW, winH)
     local shot = OverworldBattle.shot()
     if not shot or self.captureScreen or (self.wideLayout and self:wideLayout()) then
-      self.dramaticShapeShot = nil
+      self.crystalVoxelShot = nil
       return innerWide(self, winW, winH)
     end
-    self.dramaticShapeShot = shot
+    self.crystalVoxelShot = shot
     local G = love.graphics
     G.push("all")
     G.origin()
@@ -440,11 +440,11 @@ function Gen2Battle.install(OverworldBattle)
     local ok, err = pcall(innerWide, self, winW, winH)
     Chrome.letterbox, Chrome.clear = letterbox, clear
     if fill then AnimView.fillBackground = fill end
-    self.dramaticShapeShot = nil
+    self.crystalVoxelShot = nil
     if not ok then error(err, 0) end
   end
 
-  BS.dramaticShapeGen2Hook = true
+  BS.crystalVoxelGen2Hook = true
 end
 
 return Gen2Battle

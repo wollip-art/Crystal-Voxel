@@ -105,7 +105,7 @@ end
 function ShinyUI.installSummary()
   local ok, SummaryMenu = pcall(require, "src.ui.SummaryMenu")
   if not ok or type(SummaryMenu) ~= "table" then return end
-  if SummaryMenu.dramaticShapeShiny then return end
+  if SummaryMenu.crystalVoxelShiny then return end
   local inner = SummaryMenu.draw
   if type(inner) ~= "function" then return end
 
@@ -173,7 +173,7 @@ function ShinyUI.installSummary()
     end
   end
 
-  SummaryMenu.dramaticShapeShiny = true
+  SummaryMenu.crystalVoxelShiny = true
 end
 
 -- ------- the battle pics are NOT tinted here any more
