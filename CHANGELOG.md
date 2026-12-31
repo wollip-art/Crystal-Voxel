@@ -2,6 +2,11 @@
 
 Newest first.
 
+## Unreleased
+
+- Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
+- PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.
+
 ## Preview 19
 
 - Render side doors at east and west entrance warps even when the destination is not a gatehouse.

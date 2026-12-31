@@ -57,6 +57,7 @@ local TileShape = V.require("TileShape")
 local Voxel3D = V.require("Voxel3D")
 local Budget = V.require("BuildBudget")
 local MeshCache = V.require("VoxelMeshCache")
+local ModelBatch = V.require("ModelBatch")
 
 -- ffi is banned in the mod sandbox; table sink only.
 
@@ -1146,10 +1147,7 @@ end
 -- Built beside grass and flowers, so a persistent BODY cache hit still
 -- gets its models.
 local VOX_BATCH = 16384   -- vertices handed to the mesh per upload
-local function buildVoxMesh(map)
-  local S = Structures.forMap(map)
-  local P = S.voxPlacements
-  if not (P and #P > 0) then return quadsMesh(S.voxQuads or {}) end
+local function bakeModels(P)
   -- preview8: expand each placement's shared model quads straight into the
   -- mesh in batches (see Buildings placeVox) -- no per-face tables survive
   -- the build, and the transient garbage is one batch, not the whole map
@@ -1212,6 +1210,26 @@ local function buildVoxMesh(map)
   end
   pcall(mesh.setVertexMap, mesh, indices)
   return mesh
+end
+
+-- The map's models: repeated ones drawn from one shared mesh each (see
+-- ModelBatch), the rest baked together. Without instancing, or if a driver
+-- refuses it, all of them are baked.
+local function buildVoxMesh(map)
+  local S = Structures.forMap(map)
+  local P = S.voxPlacements
+  if not (P and #P > 0) then return quadsMesh(S.voxQuads or {}) end
+  if not ModelBatch.supported() then return bakeModels(P) end
+  local shared, loose = ModelBatch.split(P)
+  if #shared == 0 then return bakeModels(P) end
+  local baked = #loose > 0 and bakeModels(loose) or nil
+  local ok, batch = pcall(ModelBatch.new, shared, baked)
+  if ok and batch then return batch end
+  if V.log then
+    V.log:error("shared models failed map=%s: %s", tostring(map.id), tostring(batch))
+  end
+  if baked and baked.release then pcall(baked.release, baked) end
+  return bakeModels(P)
 end
 
 -- Authored FIGURES (a person drawn into furniture) as one mesh each, in
@@ -1491,6 +1509,15 @@ function ChunkMesher.residentCount()
     if c.figures then count=count+#c.figures end
   end
   return count
+end
+
+-- What the resident maps' .vox models cost, for the PERF HUD.
+function ChunkMesher.modelStats()
+  local list = {}
+  for _, c in pairs(cache) do
+    if c.vox then list[#list + 1] = c.vox end
+  end
+  return ModelBatch.stats(list)
 end
 
 function ChunkMesher.pending()
