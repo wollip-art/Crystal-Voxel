@@ -179,9 +179,9 @@ local CAVE = {
                -- and floor you walk on wears its own art, or a ladder at
                -- the head of a flight is drawn again on the rows behind it
                [22] = 22, [36] = 36, [34] = 34, [35] = 35, [50] = 50,
-               [51] = 51, [42] = 42, [43] = 43, [58] = 58, [59] = 59 },
-  -- nor may a cave mouth ever lie on top of its own cliff
-  wall_top_art = { [14] = 38, [15] = 38, [30] = 38, [31] = 38 },
+               [51] = 51, [42] = 42, [43] = 43, [58] = 58, [59] = 59,
+               -- nor may a cave mouth ever lie on top of its own cliff
+               [14] = 22, [15] = 22, [30] = 22, [31] = 22 },
   cylinder = { 12, 13, 28, 29 },   -- boulders (cave_boulder.vox stands on them)
   prop_ground = { [12] = 1, [13] = 1, [28] = 1, [29] = 1 },
   ground = { 1,                -- the floor, also in a hop lip's cell
@@ -205,7 +205,10 @@ local CAVE = {
 
 -- Ice Path: loose ice, snow under it, and snow on every drawn cliff edge.
 local ICE_ROCKS = { 6, 7, 22, 23, 130, 131, 146, 147, 192, 193, 194, 195,
-                    196, 197, 208, 209, 210, 211, 212, 213 }
+                    196, 197, 208, 209, 210, 211, 212, 213,
+                    -- the crystals (ice_crystal.vox)
+                    132, 133, 134, 135, 148, 149, 150, 151,
+                    164, 165, 166, 167, 180, 181, 182, 183 }
 local ICE_GROUND, ICE_CAPS = {}, {}
 for _, t in ipairs(ICE_ROCKS) do ICE_GROUND[t] = 154 end
 for _, run in ipairs({ { 128, 129 }, { 136, 137 }, { 140, 141 }, { 144, 145 },
@@ -225,11 +228,18 @@ local CAVE_MODELS = {
   },
 }
 
-local ICE_MODELS = {}
+local ICE_MODELS = {
+  -- the big crystal block, 2x2 cells: a cluster of leaning points
+  { id = "gen2_ice_crystal", vox = "ice_crystal", voxAlternate = "ice_crystal_b", voxFieldLod = true,
+    tiles = { { 132, 133, 134, 135 }, { 148, 149, 150, 151 },
+              { 164, 165, 166, 167 }, { 180, 181, 182, 183 } },
+    roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+    slab = 0, frontEave = 0 },
+}
 for i, tiles in ipairs({ { { 6, 7 }, { 22, 23 } }, { { 130, 131 }, { 146, 147 } },
                          { { 192, 193 }, { 208, 209 } }, { { 194, 195 }, { 210, 211 } },
                          { { 196, 197 }, { 212, 213 } } }) do
-  ICE_MODELS[i] = { id = "gen2_ice_boulder_" .. i, vox = "cave_boulder", tiles = tiles,
+  ICE_MODELS[i + 1] = { id = "gen2_ice_boulder_" .. i, vox = "cave_boulder", tiles = tiles,
                     roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
                     slab = 0, frontEave = 0 }
 end

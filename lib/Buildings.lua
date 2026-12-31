@@ -1892,6 +1892,16 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
       end
     end
   end
+  -- deep inside a field of them the half-resolution twin will do
+  if t.voxFieldLod and not lod then
+    local id = t.tiles[1][1]
+    lod = map:tileAt(tx - bw, ty) == id and map:tileAt(tx + bw, ty) == id
+          and map:tileAt(tx, ty - bh) == id and map:tileAt(tx, ty + bh) == id
+  end
+  -- a second model for a drawing that fills whole walls, dealt by position
+  if t.voxAlternate and (tx / bw * 5 + ty / bh * 3) % 4 < 2 then
+    voxName = t.voxAlternate
+  end
   local scale = t.voxScale or 1
   local voxQuads, voxModel
   -- Border stamps should not force a full-resolution model to be meshed

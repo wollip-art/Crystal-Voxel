@@ -585,28 +585,36 @@ end
 -- Caves with more than one storey, or whose upper and lower floors share
 -- their tiles: data/cave_levels.lua states each tile's height outright, in
 -- 8px half-storeys. A digit is a height topped with the tileset's cap
--- (wall_top); a letter, the same height wearing its own drawing on top; a
--- dash, the low lip of a one-way hop.
+-- (wall_top), then A, B...; a dash is the low lip of a one-way hop; an equals
+-- sign is the foot of a tall cliff, rock at height 0. The fourth answer is the
+-- highest rock of the map, which the mesher shades the lower ledges against.
 local function storeyAt(map, tx, ty)
   local levels = V.data("cave_levels")[map.id]
   if not levels then return nil end
+  local top = levels.top
+  -- past the edge the last row repeats, but a model there stands on the floor
+  if tx < 0 or ty < 0 or ty >= #levels or tx >= #levels[1] then
+    local s = TileShape.forMap(map)[map:tileAt(tx, ty)]
+    if s and s.class == "cylinder" then return 0, nil, top end
+  end
   local row = levels[math.max(1, math.min(#levels, ty + 1))]
   local b = row:byte(math.max(1, math.min(#row, tx + 1)))
-  if b == 45 then return 0, false, true end
-  if b >= 97 then return b - 97, true end
-  if b >= 65 then return b - 55, false end
-  return b - 48, false
+  if b == 45 then return 0, "lip", top end
+  if b == 61 then return 0, "rock", top end
+  return b >= 65 and b - 55 or b - 48, nil, top
 end
 TileShape.storeyAt = storeyAt
 
 local storeyShapes = {}
-local function storeyShape(kind, v, own)
-  local key = kind .. v .. (own and "o" or "")
+local function storeyShape(kind, v, top, own)
+  local key = kind .. v .. ":" .. (top or 0) .. (own and "o" or "")
   local s = storeyShapes[key]
   if s then return s end
   if kind == "wall" then
     s = { class = "wall", h = 8 * v, art = "upright", flat = false,
-          authored = true, storey = true, ownTop = own }
+          authored = true, storey = true, ownTop = own,
+          -- a ledge further down gets less of the light
+          topShade = math.max(0.6, 0.87 - 0.03 * ((top or v) - v)) }
   elseif kind == "ledge" then
     s = { class = "ledge", h = 6, art = ART.ledge, flat = false,
           authored = true }
@@ -623,10 +631,10 @@ end
 
 -- what stands upstairs under a boulder
 function TileShape.storeyFloor(map, tx, ty)
-  local v = storeyAt(map, tx, ty)
+  local v, _, top = storeyAt(map, tx, ty)
   local rock = TileShape.forMap(map).rockTop
   if not (v and v > 0 and rock and rock.floor) then return nil end
-  return storeyShape("wall", v, true), rock.floor
+  return storeyShape("wall", v, top, true), rock.floor
 end
 
 local ROCK_FLIGHT = { class = "stair_n", h = 16, art = "stair", flat = false,
@@ -668,15 +676,16 @@ function TileShape.at(map, shapes, tile, tx, ty)
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
   local storey = shapes.rockTop
-  local v, own, lip
-  if storey then v, own, lip = storeyAt(map, tx, ty) end
-  if lip then return storeyShape("ledge", 0) end
+  local v, mark, top
+  if storey then v, mark, top = storeyAt(map, tx, ty) end
+  if mark == "lip" then return storeyShape("ledge", 0) end
+  if mark == "rock" then return storeyShape("wall", 0, top) end
   if v and v > 0 then
     if storey.stairs[tile] then return storeyShape("stair", v) end
     if map:isWaterCell(math.floor(tx / 2), math.floor(ty / 2)) then
       return storeyShape("water", v)
     end
-    return storeyShape("wall", v, own)
+    return storeyShape("wall", v, top)
   end
   if storey and not v and storey.stairs[tile] then return ROCK_FLIGHT end
   local s = shapes[tile]
