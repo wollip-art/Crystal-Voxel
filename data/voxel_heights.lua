@@ -262,6 +262,8 @@ return {
     fruit_tree = "crystal_berry_tree",
     -- the pushable Strength boulder, Gen 1 and Gen 2 alike
     boulder = "strength_boulder",
+    -- and the Gen 2 rock that ROCK SMASH breaks (lib/RockSmash.lua)
+    rock = "smash_rock",
   },
 
   -- CLIFF TOPS (Gen 2 Kanto).  The rock on top of a cliff ($11, edged by

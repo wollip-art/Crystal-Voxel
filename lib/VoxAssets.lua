@@ -633,6 +633,61 @@ function VoxAssets.mesh(name)
   return mesh
 end
 
+-- A model cut into chunks: every voxel goes to its nearest seed (shares of
+-- the model's size: x east, y up, z south). Each chunk's mesh is centred on
+-- its own middle; dx, dz place it from the model's centre and y from the
+-- ground, and low is how far it reaches below its middle.
+function VoxAssets.pieces(name, seeds)
+  local model = VoxAssets.load(name)
+  if not model then return nil end
+  local rows = VoxAssets.paletteRows()
+  if model.pieces and model.piecesRows == rows then return model.pieces end
+  local buf = readFile(name)
+  local source = buf and MagicaVoxel.parse(buf)
+  if not source then return nil end
+  local sx, sy, sz = source.sx, source.sy, source.sz
+  local groups = {}
+  for _, v in ipairs(source.voxels) do
+    local near, best
+    for i, s in ipairs(seeds) do
+      local dx, dy, dz = v.x + 0.5 - s[1] * sx, v.z + 0.5 - s[2] * sz,
+                         v.y + 0.5 - s[3] * sy
+      local d = dx * dx + dy * dy + dz * dz
+      if not best or d < best then near, best = i, d end
+    end
+    local g = groups[near]
+    if not g then g = { n = 0, x = 0, y = 0, z = 0, low = sz }; groups[near] = g end
+    g[#g + 1] = v
+    g.n, g.x, g.y, g.z = g.n + 1, g.x + v.x + 0.5, g.y + v.z + 0.5, g.z + v.y + 0.5
+    g.low = math.min(g.low, v.z)
+  end
+  local list = {}
+  for i = 1, #seeds do
+    local g = groups[i]
+    if g then
+      local cx, cy, cz = g.x / g.n, g.y / g.n, g.z / g.n
+      local quads = MagicaVoxel.quads({ sx = sx, sy = sy, sz = sz, voxels = g },
+                                      Voxel3D.FACE_SHADE, model.row, rows)
+      local verts, indices = {}, {}
+      for n, q in ipairs(quads) do
+        for k = 1, 4 do
+          local c, uv = q[k], q.uv[k]
+          verts[#verts + 1] = { c[1] - cx, c[2] - cy, c[3] - cz, uv[1], uv[2],
+                                q.shade }
+        end
+        Voxel3D.pushQuad(indices, n - 1)
+      end
+      local mesh = Voxel3D.newMesh(verts, indices)
+      if mesh then
+        list[#list + 1] = { mesh = mesh, dx = cx - sx / 2, dz = cz - sy / 2,
+                            y = cy, low = cy - g.low }
+      end
+    end
+  end
+  model.pieces, model.piecesRows = list, rows
+  return list
+end
+
 -- Translate model-space quads (origin at MagicaVoxel min, Y up) into
 -- world pixels. `ox, oy, oz` is the world origin of the MagicaVoxel (0,0,0)
 -- corner -- typically the north-west tile of the stamp, ground plane.
