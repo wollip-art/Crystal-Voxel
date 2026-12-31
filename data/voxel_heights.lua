@@ -368,7 +368,13 @@ return {
       water = { 20 },
       bed = { 21 },
       heights = { bed = 4 },
-      ground = { 0, 6, 22 },
+      ground = { 0, 6, 22, 58, 59 },
+      -- National Park's two tall grasses: the small tuft (4) and the 16px
+      -- clump (58/59 over 74/75). The tileset names no grassTile, so both
+      -- lay on the floor as a flat picture.
+      -- The clump stands whole from its bottom tiles; its top is ground.
+      grass = { 4, 74, 75 },
+      grass_upper = { [74] = 58, [75] = 59 },
       cylinder = { 12, 13, 14, 15, 28, 29, 30, 31, 44, 45, 46, 47, 60, 61, 62, 63 },
       -- Gen 2 Edition preview6: National Park's wooden railing (arched tops
       -- 35/36, rails 51/52, curls 37/38 over 53/54, posts 43, the upright
