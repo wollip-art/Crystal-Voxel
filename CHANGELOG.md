@@ -5,6 +5,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 ## 1.20.1
 
 - Goldenrod's railroad lies level with the ground, with wooden sleepers and steel rails, instead of standing up as big blocks. The Magnet Train's track in both stations does too.
+- The Magnet Train is a new 3D model in both stations: a rounded body on the rails, a pointed nose with a wrap-round windscreen at each end, sunken doors and a big lit window.
 
 ## 1.20.0
 
