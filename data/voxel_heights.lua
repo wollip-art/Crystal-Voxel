@@ -181,6 +181,8 @@ return {
   -- billboard (the Crystal berry tree)
   sprites = {
     fruit_tree = "crystal_berry_tree",
+    -- the pushable Strength boulder, Gen 1 and Gen 2 alike
+    boulder = "strength_boulder",
   },
 
   -- class -> height in world pixels

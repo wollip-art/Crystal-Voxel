@@ -60,6 +60,9 @@ Shipped models (from PotatoVoxel 1.9.6):
   pale highlight used by the surrounding grass.
 - `crystal_berry_tree.vox` — Crystal fruit-tree overworld sprite
   (`sprites/fruit_tree.png`). Drawn in place of the billboard.
+- `strength_boulder.vox` — the pushable STRENGTH boulder, Gen 1 and Gen 2
+  (`sprites/boulder.png`). Its four colours are repainted from the object
+  palette in use (`boulderRamp` in `lib/VoxelScene.lua`).
 - `tree_large_kanto_day.vox` — Ilex Forest's 32px tree (tiles 12–15 /
   28–31 / 44–47 / 60–63). Authored lying down, so its template sets
   `voxPitch = -1`; recoloured from the forest's own palette.

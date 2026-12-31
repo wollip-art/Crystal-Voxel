@@ -168,6 +168,48 @@ local function spriteVox(def)
   return name, mesh
 end
 
+-- The Strength boulder: a solid rock where the game has a flat sprite. It is
+-- still the game's own object, so it slides wherever the push takes it.
+local BOULDER = "strength_boulder"
+
+local function mixColor(a, b, t)
+  return { math.floor(a[1] + (b[1] - a[1]) * t + 0.5),
+           math.floor(a[2] + (b[2] - a[2]) * t + 0.5),
+           math.floor(a[3] + (b[3] - a[3]) * t + 0.5) }
+end
+
+-- The four colours (0-255, the first one transparent) the 2D game would
+-- paint this sprite with: `colors` in the SGB modes, else whichever object
+-- palette SpriteRenderer:resolveImage bakes.
+local function objectColors(sprite, colors)
+  if sprite.objColors then return (sprite:gen2Obp()) end
+  if colors then return colors end
+  if PaletteFX.usesGbcPack() then
+    return (PaletteFX.spriteObp(sprite.def, sprite.seed))
+  end
+  if PaletteFX.usesSpriteObp() then return (PaletteFX.ogObjWorld()) end
+  return (PaletteFX.dmgObj())
+end
+
+-- The boulder's four shades, lightest first. The sprite dithers its two
+-- lighter colours together, so the body is a blend of them; the black
+-- outline is softened so the cracks read as rock, not ink.
+local function boulderRamp(pal)
+  return { mixColor(pal[2], { 255, 255, 255 }, 0.15),
+           mixColor(pal[2], pal[3], 0.35),
+           mixColor(pal[2], pal[3], 0.75), mixColor(pal[3], pal[4], 0.5) }
+end
+
+local function spriteVoxTexture(name, sprite, colors)
+  if name == BOULDER then
+    local ok, tex = pcall(function()
+      return VoxAssets().texture(boulderRamp(objectColors(sprite, colors)))
+    end)
+    if ok and tex then return tex end
+  end
+  return voxTexture()
+end
+
 -- What the active display mode actually paints with.
 --
 -- paletteFor hands back a map's RAW SGB zone palette, and that is not what
@@ -552,7 +594,7 @@ local function drawEntity(sprite, px, py, facing, phase, flip, gh, colors,
     if voxName then
       local ox, oz = VoxAssets().spriteOrigin(voxName, px, py)
       local m = Mat4.translate(ox, y, oz)
-      Voxel3D.draw(voxMesh, voxTexture(), m, 0, m)
+      Voxel3D.draw(voxMesh, spriteVoxTexture(voxName, sprite, colors), m, 0, m)
       return true
     end
   end
@@ -856,6 +898,12 @@ function VoxelScene.emoteHead(map, entity)
                          m[9]*8 + m[10]*16 + m[12])
 end
 
+-- How far south of its cell an entity's card stands. A boulder is no card:
+-- it fills its cell, so it stands exactly on it.
+local function standOffset(sprite, dy)
+  return spriteVox(sprite.def) == BOULDER and 0 or dy
+end
+
 local function posesOf(state, spriteColors)
   local colors = spriteColors(state.map)
   local posed = {}
@@ -864,7 +912,7 @@ local function posesOf(state, spriteColors)
   for _, g in ipairs(state.ghosts or {}) do
     local sprite, vx, vy, facing, phase, flip = g.npc:pose()
     posed[#posed + 1] = {
-      sprite = sprite, px = vx + g.ox, py = g.npc.py + g.oy + dy,
+      sprite = sprite, px = vx + g.ox, py = g.npc.py + g.oy + standOffset(sprite, dy),
       facing = facing, phase = phase, flip = flip,
       gh = groundAt(g.map or state.map, g.npc.cellX, g.npc.cellY, g.npc),
       lift = g.npc.py - vy, colors = spriteColors(g.map or state.map),
@@ -874,7 +922,7 @@ local function posesOf(state, spriteColors)
     if not (state.flyAnim and e == state.player) then
       local sprite, vx, vy, facing, phase, flip = e:pose()
       posed[#posed + 1] = {
-        sprite = sprite, px = vx, py = e.py + dy,
+        sprite = sprite, px = vx, py = e.py + standOffset(sprite, dy),
         facing = facing, phase = phase, flip = flip,
         gh = groundAt(state.map, e.cellX, e.cellY, e),
         lift = e.py - vy, colors = colors,
