@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- The back walls inside the Battle Tower are whole. The doors stand up in the wall instead of lying flat in a gap, every wall is one height, and the lamps, beams, score boards, steel panels and lift controls are carved in 3D.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
