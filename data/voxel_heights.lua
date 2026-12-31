@@ -367,7 +367,10 @@ return {
       -- Preview16: flat water and a low masonry basin, independent of WALL collision.
       water = { 20 },
       bed = { 21 },
-      heights = { bed = 4 },
+      -- The path's north-south log edging (5), drawn from above. Unlisted it
+      -- was a full wall, twice the height of the same logs running east-west.
+      relief = { 5 },
+      heights = { bed = 4, relief = 7 },
       ground = { 0, 6, 22, 58, 59 },
       -- National Park's two tall grasses: the small tuft (4) and the 16px
       -- clump (58/59 over 74/75). The tileset names no grassTile, so both
