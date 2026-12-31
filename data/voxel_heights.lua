@@ -292,6 +292,8 @@ return {
     boulder = "strength_boulder",
     -- and the Gen 2 rock that ROCK SMASH breaks (lib/RockSmash.lua)
     rock = "smash_rock",
+    -- the odd tree on Route 36, which dances (lib/TreeDance.lua)
+    sudowoodo = "odd_tree",
   },
 
   -- CLIFF TOPS (Gen 2 Kanto).  The rock on top of a cliff ($11, edged by

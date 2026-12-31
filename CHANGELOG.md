@@ -11,6 +11,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - National Park's tall grass stands up in 3D and sways, and its side fence is as low as the rest of the fence.
 - The boulders you push with STRENGTH are solid 3D rocks in every game, coloured from the palette the game gives them. They cast shadows and slide with the push.
 - The rocks you break with ROCK SMASH are 3D too. A smashed rock shakes, bursts into chunks along its cracks, and the pieces tumble away.
+- The weird tree on Route 36 is a 3D model, and it dances. Press A on it, walk into it or water it, and it sways, swings its arms, hops and spins, then goes back to pretending to be a tree.
 - On every map, grass behind a character no longer cuts through their face.
 - Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
 - PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.

@@ -636,6 +636,47 @@ function VoxAssets.mesh(name)
   return mesh
 end
 
+-- A mesh of some of a model's voxels, around (cx, cy, cz).
+local function cutMesh(model, source, voxels, rows, cx, cy, cz)
+  local quads = MagicaVoxel.quads({ sx = source.sx, sy = source.sy,
+                                    sz = source.sz, voxels = voxels },
+                                  Voxel3D.FACE_SHADE, model.row, rows)
+  local verts, indices = {}, {}
+  for n, q in ipairs(quads) do
+    for k = 1, 4 do
+      local c, uv = q[k], q.uv[k]
+      verts[#verts + 1] = { c[1] - cx, c[2] - cy, c[3] - cz, uv[1], uv[2],
+                            q.shade }
+    end
+    Voxel3D.pushQuad(indices, n - 1)
+  end
+  return Voxel3D.newMesh(verts, indices)
+end
+
+-- A model cut at its joints: one mesh per entry of `cuts`, around the
+-- entry's own `at`, of the voxels its `has(x, y, z)` takes (x east, y up,
+-- z south). Cuts may overlap.
+function VoxAssets.parts(name, cuts)
+  local model = VoxAssets.load(name)
+  if not model then return nil end
+  local rows = VoxAssets.paletteRows()
+  if model.parts and model.partsRows == rows then return model.parts end
+  local buf = readFile(name)
+  local source = buf and MagicaVoxel.parse(buf)
+  if not source then return nil end
+  local list = {}
+  for i, cut in ipairs(cuts) do
+    local voxels = {}
+    for _, v in ipairs(source.voxels) do
+      if cut.has(v.x, v.z, v.y) then voxels[#voxels + 1] = v end
+    end
+    list[i] = cutMesh(model, source, voxels, rows,
+                      cut.at[1], cut.at[2], cut.at[3]) or false
+  end
+  model.parts, model.partsRows = list, rows
+  return list
+end
+
 -- A model cut into chunks: every voxel goes to its nearest seed (shares of
 -- the model's size: x east, y up, z south). Each chunk's mesh is centred on
 -- its own middle; dx, dz place it from the model's centre and y from the
@@ -669,18 +710,7 @@ function VoxAssets.pieces(name, seeds)
     local g = groups[i]
     if g then
       local cx, cy, cz = g.x / g.n, g.y / g.n, g.z / g.n
-      local quads = MagicaVoxel.quads({ sx = sx, sy = sy, sz = sz, voxels = g },
-                                      Voxel3D.FACE_SHADE, model.row, rows)
-      local verts, indices = {}, {}
-      for n, q in ipairs(quads) do
-        for k = 1, 4 do
-          local c, uv = q[k], q.uv[k]
-          verts[#verts + 1] = { c[1] - cx, c[2] - cy, c[3] - cz, uv[1], uv[2],
-                                q.shade }
-        end
-        Voxel3D.pushQuad(indices, n - 1)
-      end
-      local mesh = Voxel3D.newMesh(verts, indices)
+      local mesh = cutMesh(model, source, g, rows, cx, cy, cz)
       if mesh then
         list[#list + 1] = { mesh = mesh, dx = cx - sx / 2, dz = cz - sy / 2,
                             y = cy, low = cy - g.low }
