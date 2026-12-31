@@ -1881,6 +1881,11 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
     rise = .91 + (seed%13)*.016
     tint = .88 + (seed%9)*.02
     spread = (spread or 1) * (1 + (seed%6)*.014)
+  elseif voxName == "forest_sapling" then
+    -- Same variety for the small firs, which keep their gaps.
+    local seed = (tx*37 + ty*61 + tx*ty*17 + tx*tx*13) % 101
+    rise = .91 + (seed%13)*.016
+    tint = .88 + (seed%9)*.02
   end
   Buildings.stamp(S, map, {}, tx, ty, bw, bh, t)
   S.voxPlacements = S.voxPlacements or {}

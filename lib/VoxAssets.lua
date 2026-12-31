@@ -150,7 +150,8 @@ local function profileForName(name)
   if name == "crystal_berry_tree" then
     return { kind = "obj", slot = 7 }
   end
-  if name == "crystal_pine_tall" or name == "crystal_pine_short" then
+  if name == "crystal_pine_tall" or name == "crystal_pine_short"
+      or name == "forest_sapling" then
     return { kind = "bg", slot = 3, foliage = name }
   end
   -- Cuttable trees use an authored two-material bark/leaf palette.
@@ -168,6 +169,7 @@ local leaves = {
   crystal_pine_tall = {{128,221,132},{58,177,93},{28,132,75},{16,86,57}},
   crystal_pine_short = {{197,239,111},{137,206,67},{86,165,46},{45,110,36}},
   tree_large_kanto_day = {{152,218,124},{88,176,89},{44,127,76},{24,83,58}},
+  forest_sapling = {{141,226,150},{61,176,104},{27,128,84},{14,78,62}},
   kanto_tree_round = {{118,230,171},{57,191,133},{26,148,103},{16,98,78}},
 }
 local amber = {{255,209,103},{234,153,63},{189,98,38},{128,65,30}}
