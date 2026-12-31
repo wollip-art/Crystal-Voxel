@@ -301,9 +301,17 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
   end
 
   local reef = tileset.id == "TILESET_JOHTO" or tileset.id == "TILESET_JOHTO_MODERN"
+  local ringless = bodyOnly and Structures.outdoorGen2(map)
   local function heightAt(tx, ty)
     local k = keyOf(tx, ty)
     if edgeHeights[k] ~= nil then return edgeHeights[k] end
+    -- A body-only mesh is a neighbour's, drawn without its ring: what lies
+    -- past its edge is some other map's scenery, or nothing. Sides cut to
+    -- meet a ring that is not there left a hole under every border cliff.
+    if ringless
+       and (tx < 0 or ty < 0 or tx >= width or ty >= height) then
+      return -2
+    end
     if reef and S.tileAt[k] == 88 then return -2 end
     if S.skip[k] then return 0 end
     local run = S.runs[k]
@@ -637,7 +645,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
       -- that the 2x2 grouping could not take -- a canopy whose partners
       -- fall outside the shortened ring is left unclaimed, and one strip of
       -- boxes along an edge is the whole artefact this avoids.
-      if not inBody and S.hideBareRing and not S.skip[k] then
+      if not inBody and S.hideBareRing and not S.skip[k]
+         and not S.ringKeep[k] then
         s = nil
       end
 

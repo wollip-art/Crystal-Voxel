@@ -1999,6 +1999,112 @@ function Buildings.sideEntrances(S, map)
   end
 end
 
+-- Buildings cut in two by a north/south map connection.
+--
+-- Kanto draws several across the line: the roof is the last rows of the map
+-- to the north, the front the first rows of the map to the south (Rock
+-- Tunnel's Pokemon Center on ROUTE_9 / ROUTE_10_NORTH, the house on
+-- SAFFRON_CITY / ROUTE_6, Lavender's radio tower on ROUTE_10_SOUTH). No
+-- single grid holds the drawing, so neither half matched and the detector
+-- stood up two half-buildings, capped with whatever block borders the map.
+--
+-- Any whole template may therefore match with its first rows on the north
+-- map and the rest on the south one. The south half stamps the complete
+-- building over the plot it is drawn on, seam and all; the north half only
+-- claims its cells, so exactly one of the two maps draws it. Runs after the
+-- ordinary pass, so an authored seam template (`atEdge`) still wins.
+local seamHalves = setmetatable({}, { __mode = "k" })
+
+local function seamHalf(t, cut, north)
+  local byT = seamHalves[t]
+  if not byT then byT = {} seamHalves[t] = byT end
+  local key = (north and "n" or "s") .. cut
+  if byT[key] then return byT[key] end
+  local top, bottom = {}, {}
+  for r, row in ipairs(t.tiles) do
+    local half = r <= cut and top or bottom
+    half[#half + 1] = row
+  end
+  local half
+  if north then
+    half = { tiles = top, claimOnly = true }
+  else
+    half = { tiles = bottom, topRows = top,
+             depth = t.depth or #t.tiles, zLead = cut }
+  end
+  byT[key] = setmetatable(half, { __index = t })
+  return byT[key]
+end
+
+local function buildAcrossSeams(S, map, list, data, perRow, atlasW, atlasH)
+  local g2 = V.require("Gen2")
+  local world = g2.active() and g2.world
+  if not (world and world.connectionMap) then return end
+  local tw, th = map.def.width * 4, map.def.height * 4
+
+  for _, dir in ipairs({ "north", "south" }) do
+    local conn = (map.def.connections or {})[dir]
+    local id = conn and (conn.mapId or conn.map)
+    local other = type(id) == "string" and world:connectionMap(id)
+    -- one drawing means one tileset: ids say nothing across two of them
+    if other and other.tileset.id == map.tileset.id then
+      local offset = (conn.offset or 0) * 4
+      local ow, oh = other.def.width * 4, other.def.height * 4
+      local function rowsMatch(t, from, to, tx, oy)
+        for r = from, to do
+          for c, id in ipairs(t.tiles[r]) do
+            if id and other:tileAt(tx + c - 1 - offset, oy + r - from) ~= id then
+              return false
+            end
+          end
+        end
+        return true
+      end
+      for index, t in ipairs(list) do
+        local whole = type(t.tiles) == "table" and #t.tiles > 1
+          and not (t.vox or t.atEdge or t.claimOnly or t.topRows
+                   or t.bottomRows or t.seal or t.backWall or t.zLead)
+          and mapMatches(t, map)
+        local rows, bw = whole and #t.tiles or 0, whole and #t.tiles[1] or 0
+        for cut = 1, rows - 1 do
+          Budget.tick()
+          local north = dir == "south"       -- we hold the roof half
+          local half = seamHalf(t, cut, north)
+          local ty = north and th - cut or 0
+          for tx = math.max(0, offset), math.min(tw, offset + ow) - bw do
+            if not S.skip[keyOf(tx, ty)] and matches(S, half, tx, ty)
+               and ((north and rows - cut <= oh
+                     and rowsMatch(t, cut + 1, rows, tx, 0))
+                 or (not north and cut <= oh
+                     and rowsMatch(t, 1, cut, tx, oh - cut))) then
+              local quads = {}
+              if not north then
+                local doors = sideDoorsAt(S, map, map.tileset, tx, ty,
+                                          bw, rows - cut, half)
+                local key = map.tileset.id .. ":" .. index .. "/" .. cut
+                            .. doorKey(doors)
+                if not models[key] then
+                  local sp = read(half, data, perRow,
+                                  Buildings.frontOnly(map.tileset.id))
+                  if doors then
+                    readDoor(sp, data, perRow,
+                             Buildings.sideDoorCell(map.tileset.id),
+                             type(map.cellCollision) == "function")
+                  end
+                  models[key] = emit(model(sp, measure(sp, half), half, doors),
+                                     sp, atlasW, atlasH)
+                end
+                quads = models[key]
+              end
+              Buildings.stamp(S, map, quads, tx, ty, bw, #half.tiles, half)
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 function Buildings.build(S, map, data, perRow)
   if not data then return end
   local tileset = map.tileset
@@ -2133,6 +2239,7 @@ function Buildings.build(S, map, data, perRow)
       end
     end
   end
+  buildAcrossSeams(S, map, list, data, perRow, atlasW, atlasH)
   Buildings.sideEntrances(S, map)
 end
 
@@ -2179,6 +2286,7 @@ function Buildings.stamp(S, map, quads, tx, ty, bw, bh, t)
     -- preview8: never water -- a tree on a shore voted the river in, and
     -- stood on a square of water cut out of the grass
     if ns and ns.flat and ns.class ~= "void" and ns.class ~= "water"
+       and not (S.ringKeep and S.ringKeep[k])   -- another map's ground
        and ns.art ~= "water" and not (noVote and noVote[S.tileAt[k]]) then
       local tile = S.tileAt[k]
       votes[tile] = (votes[tile] or 0) + 1
