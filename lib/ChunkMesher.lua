@@ -549,11 +549,13 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
   end
 
   -- The edge of a platform over a pit (Structures' `pit`): its drawn front,
-  -- course by course, sinking into black.
+  -- course by course, sinking into black (or to `foot` of its light).
   local pit = S.pit
+  local foot = pit and pit.foot or 0
   local function pitSide(d, tx, ty)
     for band = 1, pit.depth / 8 do
       local top, bottom = 1 - (band - 1) * 8 / pit.depth, 1 - band * 8 / pit.depth
+      top, bottom = foot + (1 - foot) * top, foot + (1 - foot) * bottom
       local f = Voxel3D.FACE_SHADE[d]
       sideQuad(d, tx * 8, ty * 8, -8 * band, 8 - 8 * band, pit.face[band], 0, 8,
                { f * bottom, f * bottom, f * top, f * top })
@@ -823,7 +825,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           end
         end
       elseif s and s.pit then
-        topQuad(tx * 8, ty * 8, s.h, tile, 0)       -- nothing to see down there
+        topQuad(tx * 8, ty * 8, s.h, tile, s.topShade or 0)  -- black unless lit
       elseif s and s.slope then
         tierTile(tx, ty, s)
       elseif s then

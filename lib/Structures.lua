@@ -466,8 +466,20 @@ function Structures.forMap(map)
   -- Falkner's gym is a brick platform over a black pit. The two dark brick
   -- rows below each walkway are the platform's own front edge, so sink them
   -- and the black around it, and let the mesher hang that edge on every side.
+  -- Sprout Tower's floors are open round the pillar: the checkered strip (10,
+  -- 11) is the deck's front edge fading into the hole and 26 its shaded left
+  -- side, so all of it drops to the timbers (27) with the deck's edge above.
   local pit
-  if map.id == "VIOLET_GYM" and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
+  if tower and map.id:match("^SPROUT") then
+    pit = { depth = 16, face = { 2, 11 }, foot = 0.35 }
+    local hole = { class="ground", art="flat", flat=true, h=-pit.depth,
+                   authored=true, pit=true, topShade=0.9 }
+    for k, id in pairs(tileAt) do
+      if id == 10 or id == 11 or id == 26 or id == 27 then
+        shapeAt[k], tileAt[k] = hole, 27
+      end
+    end
+  elseif map.id == "VIOLET_GYM" and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
     pit = { depth = 32, face = { 19, 18, 0, 0 } }
     local drop = { class="void", art="flat", flat=true, h=-pit.depth,
                    authored=true, pit=true }
