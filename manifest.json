@@ -3,7 +3,7 @@
   "name": "Crystal Voxel",
   "version": "1.20.2",
   "api": 2,
-  "github": "wollip-art/crystal-voxel",
+  "github": "wollip-art/Crystal-Voxel",
   "entry": "main.lua",
   "profile": "content",
   "category": "GRAPHICS",
