@@ -6525,6 +6525,13 @@ return {
       },
     },
     TILESET_KANTO = {
+      -- the wooden posts, one model each: two abreast and stacked (Fuchsia,
+      -- Viridian, Route 13) the detector read them as one solid block
+      { id = "kanto_wood_post", vox = "kanto_wood_post",
+        voxOffset = { 0.5, 0, 6.5 }, voxScale = 0.5,
+        tiles = { { 14 }, { 85 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- The four Kanto CUT-tree graphics form one 16x16 cell. Claim the
       -- complete 2x2 tile drawing before the prop pass so the supplied
       -- MagicaVoxel tree replaces the flat cutout, while the missing-file
