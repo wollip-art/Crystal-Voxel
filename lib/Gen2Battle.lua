@@ -84,6 +84,21 @@ function Gen2Battle.pendingOutcome(model)
   return stack.top and pending(stack:top()) or false
 end
 
+-- A drawable's pixels, read back through a canvas of its own size.
+local function readPixels(image)
+  local G = love.graphics
+  local w, h = image:getDimensions()
+  local c = G.newCanvas(w, h, { dpiscale = 1 })
+  local prev = G.getCanvas()
+  G.push("all"); G.setCanvas(c); G.origin(); G.setScissor(); G.setShader()
+  G.clear(0, 0, 0, 0)
+  G.setColor(1, 1, 1, 1); G.setBlendMode("replace", "premultiplied")
+  G.draw(image, 0, 0)
+  G.pop()
+  if prev then G.setCanvas(prev) end
+  return c:newImageData()
+end
+
 -- Trainer pics come without a transparent backdrop (the cart's box is white
 -- paper; the mons' pics carry alpha, the trainers' do not), so on the map a
 -- trainer stood in a white -- or, at dusk, lavender -- square. A keyed copy
@@ -95,16 +110,8 @@ local function keyedCopy(image)
   local hit = keyed[image]
   if hit ~= nil then return hit or nil end
   local ok, out = pcall(function()
-    local w, h = image:getDimensions()
-    local G = love.graphics
-    local c = love.graphics.newCanvas(w, h, { dpiscale = 1 })
-    local prev = G.getCanvas()
-    G.push("all"); G.setCanvas(c); G.origin(); G.setShader(); G.clear(0, 0, 0, 0)
-    G.setColor(1, 1, 1, 1); G.setBlendMode("replace", "premultiplied")
-    G.draw(image, 0, 0)
-    G.pop()
-    if prev then G.setCanvas(prev) end
-    local d = c:newImageData()
+    local d = readPixels(image)
+    local w, h = d:getDimensions()
     local function paper(x, y)
       local r, g, b, a = d:getPixel(x, y)
       return a > 0.5 and r > 0.9 and g > 0.9 and b > 0.9
@@ -131,6 +138,124 @@ local function keyedCopy(image)
   end)
   keyed[image] = (ok and out) or false
   return (ok and out) or nil
+end
+
+-- Unown's letters are the one set of Pokemon pics the game's importer writes
+-- without a transparent backdrop, front and back, so on the map a letter
+-- stood in a white square (its animation sheets do carry alpha: the square
+-- appeared when the entrance animation ended). The paper is flooded from the
+-- edges like a trainer's, and then the paper the strokes close off -- inside
+-- the O's ring, the B's lower loop, between the A's legs -- is opened too,
+-- because a letter is an outline, not a solid body. Only the eye stays white.
+-- `size` is one picture's edge; an animation sheet is a column of them.
+local TIP_PIXELS = 2 -- highlights on the stroke tips are not paper
+local unownKeyed = setmetatable({}, { __mode = "k" })
+
+local function openLetter(d, w, size, top, eye)
+  local function white(x, y)
+    if x < 0 or y < 0 or x >= w or y >= size then return false end
+    local r, g, b, a = d:getPixel(x, top + y)
+    return a > 0.5 and r > 0.9 and g > 0.9 and b > 0.9
+  end
+  local seen, patches = {}, {}
+  for y0 = 0, size - 1 do
+    for x0 = 0, w - 1 do
+      if not seen[y0 * w + x0] and white(x0, y0) then
+        local patch = { x1 = x0, x2 = x0, y1 = y0, y2 = y0 }
+        local stack = { y0 * w + x0 }
+        seen[stack[1]] = true
+        while #stack > 0 do
+          local k = table.remove(stack)
+          local x, y = k % w, math.floor(k / w)
+          patch[#patch + 1] = k
+          patch.x1, patch.x2 = math.min(patch.x1, x), math.max(patch.x2, x)
+          patch.y1, patch.y2 = math.min(patch.y1, y), math.max(patch.y2, y)
+          if x == 0 or y == 0 or x == w - 1 or y == size - 1 then
+            patch.edge = true
+          end
+          for _, n in ipairs({ { x - 1, y }, { x + 1, y },
+                               { x, y - 1 }, { x, y + 1 } }) do
+            local nk = n[2] * w + n[1]
+            if white(n[1], n[2]) and not seen[nk] then
+              seen[nk] = true
+              stack[#stack + 1] = nk
+            end
+          end
+        end
+        patches[#patches + 1] = patch
+      end
+    end
+  end
+  -- The eye is the white that closes a ring around something: the pupil.
+  -- Walk the patch's box from outside; what the walk cannot reach is inside.
+  local function ringed(patch)
+    local own = {}
+    for _, k in ipairs(patch) do own[k] = true end
+    local bw, bh = patch.x2 - patch.x1 + 3, patch.y2 - patch.y1 + 3
+    local reached, count, stack = { [0] = true }, 1, { 0 }
+    while #stack > 0 do
+      local k = table.remove(stack)
+      local x, y = k % bw, math.floor(k / bw)
+      for _, n in ipairs({ { x - 1, y }, { x + 1, y },
+                           { x, y - 1 }, { x, y + 1 } }) do
+        local nx, ny = n[1], n[2]
+        if nx >= 0 and ny >= 0 and nx < bw and ny < bh then
+          local nk = ny * bw + nx
+          local at = (patch.y1 - 1 + ny) * w + patch.x1 - 1 + nx
+          if not reached[nk] and not own[at] then
+            reached[nk] = true
+            count = count + 1
+            stack[#stack + 1] = nk
+          end
+        end
+      end
+    end
+    return count + #patch < bw * bh
+  end
+  if not eye then
+    for _, patch in ipairs(patches) do
+      if not patch.edge and ringed(patch) then eye = patch; break end
+    end
+  end
+  -- When the pupil rolls to the rim the ring breaks, so in later frames the
+  -- eye is whatever white lies mostly where the first frame had it.
+  local function isEye(patch)
+    if not eye then return false end
+    local inside = 0
+    for _, k in ipairs(patch) do
+      local x, y = k % w, math.floor(k / w)
+      if x >= eye.x1 and x <= eye.x2 and y >= eye.y1 and y <= eye.y2 then
+        inside = inside + 1
+      end
+    end
+    return inside * 2 > #patch
+  end
+  for _, patch in ipairs(patches) do
+    if patch.edge or (#patch > TIP_PIXELS and not isEye(patch)) then
+      for _, k in ipairs(patch) do
+        d:setPixel(k % w, top + math.floor(k / w), 0, 0, 0, 0)
+      end
+    end
+  end
+  return eye
+end
+
+local function unownCopy(image, size)
+  local hit = unownKeyed[image]
+  if hit ~= nil then return hit or image end
+  local ok, out = pcall(function()
+    local d = readPixels(image)
+    local w, h = d:getDimensions()
+    local eye
+    for top = 0, h - size, size do
+      eye = openLetter(d, w, size, top, eye)
+    end
+    local img = love.graphics.newImage(d)
+    img:setFilter("nearest", "nearest")
+    return img
+  end)
+  unownKeyed[image] = (ok and out) or false
+  return (ok and out) or image
 end
 
 -- One side's pic, alone, in its own canvas; anchored on the middle of its
@@ -202,6 +327,29 @@ function Gen2Battle.install(OverworldBattle)
   if not BS or BS.dramaticShapeGen2Hook then return end
   local okC, Chrome = pcall(require, "src.ui.gen2.Chrome")
   if not okC then return end
+
+  -- Unown over the map only: the flat battle screen is white paper anyway,
+  -- and a mod's own coloured art is left as it was drawn.
+  local function onMap(battle, mon)
+    return mon and mon.species == "UNOWN"
+      and (texturing or battle.dramaticShapeShot)
+  end
+  local innerImage = BS.pic
+  function BS:pic(mon, back)
+    local image, trueColor, path = innerImage(self, mon, back)
+    if image and not trueColor and onMap(self, mon) then
+      image = unownCopy(image, image:getHeight())
+    end
+    return image, trueColor, path
+  end
+  local innerFrame = BS.frontAnimFrame
+  if innerFrame then
+    function BS:frontAnimFrame(mon)
+      local sheet, quad, size = innerFrame(self, mon)
+      if sheet and onMap(self, mon) then sheet = unownCopy(sheet, size) end
+      return sheet, quad, size
+    end
+  end
 
   local innerPic = BS.drawPic
   function BS:drawPic(mon, back)

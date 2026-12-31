@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- Unown no longer stands in a white square in 3D battles, yours or the wild one, from the front or the back. The gaps inside the letters, such as the O's ring, show the map behind them too.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
