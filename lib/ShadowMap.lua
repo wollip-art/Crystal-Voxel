@@ -124,8 +124,16 @@ local SHADER = [[
   uniform mat4 model;
   uniform float pillarSway;
   attribute float VertexShade;
+  uniform float instanced;
+  attribute vec4 InstancePlace;
+  attribute vec4 InstanceScale;
   vec4 position(mat4 transform_projection, vec4 vertex_position) {
-    if (VertexShade < 0.0) {
+    float shade = VertexShade;
+    if (instanced > 0.5) {
+      vertex_position.xyz = InstancePlace.xyz + vertex_position.xyz * InstanceScale.xyz;
+      shade *= InstancePlace.w;
+    }
+    if (shade < 0.0) {
       vertex_position.x += pillarSway * smoothstep(0.0, 48.0, vertex_position.y);
     }
     vec4 c = lightVP * (model * vertex_position);
@@ -529,12 +537,17 @@ end
 function ShadowMap.draw(mesh, texture, model)
   if not (drawing and mesh) then return end
   local sh = getShader()
-  if texture and (not mesh.getTexture or mesh:getTexture() ~= texture) then
+  if texture and not mesh.isModelBatch
+     and (not mesh.getTexture or mesh:getTexture() ~= texture) then
     mesh:setTexture(texture)
   end
   local m = model or IDENTITY
   if m ~= IDENTITY or not modelIdentitySent then
     modelIdentitySent = pcall(sh.send, sh, "model", "row", m) and m == IDENTITY
+  end
+  if mesh.isModelBatch then
+    mesh:draw(sh, texture, ShadowMap.clipVP, m)
+    return
   end
   love.graphics.draw(mesh)
 end

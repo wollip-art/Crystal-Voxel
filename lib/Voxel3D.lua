@@ -130,9 +130,18 @@ local SHADER = [[
   uniform vec2 grassPrevious; // previous player world xz for swept contact
   attribute float VertexShade;
   attribute vec4 VertexGrass;
+  // shared .vox models only (see ModelBatch): where this copy stands
+  uniform float instanced;
+  attribute vec4 InstancePlace;
+  attribute vec4 InstanceScale;
   vec4 position(mat4 transform_projection, vec4 vertex_position) {
-    vShade = abs(VertexShade);
-    if (VertexShade < 0.0) {
+    float shade = VertexShade;
+    if (instanced > 0.5) {
+      vertex_position.xyz = InstancePlace.xyz + vertex_position.xyz * InstanceScale.xyz;
+      shade *= InstancePlace.w;
+    }
+    vShade = abs(shade);
+    if (shade < 0.0) {
       // Keep the base rooted and let the upper beam flex side to side.
       vertex_position.x += movingLight.w * smoothstep(0.0, 48.0, vertex_position.y);
     }
@@ -1791,7 +1800,8 @@ function Voxel3D.draw(mesh, texture, model, pull, sunModel)
   local sh = activeShader
   if not sh then return end
   -- The real mesh binding is authoritative (other passes may change it).
-  if texture and (not mesh.getTexture or mesh:getTexture() ~= texture) then
+  if texture and not mesh.isModelBatch
+     and (not mesh.getTexture or mesh:getTexture() ~= texture) then
     mesh:setTexture(texture)
   end
   -- LOVE defaults matrix uniforms to column-major; Mat4 is row-major.
@@ -1806,6 +1816,13 @@ function Voxel3D.draw(mesh, texture, model, pull, sunModel)
   local p = pull or 0
   if p ~= lastPull then
     if pcall(sh.send, sh, "pull", p) then lastPull = p else lastPull = nil end
+  end
+  if mesh.isModelBatch then
+    -- the mirrored field flips x only, which leaves the same cells in view
+    mesh:draw(sh, texture, p == 0 and Voxel3D.vp or nil, m,
+              { x = Voxel3D.curveX or 0, z = Voxel3D.curveZ or 0,
+                k = Voxel3D.curveK or 0 })
+    return
   end
   love.graphics.draw(mesh)
 end
