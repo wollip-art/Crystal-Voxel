@@ -5808,6 +5808,12 @@ return {
         tiles = { { 56, 57 }, { 5, 6 }, { 5, 6 }, { 21, 22 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
+      -- the short planter against the back wall of every east-west gate:
+      -- read as part of the wall it stood under a 32px block of it
+      { id = "gate_planter", vox = "gate_planter",
+        tiles = { { 56, 57 }, { 21, 22 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       { id = "gate_pc", vox = "gate_pc", backWall = 1,
         tiles = { { 72, 73 }, { 74, 75 }, { 78, 79 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
@@ -6543,6 +6549,39 @@ return {
       },
     },
     TILESET_KANTO = {
+      -- Saffron's south gate, cut in half by the map seam: roof on the last
+      -- rows of SAFFRON_CITY, facade on the first rows of ROUTE_6. The facade
+      -- half models the whole gate, as johto_gate_seam_front does; the roof
+      -- half only claims its cells.
+      {
+        id = "kanto_gate_seam_roof",
+        atEdge = "south", claimOnly = true,
+        tiles = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+        },
+      },
+      {
+        id = "kanto_gate_seam_front",
+        atEdge = "north",
+        topRows = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+        },
+        tiles = {
+          { 15, 50, 10, 10, 50, 75, 75, 50, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 75, 75, 75, 11, 12, 10, 10, 75, 75, 75, 31 },
+          { 29, 26, 26, 26, 27, 28, 26, 26, 26, 26, 26, 60 },
+        },
+        roofRows = 32, roofBack = 2, roofFront = 4, roofCycle = { 2, 27 },
+        depth = 8, zLead = 4,
+        slab = 4, frontEave = 4,
+      },
       -- the wooden posts, one model each: two abreast and stacked (Fuchsia,
       -- Viridian, Route 13) the detector read them as one solid block
       { id = "kanto_wood_post", vox = "kanto_wood_post",

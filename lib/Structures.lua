@@ -340,6 +340,10 @@ function Structures.forMap(map)
   -- door art belong on a vertical face. Match complete drawings only.
   -- Keep these overrides local to the mesh, never the collision map.
   local gate = def.tileset == "TILESET_GATE"
+  -- the rooms furnished with the gates' slatted counters: the gates and the
+  -- two Underground Path huts
+  local gateRoom = gate and (map.id:match("_GATE$")
+                             or map.id:match("_UNDERGROUND_PATH_ENTRANCE$"))
   local center = def.tileset == "TILESET_POKECENTER"
   if gate or center then
     local door = { class="wall", art="upright", authored=true, h=16 }
@@ -367,7 +371,7 @@ function Structures.forMap(map)
         shapeAt[k], shapeAt[k+1], shapeAt[b], shapeAt[b+1] = door, door, door, door
       end
     end
-    if gate and map.id:match("_GATE$") then
+    if gateRoom then
       -- In east-west gates the counter overlaps the wall drawing.
       -- Restore its missing lower band before the counter begins.
       for x=0,tw-1 do
@@ -379,7 +383,7 @@ function Structures.forMap(map)
       end
     end
   end
-  if gate and map.id:match("_GATE$") then
+  if gateRoom then
     -- The slatted panels face the aisle. They are not a second
     -- countertop. Match both the long rail and the short corner pieces.
     local rail = { class="counter", art="top", authored=true, h=8, gateRail=true }

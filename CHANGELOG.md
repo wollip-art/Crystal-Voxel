@@ -2,6 +2,11 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- The gate between Saffron City and Route 6 is one whole building instead of a sunken roof between hollow walls.
+- Inside the east-west route gates, the planters stand in front of the back wall instead of under blue blocks. The counters in the Route 5 and Route 6 Underground Path huts are level, and the back wall has no gap.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
