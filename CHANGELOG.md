@@ -21,6 +21,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Past the front desk, the Battle Tower's doors slide open for the trainers who walk in and close behind them. The elevator, hallway and battle room have side walls, the hallway has a low ledge along its open side, and the battle floor and its Poké Ball pads are raised tiles.
 - Cave entrances grow out of the cliffs. Each one in Johto and Kanto is a rocky outcrop in the same stone as the bank or cliff round it, with a dark tunnel, worn earth at the way in and a few fallen rocks, instead of a small arch in a square notch. Slowpoke Well matches.
 - The dirt banks on Route 33 and in Azalea Town are solid 3D banks like the rest of Johto's, not rows of striped logs, and Route 33's Union Cave entrance is 3D.
+- In Gold, Silver and Crystal, stairs leading down sink into the floor instead of being flat tiles: real steps in a stairwell in Pokémon Centers, the lighthouse, the Fast Ship, the Team Rocket base, ports and underground passages, and a dark doorway where a flight leaves through a room's back wall. Characters step down as they walk in and climb back out.
 
 ## 1.20.0
 

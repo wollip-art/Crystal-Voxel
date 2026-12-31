@@ -537,19 +537,25 @@ local function sideHop(map, tile, tx, ty, rule)
       and gen2LedgeCell(map, cx, cy - 1, direction)
 end
 
--- Only upward flights override the original tile profiles. Descending
--- cells follow the same resolution path as preview8x, except the towers',
--- whose drawing (light at the back, dark in front) is a well stepping down
--- towards the viewer.
+-- { four tiles, shape, collision byte ($7a unless given) }. A flight leading
+-- down is a well cut into the floor, named after the way it descends: the
+-- drawing's dark end is always the deep one.
 local crystalFlights = {
-  TILESET_PLAYERS_HOUSE = { {76,77,92,93,"stair_n"} },
-  TILESET_GATE = { {12,13,28,29,"stair_n"} },
-  TILESET_FACILITY = { {50,51,67,68,"stair_n"} },
-  TILESET_MART = { {4,5,20,21,"stair_n"} },
-  TILESET_MANSION = { {10,11,26,27,"stair_n"} },
-  TILESET_POKECENTER = { {68,69,84,85,"stair_w",0x72} },
+  TILESET_PLAYERS_HOUSE = { {76,77,92,93,"stair_n"}, {78,79,94,95,"well_n"} },
+  TILESET_PLAYERS_ROOM = { {64,65,80,81,"well_n"} },
+  TILESET_HOUSE = { {76,77,92,93,"well_w",0x72} },
+  TILESET_TRADITIONAL_HOUSE = { {76,77,92,93,"well_w",0x72} },
+  TILESET_ELITE_FOUR_ROOM = { {64,65,66,67,"well_e",0x72} },
+  TILESET_LIGHTHOUSE = { {39,40,55,56,"well_w",0x72} },
+  TILESET_PORT = { {3,4,30,31,"well_w",0x72} },
+  TILESET_UNDERGROUND = { {44,45,60,61,"well_w",0x72} },
+  TILESET_GATE = { {12,13,28,29,"stair_n"}, {88,89,90,91,"well_e",0x72} },
+  TILESET_FACILITY = { {50,51,67,68,"stair_n"}, {48,49,24,25,"well_e",0x72} },
+  TILESET_MART = { {4,5,20,21,"stair_n"}, {2,3,18,19,"well_n"}, {135,136,151,152,"hatch_n"} },
+  TILESET_MANSION = { {10,11,26,27,"stair_n"}, {8,9,24,25,"well_n"}, {163,164,179,180,"well_n"} },
+  TILESET_POKECENTER = { {68,69,84,85,"stair_w",0x72}, {66,67,82,83,"well_w",0x72} },
   TILESET_POKECOM_CENTER = { {34,35,50,51,"stair_n"} },
-  TILESET_RADIO_TOWER = { {12,13,28,29,"stair_n"} },
+  TILESET_RADIO_TOWER = { {12,13,28,29,"stair_n"}, {14,15,30,31,"well_n"} },
   TILESET_TOWER = { {12,13,28,29,"stair_n_tall",0x72}, {14,15,30,31,"well_s",0x72} },
 }
 local crystalFlightTiles = {}
@@ -559,6 +565,13 @@ local crystalFlightShapes = {
   stair_n_tall = {class="stair_n", h=12, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
   -- a hole in the floor: level with it for its neighbours, `well` px deep
   well_s = {class="stair_down_n", h=0, well=10, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
+  -- the side-on flights: gentler, or the near edge would hide the steps
+  well_w = {class="stair_down_w", h=0, well=8, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
+  well_e = {class="stair_down_e", h=0, well=8, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
+  -- away from the viewer, so shallower still; `arch` px of dark doorway stand
+  -- round the flights that leave through a room's back wall
+  well_n = {class="stair_down_n", h=0, well=6, away=true, arch=16, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
+  hatch_n = {class="stair_down_n", h=0, well=6, away=true, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
 }
 for id, flights in pairs(crystalFlights) do
   local tiles = {}
@@ -586,6 +599,25 @@ local function crystalFlightAt(map, tile, tx, ty)
     end
   end
   return nil
+end
+
+-- How far below the floor a character at world pixels (px, py) stands on a
+-- flight leading down: half its depth in the middle of the cell, easing to
+-- nothing at the edge, so walking in or out follows the steps.
+function TileShape.wellSink(map, px, py)
+  if not crystalFlightTiles[map.tileset.id] then return 0 end
+  local x0, y0 = math.floor(px / 16), math.floor(py / 16)
+  local sink = 0
+  for cy = y0, py % 16 > 0 and y0 + 1 or y0 do
+    for cx = x0, px % 16 > 0 and x0 + 1 or x0 do
+      local s = crystalFlightAt(map, map:tileAt(cx * 2, cy * 2), cx * 2, cy * 2)
+      if s and s.well then
+        local over = (1 - math.abs(px / 16 - cx)) * (1 - math.abs(py / 16 - cy))
+        sink = sink + s.well / 2 * over
+      end
+    end
+  end
+  return sink
 end
 
 -- Cliff tops, their rims and cave mouths (data/voxel_heights.lua `plateaus`).
