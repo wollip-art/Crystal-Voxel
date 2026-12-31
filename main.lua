@@ -552,6 +552,7 @@ mod.content.render_pipelines:register("voxel", {
     ChunkMesher.invalidate()   -- no map id = every cached mesh
     ForestAtmos.invalidate()   -- shaft/particle meshes and shader sentinels
     pcall(function() V.require("RoomLight").invalidate() end)
+    pcall(function() V.require("Waterfall").invalidate() end)
     Pokeball.invalidate()      -- the ball's meshes and palette texture
     pcall(function()
       local vr = _vrCompanion or (mod.find and mod.find("VOXEL_VR") and mod.find("VOXEL_VR").exports)
