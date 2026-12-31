@@ -1957,6 +1957,16 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
     end
   end
   S.voxPlacements = S.voxPlacements or {}
+  -- `voxUnder`: a flat model the main one rises through, flush with the floor
+  if t.voxUnder then
+    local under, m = VoxAssets.quads(t.voxUnder)
+    if under and #under > 0 then
+      S.voxPlacements[#S.voxPlacements + 1] = {
+        quads = under, ox = tx * 8, oy = lift - 0.9, oz = ty * 8, scale = 1,
+        width = m.sx, depth = m.sy, height = m.sz,
+      }
+    end
+  end
   S.voxPlacements[#S.voxPlacements + 1] = {
     quads = voxQuads, rise = rise, tint = tint,
     -- Only the existing central Sprout Tower pillar is animated.

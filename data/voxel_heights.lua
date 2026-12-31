@@ -228,6 +228,22 @@ local CAVE_MODELS = {
   },
 }
 
+-- One ladder for every cave (ladder.vox), whichever floor it is drawn on.
+-- Going up it stands at its full height; going down the same model is sunk
+-- into a dark shaft mouth with only its top rungs showing.
+local function ladder(name, a, ground, down)
+  return { id = "gen2_ladder_" .. name, vox = "ladder", ground = ground,
+           tiles = { { a, a + 1 }, { a + 16, a + 17 } },
+           voxOffset = down and { 0, -19, 4 } or nil,
+           voxUnder = down and "ladder_hole" or nil,
+           roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+           slab = 0, frontEave = 0 }
+end
+CAVE_MODELS[2] = ladder("down", 32, 1, true)
+CAVE_MODELS[3] = ladder("down_rock", 34, 22, true)
+CAVE_MODELS[4] = ladder("up", 40, 1)
+CAVE_MODELS[5] = ladder("up_rock", 42, 22)
+
 local ICE_MODELS = {
   -- the big crystal block, 2x2 cells: a cluster of leaning points
   { id = "gen2_ice_crystal", vox = "ice_crystal", voxAlternate = "ice_crystal_b", voxFieldLod = true,
@@ -243,6 +259,8 @@ for i, tiles in ipairs({ { { 6, 7 }, { 22, 23 } }, { { 130, 131 }, { 146, 147 } 
                     roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
                     slab = 0, frontEave = 0 }
 end
+ICE_MODELS[#ICE_MODELS + 1] = ladder("ice_up", 10, 154)
+ICE_MODELS[#ICE_MODELS + 1] = ladder("ice_down", 42, 154, true)
 
 return {
   version = 1,
@@ -6143,7 +6161,49 @@ return {
         slab = 0, frontEave = 0 },
       -- </furniture>
     },
+    TILESET_RUINS_OF_ALPH = {
+      -- The stone guardian. In the chambers it stands against the back
+      -- wall, which runs on behind it; the inner chamber's stand free.
+      { id = "statue_alph_wall", vox = "statue_alph", backWall = 2,
+        maps = { "RUINS_OF_ALPH_HO_OH_CHAMBER", "RUINS_OF_ALPH_HO_OH_ITEM_ROOM", "RUINS_OF_ALPH_KABUTO_CHAMBER", "RUINS_OF_ALPH_KABUTO_ITEM_ROOM", "RUINS_OF_ALPH_OMANYTE_CHAMBER", "RUINS_OF_ALPH_OMANYTE_ITEM_ROOM", "RUINS_OF_ALPH_AERODACTYL_CHAMBER", "RUINS_OF_ALPH_AERODACTYL_ITEM_ROOM" },
+        tiles = { { 14, 15 }, { 30, 31 }, { 46, 47 }, { 62, 63 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "statue_alph", vox = "statue_alph",
+        tiles = { { 14, 15 }, { 30, 31 }, { 46, 47 }, { 62, 63 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the broken plinths the item rooms' prizes lie on
+      { id = "plinth_alph", vox = "plinth_alph",
+        tiles = { { 80, 81 }, { 82, 83 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+    },
     TILESET_TOWER = {
+      -- A side wall running out of a front wall: its first log is drawn
+      -- over the front logs' lower half, which left them no match and
+      -- raised a scrambled box each side of it.
+      { id = "tower_log_join_p1", vox = "tower_log_join_p1", maps = { "BURNED_TOWER_1F" },
+        tiles = { { 17, 17 }, { 64, 32 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_log_join_p2", vox = "tower_log_join_p2", maps = { "CIANWOOD_GYM", "ECRUTEAK_GYM", "ECRUTEAK_TIN_TOWER_ENTRANCE" },
+        tiles = { { 17, 17 }, { 64, 32 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_log_join", vox = "tower_log_join",
+        tiles = { { 17, 17 }, { 64, 32 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- Sprout Tower 3F: the scroll and both statues stand against logs
+      { id = "tower_scroll", vox = "tower_scroll",
+        tiles = { { 72, 73 }, { 88, 89 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "statue_sprout_c_logs", vox = "statue_sprout_c_logs",
+        tiles = { { 66, 67 }, { 90, 91 }, { 76, 92 }, { 54, 55 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- <furniture> preview8s: models folded from the tile art (furn.py)
       { id = "tower_pillar", vox = "tower_pillar",
         tiles = { { 45, false, false, 47 }, { 61, false, false, 63 }, { 60, false, false, 44 }, { 77, 78, 78, 79 }, { 77, 78, 78, 79 }, { 93, 94, 94, 95 } },
