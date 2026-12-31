@@ -4100,6 +4100,14 @@ return {
     -- modelled like Gen 1's gabled houses: the roof rows as depth under a
     -- pitched roof, the wall rows standing up as the facade.
     TILESET_JOHTO_MODERN = {
+      -- Goldenrod's railroad behind its fences. The cells are blocked, so the
+      -- rails (54) and ballast (70) rose as 16px blocks. The ballast lies flat
+      -- and only the sleepers (1px) and rails (2px) stand on it; the crossings
+      -- stay flat, as they are walked on. 70 is a planter bed elsewhere.
+      { id = "rail_track", vox = "rail_track", ground = 70,
+        tiles = { { 54, 54 }, { 70, 70 }, { 54, 54 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       {
         -- the east half of the Ilex Forest gate, at Azalea's west edge
         id = "johto_gate_clipped_w",
@@ -6315,8 +6323,13 @@ return {
     },
     TILESET_TRAIN_STATION = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
-      { id = "magnet_train", vox = "magnet_train",
+      { id = "magnet_train", vox = "magnet_train", ground = 49,
         tiles = { { 31, 5, 6, 10, 10, 10, 9, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10, 11, 12, 31 }, { 20, 21, 22, 26, 26, 26, 25, 26, 26, 26, 26, 26, 26, 25, 26, 26, 26, 27, 28, 29 }, { 36, 37, 38, 39, 7, 47, 41, 39, 40, 40, 40, 40, 42, 41, 7, 47, 42, 43, 44, 45 }, { 32, 31, 46, 31, 23, 0, 46, 31, 31, 31, 31, 31, 31, 46, 23, 0, 31, 46, 31, 15 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the line either side of the train: the same flat track on a dark bed
+      { id = "station_track", vox = "station_track", ground = 49,
+        tiles = { { 31, 31, 31, 31 }, { false, false, false, false }, { 17, 17, 17, 17 }, { 17, 17, 17, 17 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       { id = "statue_gym_b_wall", vox = "statue_gym_b", atEdge = "north", backWall = 2,

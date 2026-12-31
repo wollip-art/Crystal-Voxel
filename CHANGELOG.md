@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- Goldenrod's railroad lies level with the ground, with wooden sleepers and steel rails, instead of standing up as big blocks. The Magnet Train's track in both stations does too.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
