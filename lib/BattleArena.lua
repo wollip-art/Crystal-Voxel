@@ -186,11 +186,32 @@ end
 -- camera is fine and stays: it is far enough forward to project low and wide
 -- across the bottom of the frame, where it reads as a field rather than as
 -- something in the way.
-local function openCell(map, cx, cy, surfing)
+--
+-- `level` is the storey the encounter happened on, in a cave with two (see
+-- TileShape.rockLift): a stage across both would leave one mon in the air.
+local function levelAt(map, cx, cy)
+  local ok, lift = pcall(function()
+    return V.require("TileShape").rockLift(map, cx, cy)
+  end)
+  return ok and lift or nil
+end
+
+-- A fight met on a flight of stairs is staged on the floor below it.
+local function levelOf(map, fromX, fromY)
+  local lift = levelAt(map, fromX, fromY)
+  return lift and lift - lift % 16 or nil
+end
+
+local function openCell(map, cx, cy, surfing, level)
   if not map:inBounds(cx, cy) then return false end
+  if level and levelAt(map, cx, cy) ~= level then return false end
   if map:warpAtCell(cx, cy) then return false end
   if map:isWarpTileCell(cx, cy) then return false end
   if map.isGrassCell and map:isGrassCell(cx, cy) then return false end
+  local ok, cliff = pcall(function()
+    return V.require("TileShape").isCliff(map, cx, cy)
+  end)
+  if ok and cliff then return false end
   if map:isWalkableCell(cx, cy) then return true end
   return (surfing and map:isWaterCell(cx, cy)) or false
 end
@@ -200,13 +221,13 @@ BattleArena.openCell = openCell
 -- The map's open cells as one flat boolean grid, so the rectangle test
 -- below is a lookup rather than a tileset walk per cell. Built once per
 -- search; a battle asks for one.
-local function openGrid(map, surfing)
+local function openGrid(map, surfing, level)
   local w, h = map.widthCells, map.heightCells
   local grid = {}
   for cy = 0, h - 1 do
     local row = cy * w
     for cx = 0, w - 1 do
-      grid[row + cx] = openCell(map, cx, cy, surfing)
+      grid[row + cx] = openCell(map, cx, cy, surfing, level)
     end
   end
   return grid, w, h
@@ -313,16 +334,18 @@ end
 function BattleArena.clearance(map, arena, heights)
   heights = heights or {}
   local BattleCam = V.require("BattleCam")
+  -- the storey the stage stands on: 0 everywhere but upstairs in a cave
+  local base = levelAt(map, arena.playerCell[1], arena.playerCell[2]) or 0
   -- the CANONICAL shot: whether a fight fits somewhere is a fact about the
   -- ground, so it must not depend on the drift's phase or on where the
   -- player last swung the camera (see BattleCam.rig's third argument)
-  local ok, rig = pcall(BattleCam.rig, arena, 0, true)
+  local ok, rig = pcall(BattleCam.rig, arena, base, true)
   if not (ok and rig and rig.eye) then return true end
   local eye = rig.eye
   local H = BattleArena.MON_H
   for _, mark in ipairs({ arena.player, arena.enemy }) do
     for _, hy in ipairs({ 1, H * 0.5, H }) do
-      if not lineClear(map, eye, mark[1], hy, mark[2], heights) then return false end
+      if not lineClear(map, eye, mark[1], base + hy, mark[2], heights) then return false end
     end
   end
   return true
@@ -419,10 +442,11 @@ function BattleArena.nearby(map, fromX, fromY, surfing)
   if type(fromX) ~= "number" or type(fromY) ~= "number" then return nil end
   local w, h = map.widthCells, map.heightCells
   local r = BattleArena.LOCAL_RADIUS
+  local level = levelOf(map, fromX, fromY)
   local grid, candidates, heights = {}, {}, {}
   local function open(x, y)
     local k = y * w + x
-    if grid[k] == nil then grid[k] = openCell(map, x, y, surfing) end
+    if grid[k] == nil then grid[k] = openCell(map, x, y, surfing, level) end
     return grid[k]
   end
   for _, shape in ipairs(BattleArena.SHAPES) do
@@ -472,7 +496,7 @@ end
 -- route beats an obstructed one underfoot, because being able to see the
 -- fight is the point, but an obstructed one still beats no battle at all.
 function BattleArena.search(map, fromX, fromY, surfing, wantClear)
-  local grid, gw, gh = openGrid(map, surfing)
+  local grid, gw, gh = openGrid(map, surfing, levelOf(map, fromX, fromY))
   local heights = {}
   for _, shape in ipairs(BattleArena.SHAPES) do
     for _, needClear in ipairs({ true, false }) do

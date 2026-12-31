@@ -259,7 +259,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
 
   -- Sample actual connected tiles for shoreline AO and side faces.
   -- The decorative ring remains available for unconnected coastline.
-  local edgeHeights = {}
+  local edgeHeights, edgeSlopes = {}, {}
   local width, height = map.def.width * 4, map.def.height * 4
   local g2 = V.require("Gen2")
   local world = g2.active() and g2.world
@@ -283,6 +283,18 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           local shape = tile and TileShape.at(other, shapes, tile, u, v)
           if shape and shape.class == "water" then
             edgeHeights[keyOf(x, y)] = shape.h
+          elseif shape then
+            -- What the neighbour really has there, not this map's border
+            -- fill.  Against a rock or tree border the last row of ground
+            -- was shaded as if a wall stood on it: a dark seam down every
+            -- such connection, ending exactly where the next map began.
+            -- Height 0 for anything a model may stand on (a detected wall
+            -- is as a rule a building): a side drawn too far down is hidden,
+            -- one that stops short is a hole.
+            edgeHeights[keyOf(x, y)] =
+              (shape.flat or (shape.authored and shape.art == "upright"))
+              and shape.h or 0
+            if shape.slope then edgeSlopes[keyOf(x, y)] = shape end
           end
         end
       end
@@ -290,15 +302,50 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
   end
 
   local reef = tileset.id == "TILESET_JOHTO" or tileset.id == "TILESET_JOHTO_MODERN"
+  local ringless = bodyOnly and Structures.outdoorGen2(map)
   local function heightAt(tx, ty)
     local k = keyOf(tx, ty)
     if edgeHeights[k] ~= nil then return edgeHeights[k] end
+    -- A body-only mesh is a neighbour's, drawn without its ring: what lies
+    -- past its edge is some other map's scenery, or nothing. Sides cut to
+    -- meet a ring that is not there left a hole under every border cliff.
+    if ringless
+       and (tx < 0 or ty < 0 or tx >= width or ty >= height) then
+      return -2
+    end
     if reef and S.tileAt[k] == 88 then return -2 end
     if S.skip[k] then return 0 end
     local run = S.runs[k]
     if run then return run.h end
     local s = S.shapeAt[k]
     return s and s.h or 0
+  end
+
+  -- A cliff's side steps down across its cell in level tiers (TileShape's
+  -- `slope`), so its height depends on x.  slopeAt names such a tile's shape;
+  -- columnHeight answers for one pixel column of ANY tile, 0..7 from the west.
+  local function slopeAt(tx, ty)
+    local k = keyOf(tx, ty)
+    if edgeSlopes[k] then return edgeSlopes[k] end
+    if edgeHeights[k] ~= nil or S.skip[k] then return nil end
+    if ringless
+       and (tx < 0 or ty < 0 or tx >= width or ty >= height) then
+      return nil
+    end
+    local s = S.shapeAt[k]
+    return s and s.slope and s or nil
+  end
+  local function columnHeight(tx, ty, px)
+    local s = slopeAt(tx, ty)
+    if not s then return heightAt(tx, ty) end
+    -- one tier per 8px layer, so every riser is exactly one tile of art;
+    -- tall falls take two layers a tier or the treads get too thin to see
+    local fall = s.h - s.slopeBase
+    local rise = fall > 48 and 16 or 8
+    local inward = (tx % 2) * 8 + px             -- 0 at the cliff, 15 outside
+    if s.slope < 0 then inward = 15 - inward end
+    return math.max(s.slopeBase + rise,
+                    s.h - rise * math.floor(inward * fall / rise / 16))
   end
 
   -- The tiles that belong on a DRAWN FACADE and nowhere else -- doorways,
@@ -340,6 +387,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     return wallTopArt and s.class == "wall" and wallTopArt[top] or top
   end
   local function capOf(s, tile)
+    if s.storey then return not s.ownTop and wallTop and wallTop(tile) or tile end
     if not (wallTop and s.class == "wall") then return nil end
     return wallTop(tile)
   end
@@ -499,6 +547,88 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     push(c, { { u0, v1 }, { u1, v1 }, { u1, v0 }, { u0, v0 } }, shade)
   end
 
+  -- An upright piece of a tier: the `d` face at pixel columns [p0, p1) of a
+  -- tile (east and west faces stand AT p0 and run the tile's full depth),
+  -- from height lo to hi in 8px courses, each one uncropped tile of art.
+  local function tierFace(d, tx, ty, p0, p1, lo, hi, tile)
+    local x0, x1 = tx * 8 + p0, tx * 8 + p1
+    local z0, z1 = ty * 8, ty * 8 + 8
+    local a0, a1 = p0, p1                       -- art columns, left to right
+    if d == 6 then a0, a1 = 8 - p1, 8 - p0
+    elseif d ~= 5 then a0, a1 = 0, 8 end
+    for band = math.floor(lo / 8), math.ceil(hi / 8) - 1 do
+      local y0, y1 = math.max(lo, band * 8), math.min(hi, band * 8 + 8)
+      local u0, u1, v0, v1 = uvRect(tile, band * 8 + 8 - y1, band * 8 + 8 - y0)
+      local ua = u0 + (u1 - u0) * a0 / 8
+      local ub = u0 + (u1 - u0) * a1 / 8
+      local c
+      if d == 5 then
+        c = { { x0, y0, z1 }, { x1, y0, z1 }, { x1, y1, z1 }, { x0, y1, z1 } }
+      elseif d == 6 then
+        c = { { x1, y0, z0 }, { x0, y0, z0 }, { x0, y1, z0 }, { x1, y1, z0 } }
+      elseif d == 1 then
+        c = { { x0, y0, z1 }, { x0, y0, z0 }, { x0, y1, z0 }, { x0, y1, z1 } }
+      else
+        c = { { x0, y0, z0 }, { x0, y0, z1 }, { x0, y1, z1 }, { x0, y1, z0 } }
+      end
+      push(c, { { ua, v1 }, { ub, v1 }, { ub, v0 }, { ua, v0 } },
+           sideShades(lo, lo, y0, y1, y0 <= lo,
+                      d == 5 and 1 or Voxel3D.FACE_SHADE[d]))
+    end
+  end
+
+  -- One outer side of a tile where it, or the tile it faces, is tiered:
+  -- whatever of (tx, ty) stands above the neighbour, column by column.
+  local function tierSide(d, tx, ty, nx, ny, tile)
+    if d == 1 or d == 2 then
+      local mine, theirs = d == 1 and 7 or 0, d == 1 and 0 or 7
+      local hi, lo = columnHeight(tx, ty, mine), columnHeight(nx, ny, theirs)
+      if hi > lo then
+        local at = d == 1 and 8 or 0
+        tierFace(d, tx, ty, at, at, lo, hi, tile)
+      end
+      return
+    end
+    local p0 = 0
+    while p0 < 8 do
+      local hi, lo = columnHeight(tx, ty, p0), columnHeight(nx, ny, p0)
+      local p1 = p0 + 1
+      while p1 < 8 and columnHeight(tx, ty, p1) == hi
+            and columnHeight(nx, ny, p1) == lo do p1 = p1 + 1 end
+      if hi > lo then tierFace(d, tx, ty, p0, p1, lo, hi, tile) end
+      p0 = p1
+    end
+  end
+
+  -- A tiered tile itself: level treads wearing the side's own drawing where
+  -- the map has it, and the risers between them wearing it upright.
+  local function tierTile(tx, ty, s)
+    local x0, z0 = tx * 8, ty * 8
+    local u0, u1, v0, v1 = uvRect(s.slopeArt, 0, 8)
+    local p0 = 0
+    while p0 < 8 do
+      local h = columnHeight(tx, ty, p0)
+      local p1 = p0 + 1
+      while p1 < 8 and columnHeight(tx, ty, p1) == h do p1 = p1 + 1 end
+      local ua, ub = u0 + (u1 - u0) * p0 / 8, u0 + (u1 - u0) * p1 / 8
+      push({ { x0 + p0, h, z0 }, { x0 + p1, h, z0 },
+             { x0 + p1, h, z0 + 8 }, { x0 + p0, h, z0 + 8 } },
+           { { ua, v0 }, { ub, v0 }, { ub, v1 }, { ua, v1 } },
+           VOLUME_TOP_SHADE)
+      if p1 < 8 then
+        local beyond = columnHeight(tx, ty, p1)
+        tierFace(beyond < h and 1 or 2, tx, ty, p1, p1,
+                 math.min(h, beyond), math.max(h, beyond), s.slopeArt)
+      end
+      p0 = p1
+    end
+    for _, side in ipairs(SIDES) do
+      local d = side[3]
+      tierSide(d, tx, ty, tx + side[1], ty + side[2],
+               (d == 1 or d == 2) and s.slopeArt or s.slopeFace)
+    end
+  end
+
   local def = map.def
   local tw, th = def.width * 4, def.height * 4         -- map size in tiles
   -- iPad patch: as wide as Structures analysed (the 3D BORDER EXPERIMENTAL rungs)
@@ -626,7 +756,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
       -- that the 2x2 grouping could not take -- a canopy whose partners
       -- fall outside the shortened ring is left unclaimed, and one strip of
       -- boxes along an edge is the whole artefact this avoids.
-      if not inBody and S.hideBareRing and not S.skip[k] then
+      if not inBody and S.hideBareRing and not S.skip[k]
+         and not S.ringKeep[k] then
         s = nil
       end
 
@@ -676,6 +807,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
             end
           end
         end
+      elseif s and s.slope then
+        tierTile(tx, ty, s)
       elseif s then
         local run = S.runs[k]
         local h = run and run.h or s.h
@@ -737,7 +870,18 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
             end
           end
           local vTop, vBot = nil, nil
-          if s.art == "upright" and s.authored then
+          if s.plateauFace then
+            -- A cliff top lies as drawn.  Only what is drawn face-on (the
+            -- south face, a cave mouth) needs other art: the rock behind it.
+            local row = ty
+            while s.plateauFront[S.tileAt[keyOf(tx, row)]] do
+              local bs = S.shapeAt[keyOf(tx, row - 1)]
+              if not (bs and bs.class == s.class) then break end
+              row = row - 1
+            end
+            topTile = S.tileAt[keyOf(tx, row)]
+            topTile = s.plateauFront[topTile] or topTile
+          elseif s.art == "upright" and s.authored then
             -- Top art for a pinned box.  A furniture drawing is top-view
             -- rows over floor(h/8) face-on rows the fold stands upright;
             -- a face row's top would repeat its front art lying flat, so
@@ -815,7 +959,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           -- which is right -- a sign at the waterline stands on a plot, not
           -- on the pond.
           topQuad(x0, z0, h, plainTop(s, topTile),
-                  s.art == "upright" and VOLUME_TOP_SHADE or 1,
+                  s.topShade or s.art == "upright" and VOLUME_TOP_SHADE or 1,
                   (s.class == "water") and waterPush or nil, vTop, vBot)
         end
 
@@ -824,7 +968,10 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
         -- band crops the art rows to match, so nothing ever stretches.
         for _, side in ipairs(SIDES) do
           local nh = heightAt(tx + side[1], ty + side[2])
-          if nh < h then
+          if s.plateauFace and slopeAt(tx + side[1], ty + side[2]) then
+            tierSide(side[3], tx, ty, tx + side[1], ty + side[2],
+                     s.plateauFace[tile] or tile)
+          elseif nh < h then
             if reef and inBody and h==0 and nh==-2 then shore(tx,ty,side) end
             local d = side[3]
             -- the columns flanking this face, for the inside-corner term:
@@ -877,17 +1024,22 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
                   local front = ty
                   while front < ty + 6 do
                     local fs2 = S.shapeAt[keyOf(tx, front + 1)]
-                    if fs2 and fs2.authored and fs2.class == s.class then
+                    if fs2 and fs2.authored and fs2.class == s.class
+                       and not (s.storey and fs2.h ~= s.h) then
                       front = front + 1
                     else
                       break
                     end
                   end
-                  local fk = keyOf(tx, front - band)
+                  -- an upper storey's face starts over at its own foot
+                  local fk = keyOf(tx, front - (s.storey and band % 2 or band))
                   local fs = S.shapeAt[fk]
-                  if fs and fs.authored and fs.class == s.class then
+                  if fs and fs.authored and fs.class == s.class
+                     and not (s.storey and fs.h ~= s.h) then
                     src = S.tileAt[fk]
                   end
+                  -- a cliff top's own rock lies flat; its sides wear the face
+                  src = s.plateauFace and s.plateauFace[src] or src
                 end
                 sideQuad(d, x0, z0, y0, y1, src,
                          (band * 8 + 8) - y1, (band * 8 + 8) - y0,

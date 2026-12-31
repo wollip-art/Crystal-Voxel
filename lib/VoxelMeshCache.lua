@@ -20,7 +20,7 @@ local Cache = {}
 -- schema when records change; bump GEOMETRY_VERSION when BODY generation or a
 -- geometry-affecting data table changes while the record layout stays valid.
 Cache.SCHEMA_VERSION = 2
-Cache.GEOMETRY_VERSION = "v185-body-1-ipad106g2p20d"
+Cache.GEOMETRY_VERSION = "v185-body-1-ipad106g2p26a"
 Cache.VERSION = Cache.SCHEMA_VERSION
 Cache.CHUNK_VERTICES = 4096
 Cache.VERTEX_FLOATS = 6
@@ -164,6 +164,8 @@ local SOURCE_FILES = {
   "lib/Structures.lua",
   "lib/Buildings.lua",
   "lib/TileShape.lua",
+  "lib/KantoCliffs.lua",
+  "data/kanto_cliffs.lua",
   "data/voxel_heights.lua",
 }
 

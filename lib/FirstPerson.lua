@@ -574,8 +574,9 @@ end
 local function orbitRig(cx, cy, vh)
   local a = Voxel.angle
   local dist = Voxel.FOCAL * vh
-  return { cx, dist * math.cos(a), cy + dist * math.sin(a) },
-         { cx, 0, cy },
+  local lift = Voxel3D.lift
+  return { cx, lift + dist * math.cos(a), cy + dist * math.sin(a) },
+         { cx, lift, cy },
          2 * math.atan(1 / (2 * Voxel.FOCAL)),
          { 0, math.sin(a), -math.cos(a) }
 end

@@ -340,6 +340,37 @@ local function authoredConditions(tilesetId, heights)
   return any and out or nil
 end
 
+-- `rock_top`: a cave's rock storey. Its tiles sit in cells whose collision
+-- byte says "floor", yet stand at full wall height, whether anyone can reach
+-- them or not; `stairs` are the flights that climb to it. `floor` is the tile
+-- drawn under a boulder standing upstairs. A map listed in
+-- data/cave_levels.lua takes every height from there instead (storeyAt).
+local function setOf(list)
+  local set = {}
+  for _, v in ipairs(type(list) == "table" and list or {}) do set[v] = true end
+  return set
+end
+
+local function authoredRockTop(tilesetId)
+  local s = load()
+  local entry = s and s.tilesets and s.tilesets[tilesetId]
+  local spec = entry and entry.rock_top
+  if type(spec) ~= "table" then return nil end
+  return { tiles = setOf(spec.tiles), stairs = setOf(spec.stairs),
+           floor = spec.floor, exits = setOf(spec.exits), exitRows = spec.exit_rows or 0 }
+end
+
+-- Whether the rock at (tx, ty) stands: false in the short passage that
+-- runs south from an exit.
+local function rockStands(map, rock, tx, ty)
+  for dy = 1, rock.exitRows do
+    local above = map:tileAt(tx, ty - dy)
+    if rock.exits[above] then return false end
+    if not rock.tiles[above] then break end
+  end
+  return true
+end
+
 local function shapeFor(class, heights, authored)
   return { class = class, h = heights[class] or 0,
            art = ART[class] or "upright",
@@ -441,6 +472,7 @@ function TileShape.forMap(map)
     end
   end
   shapes.count = count
+  shapes.rockTop = authoredRockTop(id)
   cache[id] = shapes
   return shapes
 end
@@ -550,9 +582,401 @@ local function crystalFlightAt(map, tile, tx, ty)
   return nil
 end
 
+-- Cliff tops, their rims and cave mouths (data/voxel_heights.lua `plateaus`).
+-- Built once per map object: cell key -> shape.
+local plateauCache = setmetatable({}, { __mode = "k" })
+local plateauShapes = {}
+
+local function plateauShape(h, faces, front)
+  local s = plateauShapes[h]
+  if not s then
+    -- a class per height: the mesher folds a column's art across a run of
+    -- one class, and two terraces are two runs
+    s = { class = "plateau" .. h, h = h, art = "upright", flat = false,
+          authored = true, plateau = true, plateauFace = faces,
+          plateauFront = front }
+    plateauShapes[h] = s
+  end
+  return s
+end
+
+local function tileSet(list)
+  local set = {}
+  for _, t in ipairs(list or {}) do set[t] = true end
+  return set
+end
+
+local function buildPlateaus(map)
+  local s = load()
+  local spec = s and s.plateaus and s.plateaus[map.tileset.id]
+  if not (spec and gen2Active() and map.inBounds and map.isWalkableCell
+          and map.widthCells and map.heightCells) then return false end
+  local top, rim, cave = tileSet(spec.top), tileSet(spec.rim), tileSet(spec.cave)
+  local south = tileSet(spec.south)
+  local faces = {}
+  for t in pairs(top) do faces[t] = spec.face end
+  local front = {}   -- face-on art -> the plain rock lying behind it
+  for t in pairs(south) do front[t] = spec.plain end
+  for t in pairs(cave) do front[t] = spec.plain end
+  -- slope art left on a level cell (an inside corner) is neither top nor face
+  for t in pairs(rim) do
+    if not top[t] and not south[t] then
+      front[t], faces[t] = spec.plain, spec.face
+    end
+  end
+  local function key(cx, cy) return cy * 4096 + cx end
+  local function drawnIn(set, cx, cy, any)
+    for dy = 0, 1 do
+      for dx = 0, 1 do
+        local hit = set[map:tileAt(cx * 2 + dx, cy * 2 + dy)] or false
+        if hit == (any or false) then return hit end
+      end
+    end
+    return not any
+  end
+
+  -- the tops, as connected groups of cells
+  local groupOf, groups = {}, {}
+  local function isTop(cx, cy)
+    return map:inBounds(cx, cy) and map:isWalkableCell(cx, cy)
+           and drawnIn(top, cx, cy)
+  end
+  for y = 0, map.heightCells - 1 do
+    for x = 0, map.widthCells - 1 do
+      if not groupOf[key(x, y)] and isTop(x, y) then
+        local group = { tier = 0 }
+        groups[#groups + 1] = group
+        local function visit(cx, cy)
+          local k = key(cx, cy)
+          if not groupOf[k] and isTop(cx, cy) then
+            groupOf[k] = group
+            group[#group + 1] = { cx, cy }
+          end
+        end
+        visit(x, y)
+        local i = 1
+        while group[i] do
+          local cx, cy = group[i][1], group[i][2]
+          i = i + 1
+          visit(cx - 1, cy); visit(cx + 1, cy)
+          visit(cx, cy - 1); visit(cx, cy + 1)
+        end
+      end
+    end
+  end
+  if #groups == 0 then return false end
+
+  -- a top whose own face looks down on another top is a terrace above it
+  local over = {}
+  for _, look in ipairs({ { 0, 1, south }, { 1, 0, tileSet(spec.east) },
+                          { -1, 0, tileSet(spec.west) } }) do
+    local dx, dy, set = look[1], look[2], look[3]
+    for _, group in ipairs(groups) do
+      for _, c in ipairs(group) do
+        local cx, cy = c[1] + dx, c[2] + dy
+        local lower = groupOf[key(cx + dx, cy + dy)]
+        if lower and lower ~= group and not groupOf[key(cx, cy)]
+           and drawnIn(set, cx, cy, true) then
+          over[#over + 1] = { group, lower }
+        end
+      end
+    end
+  end
+  for _ = 1, 3 do      -- bounded: contradictory art must not climb forever
+    for _, pair in ipairs(over) do
+      pair[1].tier = math.min(3, math.max(pair[1].tier, pair[2].tier + 1))
+    end
+  end
+  -- a rim two terraces share is the higher one's face
+  for i, group in ipairs(groups) do group.order = i end
+  table.sort(groups, function(a, b)
+    if a.tier ~= b.tier then return a.tier < b.tier end
+    return a.order < b.order
+  end)
+
+  local out = { drawn = {}, south = south, cave = cave, cells = {}, northCells = {} }
+  for t in pairs(rim) do out.drawn[t] = true end
+  for t in pairs(cave) do out.drawn[t] = true end
+  for _, group in ipairs(groups) do
+    local shape = plateauShape(spec.height + group.tier * spec.step, faces, front)
+    for _, c in ipairs(group) do
+      for dy = -1, 1 do
+        for dx = -1, 1 do
+          local cx, cy = c[1] + dx, c[2] + dy
+          local k = key(cx, cy)
+          if dx == 0 and dy == 0 then
+            out.cells[k] = shape
+          elseif not groupOf[k] and map:inBounds(cx, cy)
+             and not map:isWaterCell(cx, cy)
+             and not gen2LedgeCell(map, cx, cy)
+             -- a cave mouth is walked INTO, so it alone may be floor
+             and (not map:isWalkableCell(cx, cy) or drawnIn(cave, cx, cy)) then
+            -- a face drawn NORTH of this top is some other cliff's
+            if dy < 0 then
+              if not out.cells[k] then out.northCells[k] = shape end
+            else
+              out.cells[k] = shape
+            end
+          end
+        end
+      end
+    end
+  end
+
+  -- a pool with cliff all round it (Cinnabar's crater) lies up in the rock:
+  -- at sea level it was a dry-looking pit too deep to see the water in
+  out.pools = {}
+  local seen = {}
+  for y = 0, map.heightCells - 1 do
+    for x = 0, map.widthCells - 1 do
+      if not seen[key(x, y)] and map:isWaterCell(x, y) then
+        local pool, bank, i = { { x, y } }, nil, 1
+        local closed = true
+        seen[key(x, y)] = true
+        while pool[i] do
+          for _, d in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+            local cx, cy = pool[i][1] + d[1], pool[i][2] + d[2]
+            local k = key(cx, cy)
+            if not map:inBounds(cx, cy) then closed = false
+            elseif map:isWaterCell(cx, cy) then
+              if not seen[k] then
+                seen[k] = true
+                pool[#pool + 1] = { cx, cy }
+              end
+            elseif groupOf[k] and out.cells[k] then
+              bank = math.min(bank or math.huge, out.cells[k].h)
+            else closed = false end
+          end
+          i = i + 1
+        end
+        if closed and bank then
+          for _, c in ipairs(pool) do
+            out.pools[key(c[1], c[2])] = spec.pool and bank - spec.pool or nil
+          end
+        end
+      end
+    end
+  end
+
+  -- the sides: a rim cell with its cliff on one hand and lower ground on the
+  -- other steps down in tiers from the top to whatever lies beyond it
+  local slopes = spec.slopes or {}
+  local sides = {}
+  for name, side in pairs(slopes) do
+    sides[#sides + 1] = { name = name, out = name == "east" and 1 or -1,
+                          tiles = tileSet(side.tiles), art = side.art }
+  end
+  local function sloped(cx, cy)
+    local k = key(cx, cy)
+    local mine = out.cells[k] or out.northCells[k]
+    if not mine or groupOf[k] or drawnIn(cave, cx, cy, true) then return nil end
+    for _, side in ipairs(sides) do
+      local inner = key(cx - side.out, cy)
+      local behind = map:inBounds(cx - side.out, cy)
+                     and (out.cells[inner] or out.northCells[inner])
+      if behind and behind.h == mine.h and drawnIn(side.tiles, cx, cy, true) then
+        local ox = cx + side.out
+        local beyond = map:inBounds(ox, cy) and out.cells[key(ox, cy)]
+        -- another rim out there falls to the ground between the two
+        local floor = 0
+        if beyond then
+          local rimmed = false
+          for _, other in ipairs(sides) do
+            if other.out ~= side.out and not groupOf[key(ox, cy)]
+               and drawnIn(other.tiles, ox, cy, true) then rimmed = true end
+          end
+          if not rimmed then floor = beyond.h end
+        end
+        if floor < mine.h then
+          return { class = "plateauslope", h = mine.h, art = "upright",
+                   flat = false, authored = true, plateau = true,
+                   slope = side.out,
+                   slopeBase = floor, slopeArt = side.art,
+                   slopeFace = spec.face }
+        end
+      end
+    end
+  end
+  local ramps = {}
+  for _, cells in ipairs({ out.cells, out.northCells }) do
+    for k in pairs(cells) do
+      ramps[k] = ramps[k] or sloped(k % 4096, math.floor(k / 4096))
+    end
+  end
+  for k, shape in pairs(ramps) do
+    out.cells[k] = shape
+    out.northCells[k] = nil
+  end
+  return out
+end
+
+local poolShapes = {}
+local function poolShape(h)
+  local s = poolShapes[h]
+  if not s then
+    s = { class = "water", h = h, art = ART.water or "flat", flat = true,
+          authored = true }
+    poolShapes[h] = s
+  end
+  return s
+end
+
+local function plateausOf(map)
+  local p = plateauCache[map]
+  if p == nil then
+    p = buildPlateaus(map)
+    plateauCache[map] = p
+  end
+  return p
+end
+
+-- Whether a map has cliffs at all, and whether a tile draws a cave mouth in
+-- one (see KantoCliffs).
+function TileShape.hasPlateaus(map) return plateausOf(map) and true or false end
+function TileShape.isCaveMouth(map, tile)
+  local p = plateausOf(map)
+  return p and p.cave[tile] or false
+end
+
+-- A cliff's rock has floor collision, but nothing ever stands on it.
+function TileShape.isCliff(map, cx, cy)
+  if not plateausOf(map) then return false end
+  local tx, ty = cx * 2, cy * 2
+  local s = TileShape.at(map, TileShape.forMap(map), map:tileAt(tx, ty), tx, ty)
+  return s and s.plateau or false
+end
+
+-- The height of the rock a map is bordered by, nil for any other border.
+function TileShape.rockBorder(map)
+  local s = load()
+  local spec = s and s.plateaus and s.plateaus[map.tileset.id]
+  local block = spec and gen2Active() and map.def.borderBlock
+                and map.tileset.blocks[map.def.borderBlock + 1]
+  if not block then return nil end
+  local top = tileSet(spec.top)
+  for i = 1, 16 do if not top[block[i]] then return nil end end
+  return spec.height
+end
+
+local function plateauAt(map, tile, tx, ty)
+  local p = plateausOf(map)
+  if not p then return nil end
+  local cx, cy = math.floor(tx / 2), math.floor(ty / 2)
+  if not map:inBounds(cx, cy) then return nil end
+  local k = cy * 4096 + cx
+  if p.pools[k] then return poolShape(p.pools[k]) end
+  if not p.drawn[tile] then return nil end
+  return p.cells[k] or (not p.south[tile] and p.northCells[k]) or nil
+end
+
+-- Caves with more than one storey, or whose upper and lower floors share
+-- their tiles: data/cave_levels.lua states each tile's height outright, in
+-- 8px half-storeys. A digit is a height topped with the tileset's cap
+-- (wall_top), then A, B...; a dash is the low lip of a one-way hop; an equals
+-- sign is the foot of a tall cliff, rock at height 0. The fourth answer is the
+-- highest rock of the map, which the mesher shades the lower ledges against.
+local function storeyAt(map, tx, ty)
+  local levels = V.data("cave_levels")[map.id]
+  if not levels then return nil end
+  local top = levels.top
+  -- past the edge the last row repeats, but a model there stands on the floor
+  if tx < 0 or ty < 0 or ty >= #levels or tx >= #levels[1] then
+    local s = TileShape.forMap(map)[map:tileAt(tx, ty)]
+    if s and s.class == "cylinder" then return 0, nil, top end
+  end
+  local row = levels[math.max(1, math.min(#levels, ty + 1))]
+  local b = row:byte(math.max(1, math.min(#row, tx + 1)))
+  if b == 45 then return 0, "lip", top end
+  if b == 61 then return 0, "rock", top end
+  return b >= 65 and b - 55 or b - 48, nil, top
+end
+TileShape.storeyAt = storeyAt
+
+local storeyShapes = {}
+local function storeyShape(kind, v, top, own)
+  local key = kind .. v .. ":" .. (top or 0) .. (own and "o" or "")
+  local s = storeyShapes[key]
+  if s then return s end
+  if kind == "wall" then
+    s = { class = "wall", h = 8 * v, art = "upright", flat = false,
+          authored = true, storey = true, ownTop = own,
+          -- a ledge further down gets less of the light
+          topShade = math.max(0.6, 0.87 - 0.03 * ((top or v) - v)) }
+  elseif kind == "ledge" then
+    s = { class = "ledge", h = 6, art = ART.ledge, flat = false,
+          authored = true }
+  elseif kind == "water" then
+    s = { class = "water", h = 8 * v - 2, art = ART.water or "flat",
+          flat = true, authored = true }
+  else
+    s = { class = "stair_n", h = 8 * v, base = 8 * v - 16, art = "stair",
+          flat = false, authored = true, solidFlight = true }
+  end
+  storeyShapes[key] = s
+  return s
+end
+
+-- what stands upstairs under a boulder
+function TileShape.storeyFloor(map, tx, ty)
+  local v, _, top = storeyAt(map, tx, ty)
+  local rock = TileShape.forMap(map).rockTop
+  if not (v and v > 0 and rock and rock.floor) then return nil end
+  return storeyShape("wall", v, top, true), rock.floor
+end
+
+local ROCK_FLIGHT = { class = "stair_n", h = 16, art = "stair", flat = false,
+                      authored = true, solidFlight = true }
+
+-- How high a character stands in a cave with a rock storey: nil when the map
+-- has none. `py` (world pixels) slides them up and down a flight; without it
+-- a flight answers its middle.
+function TileShape.rockLift(map, cx, cy, py)
+  local shapes = TileShape.forMap(map)
+  local rock = shapes.rockTop
+  if not rock then return nil end
+  local storeys = storeyAt(map, 0, 0) ~= nil
+  local function at(y)
+    if not map:inBounds(cx, y) then return 0 end
+    local t = map:tileAt(cx * 2, y * 2 + 1)
+    if storeys then
+      local v = storeyAt(map, cx * 2, y * 2 + 1)
+      if rock.stairs[t] then return 8 * v - 8, true end
+      return 8 * v
+    end
+    if rock.stairs[t] then return 8, true end
+    if not rock.tiles[t] then return 0 end
+    local s = TileShape.at(map, shapes, t, cx * 2, y * 2 + 1)
+    return s.class == "wall" and s.h or 0
+  end
+  if py then
+    local y = math.floor(py / 16)
+    local f = py / 16 - y
+    local h0, s0 = at(y)
+    if f == 0 then return h0 end
+    local h1, s1 = at(y + 1)
+    if s0 or s1 or storeys then return h0 + (h1 - h0) * f end
+  end
+  return (at(cy))
+end
+
 function TileShape.at(map, shapes, tile, tx, ty)
+  local plateau = plateauAt(map, tile, tx, ty)
+  if plateau then return plateau end
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
+  local storey = shapes.rockTop
+  local v, mark, top
+  if storey then v, mark, top = storeyAt(map, tx, ty) end
+  if mark == "lip" then return storeyShape("ledge", 0) end
+  if mark == "rock" then return storeyShape("wall", 0, top) end
+  if v and v > 0 then
+    if storey.stairs[tile] then return storeyShape("stair", v) end
+    if map:isWaterCell(math.floor(tx / 2), math.floor(ty / 2)) then
+      return storeyShape("water", v)
+    end
+    return storeyShape("wall", v, top)
+  end
+  if storey and not v and storey.stairs[tile] then return ROCK_FLIGHT end
   local s = shapes[tile]
   -- conditional pins first: they are authored answers that need the
   -- POSITION to resolve, so they outrank both the flat pin on the same
@@ -606,13 +1030,20 @@ function TileShape.at(map, shapes, tile, tx, ty)
   -- tables have been tuned against its own maps for many previews.
   if s.authored then
     if SOLID_ON_FLOOR[s.class] and gen2Active()
-       and map.isWalkableCell and map:isWalkableCell(cx, cy) then
-      return shapes.classes.ground
+       and map.isWalkableCell then
+      local rock = shapes.rockTop
+      -- half of a cave pool's bank cell is rock art, and you surf over it
+      if rock and map:isWaterCell(cx, cy) then return shapes.classes.water end
+      if v then return shapes.classes.ground end
+      if rock and rock.tiles[tile] then
+        return rockStands(map, rock, tx, ty) and s or shapes.classes.ground
+      end
+      if map:isWalkableCell(cx, cy) then return shapes.classes.ground end
     end
     return s
   end
   if map:isWaterCell(cx, cy) then return shapes.classes.water end
-  if map:isWalkableCell(cx, cy) then return shapes.classes.ground end
+  if v or map:isWalkableCell(cx, cy) then return shapes.classes.ground end
   -- Gen 2 Edition preview8: a HOP-LEDGE cell is not walkable, so its
   -- plain tiles (the grass beside the drawn ledge line) fell to rule 4 and
   -- rose as 16px grass-textured blocks -- the "random high spots" along
@@ -1017,6 +1448,8 @@ function TileShape.invalidate()
   figCache = {}
   mntCache = {}
   bgCache = {}
+  plateauCache = setmetatable({}, { __mode = "k" })
+  plateauShapes = {}
 end
 
 return TileShape

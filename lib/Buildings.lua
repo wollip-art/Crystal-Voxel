@@ -1892,6 +1892,16 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
       end
     end
   end
+  -- deep inside a field of them the half-resolution twin will do
+  if t.voxFieldLod and not lod then
+    local id = t.tiles[1][1]
+    lod = map:tileAt(tx - bw, ty) == id and map:tileAt(tx + bw, ty) == id
+          and map:tileAt(tx, ty - bh) == id and map:tileAt(tx, ty + bh) == id
+  end
+  -- a second model for a drawing that fills whole walls, dealt by position
+  if t.voxAlternate and (tx / bw * 5 + ty / bh * 3) % 4 < 2 then
+    voxName = t.voxAlternate
+  end
   local scale = t.voxScale or 1
   local voxQuads, voxModel
   -- Border stamps should not force a full-resolution model to be meshed
@@ -1931,14 +1941,28 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
     rise = .91 + (seed%13)*.016
     tint = .88 + (seed%9)*.02
   end
-  Buildings.stamp(S, map, {}, tx, ty, bw, bh, t)
+  -- `overWater`: the tiles stay water and the model just stands in them
+  if not t.overWater then Buildings.stamp(S, map, {}, tx, ty, bw, bh, t) end
+  -- a boulder on a cave's upper storey: the rock under it is solid, so its
+  -- tiles go back to the mesher as that storey's floor
+  local lift = 0
+  local floor, floorTile = V.require("TileShape").storeyFloor(map, tx, ty)
+  if floor then
+    lift = floor.h
+    for r = 0, bh - 1 do
+      for c = 0, bw - 1 do
+        local k = keyOf(tx + c, ty + r)
+        S.shapeAt[k], S.tileAt[k], S.skip[k] = floor, floorTile, nil
+      end
+    end
+  end
   S.voxPlacements = S.voxPlacements or {}
   S.voxPlacements[#S.voxPlacements + 1] = {
     quads = voxQuads, rise = rise, tint = tint,
     -- Only the existing central Sprout Tower pillar is animated.
     swayingPillar = voxName == "tower_pillar" and
                    type(map.id) == "string" and map.id:match("^SPROUT_TOWER_[123]F$") ~= nil,
-    ox = tx * 8 + (off[1] or 0), oy = off[2] or 0,
+    ox = tx * 8 + (off[1] or 0), oy = (off[2] or 0) + lift,
     oz = ty * 8 + (off[3] or 0), scale = scale,
     rotation = t.voxRotation, width = mx, depth = mz,
     pitch = t.voxPitch, height = my,
@@ -1999,6 +2023,112 @@ function Buildings.sideEntrances(S, map)
   end
 end
 
+-- Buildings cut in two by a north/south map connection.
+--
+-- Kanto draws several across the line: the roof is the last rows of the map
+-- to the north, the front the first rows of the map to the south (Rock
+-- Tunnel's Pokemon Center on ROUTE_9 / ROUTE_10_NORTH, the house on
+-- SAFFRON_CITY / ROUTE_6, Lavender's radio tower on ROUTE_10_SOUTH). No
+-- single grid holds the drawing, so neither half matched and the detector
+-- stood up two half-buildings, capped with whatever block borders the map.
+--
+-- Any whole template may therefore match with its first rows on the north
+-- map and the rest on the south one. The south half stamps the complete
+-- building over the plot it is drawn on, seam and all; the north half only
+-- claims its cells, so exactly one of the two maps draws it. Runs after the
+-- ordinary pass, so an authored seam template (`atEdge`) still wins.
+local seamHalves = setmetatable({}, { __mode = "k" })
+
+local function seamHalf(t, cut, north)
+  local byT = seamHalves[t]
+  if not byT then byT = {} seamHalves[t] = byT end
+  local key = (north and "n" or "s") .. cut
+  if byT[key] then return byT[key] end
+  local top, bottom = {}, {}
+  for r, row in ipairs(t.tiles) do
+    local half = r <= cut and top or bottom
+    half[#half + 1] = row
+  end
+  local half
+  if north then
+    half = { tiles = top, claimOnly = true }
+  else
+    half = { tiles = bottom, topRows = top,
+             depth = t.depth or #t.tiles, zLead = cut }
+  end
+  byT[key] = setmetatable(half, { __index = t })
+  return byT[key]
+end
+
+local function buildAcrossSeams(S, map, list, data, perRow, atlasW, atlasH)
+  local g2 = V.require("Gen2")
+  local world = g2.active() and g2.world
+  if not (world and world.connectionMap) then return end
+  local tw, th = map.def.width * 4, map.def.height * 4
+
+  for _, dir in ipairs({ "north", "south" }) do
+    local conn = (map.def.connections or {})[dir]
+    local id = conn and (conn.mapId or conn.map)
+    local other = type(id) == "string" and world:connectionMap(id)
+    -- one drawing means one tileset: ids say nothing across two of them
+    if other and other.tileset.id == map.tileset.id then
+      local offset = (conn.offset or 0) * 4
+      local ow, oh = other.def.width * 4, other.def.height * 4
+      local function rowsMatch(t, from, to, tx, oy)
+        for r = from, to do
+          for c, id in ipairs(t.tiles[r]) do
+            if id and other:tileAt(tx + c - 1 - offset, oy + r - from) ~= id then
+              return false
+            end
+          end
+        end
+        return true
+      end
+      for index, t in ipairs(list) do
+        local whole = type(t.tiles) == "table" and #t.tiles > 1
+          and not (t.vox or t.atEdge or t.claimOnly or t.topRows
+                   or t.bottomRows or t.seal or t.backWall or t.zLead)
+          and mapMatches(t, map)
+        local rows, bw = whole and #t.tiles or 0, whole and #t.tiles[1] or 0
+        for cut = 1, rows - 1 do
+          Budget.tick()
+          local north = dir == "south"       -- we hold the roof half
+          local half = seamHalf(t, cut, north)
+          local ty = north and th - cut or 0
+          for tx = math.max(0, offset), math.min(tw, offset + ow) - bw do
+            if not S.skip[keyOf(tx, ty)] and matches(S, half, tx, ty)
+               and ((north and rows - cut <= oh
+                     and rowsMatch(t, cut + 1, rows, tx, 0))
+                 or (not north and cut <= oh
+                     and rowsMatch(t, 1, cut, tx, oh - cut))) then
+              local quads = {}
+              if not north then
+                local doors = sideDoorsAt(S, map, map.tileset, tx, ty,
+                                          bw, rows - cut, half)
+                local key = map.tileset.id .. ":" .. index .. "/" .. cut
+                            .. doorKey(doors)
+                if not models[key] then
+                  local sp = read(half, data, perRow,
+                                  Buildings.frontOnly(map.tileset.id))
+                  if doors then
+                    readDoor(sp, data, perRow,
+                             Buildings.sideDoorCell(map.tileset.id),
+                             type(map.cellCollision) == "function")
+                  end
+                  models[key] = emit(model(sp, measure(sp, half), half, doors),
+                                     sp, atlasW, atlasH)
+                end
+                quads = models[key]
+              end
+              Buildings.stamp(S, map, quads, tx, ty, bw, #half.tiles, half)
+            end
+          end
+        end
+      end
+    end
+  end
+end
+
 function Buildings.build(S, map, data, perRow)
   if not data then return end
   local tileset = map.tileset
@@ -2007,6 +2137,7 @@ function Buildings.build(S, map, data, perRow)
   -- load every profile-named .vox first, so palette-atlas rows are fixed
   -- before any map mesh bakes UVs (see VoxAssets.preloadProfile)
   pcall(VoxAssets.preloadProfile)
+  V.require("KantoCliffs").build(S, map, Buildings.stamp)
   if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
 
@@ -2133,6 +2264,7 @@ function Buildings.build(S, map, data, perRow)
       end
     end
   end
+  buildAcrossSeams(S, map, list, data, perRow, atlasW, atlasH)
   Buildings.sideEntrances(S, map)
 end
 
@@ -2179,6 +2311,7 @@ function Buildings.stamp(S, map, quads, tx, ty, bw, bh, t)
     -- preview8: never water -- a tree on a shore voted the river in, and
     -- stood on a square of water cut out of the grass
     if ns and ns.flat and ns.class ~= "void" and ns.class ~= "water"
+       and not (S.ringKeep and S.ringKeep[k])   -- another map's ground
        and ns.art ~= "water" and not (noVote and noVote[S.tileAt[k]]) then
       local tile = S.tileAt[k]
       votes[tile] = (votes[tile] or 0) + 1
@@ -2195,19 +2328,25 @@ function Buildings.stamp(S, map, quads, tx, ty, bw, bh, t)
   end
 
   -- Avoid falling back to a different map-wide path colour on either
-  -- side of a forest. Use Johto grass only if the atlas contains it.
+  -- side of a forest: a template may name the `ground` its drawing stands
+  -- on. Used only if the map draws that tile, or the atlas has no art for it.
+  local own = t and t.ground
   if t and (t.id == "gen2_tree_tall" or t.id == "gen2_tree_short")
      and map.tileset.id == "TILESET_JOHTO" then
-    if S.hasPineGrass == nil then
-      S.hasPineGrass = false
+    own = 5
+  end
+  if own then
+    S.drawsTile = S.drawsTile or {}
+    if S.drawsTile[own] == nil then
+      S.drawsTile[own] = false
       for _, tile in ipairs(map.def.blocks or {}) do
         for _, id in ipairs(map.tileset.blocks[tile + 1] or {}) do
-          if id == 5 then S.hasPineGrass = true break end
+          if id == own then S.drawsTile[own] = true break end
         end
-        if S.hasPineGrass then break end
+        if S.drawsTile[own] then break end
       end
     end
-    if S.hasPineGrass then best = 5 end
+    if S.drawsTile[own] then best = own end
   end
   for r = 0, bh - 1 do
     for c = 0, bw - 1 do

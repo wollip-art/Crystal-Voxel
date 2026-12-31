@@ -177,6 +177,78 @@ function Structures.ringTiles()
   return math.max(12, Structures.roundRing())
 end
 
+-- A border block drawn entirely in trees (see hullRingOnly below).
+local function allTrees(shapes, block)
+  for i = 1, 16 do
+    local shape = shapes[block[i]]
+    if not shape or (shape.art ~= "cylinder" and shape.art ~= "canopy") then
+      return false
+    end
+  end
+  return true
+end
+
+-- The outdoor maps joined to this one, placed in its tile coordinates, with
+-- what each has round its own edge. Gen 2 only, and only where the two share
+-- a tileset: tile ids mean nothing across two of them.
+local TREE_FLOOR = { TILESET_KANTO = 44, TILESET_JOHTO = 5 }
+local function ringNeighbours(map)
+  local out = {}
+  local g2 = V.require("Gen2")
+  local world = g2.active() and g2.world
+  if not (world and world.connectionMap) then return out end
+  local TileRenderer = require("src.render.TileRenderer")
+  local def = map.def
+  for _, dir in ipairs({ "north", "south", "west", "east" }) do
+    local conn = (def.connections or {})[dir]
+    local id = conn and (conn.mapId or conn.map)
+    local other = type(id) == "string" and world:connectionMap(id)
+    if other and other.tileset.id == map.tileset.id then
+      local along = (conn.offset or 0) * 4
+      local n = { map = other, tw = other.def.width * 4,
+                  th = other.def.height * 4, ox = along, oy = along }
+      if dir == "north" then n.oy = -n.th
+      elseif dir == "south" then n.oy = def.height * 4
+      elseif dir == "west" then n.ox = -n.tw
+      else n.ox = def.width * 4 end
+      local borderId = TileRenderer.borderBlockFor(other)
+      n.block = borderId and other.tileset.blocks[borderId + 1] or nil
+      n.trees = n.block and allTrees(TileShape.forMap(other), n.block)
+      n.floor = TREE_FLOOR[map.tileset.id]
+      -- the stretches of its edge that open onto a map, where Buildings
+      -- stands no border trees
+      local spans = {}
+      for d, c in pairs(other.def.connections or {}) do
+        local dest = world.maps and world.maps[c.mapId or c.map]
+        if dest then
+          local from = (c.offset or 0) * 4
+          local size = (d == "north" or d == "south") and dest.width or dest.height
+          spans[d] = { from, from + size * 4 }
+        end
+      end
+      local function inside(d, at)
+        return spans[d] and at >= spans[d][1] and at < spans[d][2]
+      end
+      n.opens = function(nx, ny)
+        -- nor in the corners past a connected side (see `open` below)
+        if (nx < 0 or nx >= n.tw) and (ny < 0 or ny >= n.th) then
+          return spans[nx < 0 and "west" or "east"] ~= nil
+              or spans[ny < 0 and "north" or "south"] ~= nil
+        end
+        return (nx < 0 and inside("west", ny)) or (nx >= n.tw and inside("east", ny))
+            or (ny < 0 and inside("north", nx)) or (ny >= n.th and inside("south", nx))
+            or false
+      end
+      out[#out + 1] = n
+    end
+  end
+  return out
+end
+
+function Structures.outdoorGen2(map)
+  return V.require("Gen2").active() and Map.isOutdoor(map.def)
+end
+
 function Structures.forMap(map)
   ROUND_RING = Structures.roundRing()   -- iPad patch: the 3D BORDER setting
   RING = Structures.ringTiles()
@@ -231,28 +303,51 @@ function Structures.forMap(map)
   -- Only trim pure tree blocks. Mixed shores, water and other fills
   -- must still reach the normal terrain limit.
   if borderBlk and not hullRingOnly and V.require("Gen2").active() then
-    local trees = true
-    for i = 1, 16 do
-      local shape = shapes[borderBlk[i]]
-      if not shape or (shape.art ~= "cylinder" and shape.art ~= "canopy") then
-        trees = false
-        break
-      end
-    end
-    hullRingOnly = trees
+    hullRingOnly = allTrees(shapes, borderBlk)
   end
   -- Connected sides do not place .vox trees. Do not leave a square
-  -- of fallback hulls in the diagonal void past those sides.
+  -- of fallback hulls in the corners past those sides either.
   local open = hullRingOnly and V.require("Gen2").active()
                and Buildings.connectedSides(map)
   local tw2, th2 = tw, th
   local indoorVoid = not Map.isOutdoor(def)
+  local nextDoor = indoorVoid and {} or ringNeighbours(map)
+  -- Out at sea the neighbour's rock border stays out of the corner: it stood
+  -- there as a slab of its own in the water (Lavender's, from Route 12).
+  local function allWater(block)
+    for _, t in ipairs(block or {}) do
+      if not (shapes[t] and shapes[t].class == "water") then return false end
+    end
+    return block ~= nil
+  end
+  local ownSea = allWater(borderBlk)
+  for _, n in ipairs(nextDoor) do n.sea = allWater(n.block) end
   local function tileLookup(tx, ty)
     if tx >= 0 and ty >= 0 and tx < tw2 and ty < th2 then
       return map:tileAt(tx, ty)
     end
     if not borderBlk then return nil end
-    if open and (tx < 0 or tx >= tw2) and (ty < 0 or ty >= th2)
+    -- Beside a connected map the ring carries on as THAT map's scenery, so
+    -- nothing stops at the seam or changes when it is crossed.
+    local corner = (tx < 0 or tx >= tw2) and (ty < 0 or ty >= th2)
+    for _, n in ipairs(nextDoor) do
+      local nx, ny = tx - n.ox, ty - n.oy
+      if nx >= -RING and ny >= -RING and nx < n.tw + RING and ny < n.th + RING
+         and (nx < 0 or ny < 0 or nx >= n.tw or ny >= n.th) then
+        if n.trees then
+          -- the neighbour's own tree models stand here (they are drawn with
+          -- its body): all they lack is ground to stand on
+          if n.floor and nx >= -ROUND_RING and ny >= -ROUND_RING
+             and nx < n.tw + ROUND_RING and ny < n.th + ROUND_RING
+             and (corner or not hullRingOnly) and not n.opens(nx, ny) then
+            return n.floor, n, nx, ny
+          end
+        elseif corner and n.block and not (ownSea and not n.sea) then
+          return n.block[(ny % 4) * 4 + (nx % 4) + 1] or 0, n, nx, ny
+        end
+      end
+    end
+    if open and corner
        and ((tx < 0 and open.west) or (tx >= tw2 and open.east)
          or (ty < 0 and open.north) or (ty >= th2 and open.south)) then
       return nil
@@ -271,21 +366,28 @@ function Structures.forMap(map)
     if indoorVoid and void and void[t] then return nil end
     return t
   end
-  local shapeAt, tileAt = {}, {}
+  local shapeAt, tileAt, ringKeep = {}, {}, {}
   local wallUnder = TileShape.wallUnder and TileShape.wallUnder(def.tileset)
   for ty = y0, y1 do
     for tx = x0, x1 do
       Budget.tick()
-      local tile = tileLookup(tx, ty)
+      local tile, from, nx, ny = tileLookup(tx, ty)
       if tile then
         local k = keyOf(tx, ty)
+        if from then ringKeep[k] = true end
         -- iPad Edition 1.05: wall_under (see TileShape.wallUnder) -- the
         -- sweep runs north to south, so the cell above is already decided
         if wallUnder and wallUnder[tile] then
           local above = shapeAt[keyOf(tx, ty - 1)]
           if above and above.class == "wall" then tile = wallUnder[tile] end
         end
-        local s = TileShape.at(map, shapes, tile, tx, ty)
+        local s
+        if from then
+          s = from.trees and shapes.classes.ground
+              or TileShape.at(from.map, shapes, tile, nx, ny)
+        else
+          s = TileShape.at(map, shapes, tile, tx, ty)
+        end
         -- The bridge deck reaches the Cerulean seam at walking height.
         if tile == 75 and map.id == "ROUTE_24" and def.tileset == "TILESET_KANTO" then
           s = {class="ground",art="flat",h=0,authored=true}
@@ -340,6 +442,10 @@ function Structures.forMap(map)
   -- door art belong on a vertical face. Match complete drawings only.
   -- Keep these overrides local to the mesh, never the collision map.
   local gate = def.tileset == "TILESET_GATE"
+  -- the rooms furnished with the gates' slatted counters: the gates and the
+  -- two Underground Path huts
+  local gateRoom = gate and (map.id:match("_GATE$")
+                             or map.id:match("_UNDERGROUND_PATH_ENTRANCE$"))
   local center = def.tileset == "TILESET_POKECENTER"
   if gate or center then
     local door = { class="wall", art="upright", authored=true, h=16 }
@@ -367,7 +473,7 @@ function Structures.forMap(map)
         shapeAt[k], shapeAt[k+1], shapeAt[b], shapeAt[b+1] = door, door, door, door
       end
     end
-    if gate and map.id:match("_GATE$") then
+    if gateRoom then
       -- In east-west gates the counter overlaps the wall drawing.
       -- Restore its missing lower band before the counter begins.
       for x=0,tw-1 do
@@ -379,7 +485,7 @@ function Structures.forMap(map)
       end
     end
   end
-  if gate and map.id:match("_GATE$") then
+  if gateRoom then
     -- The slatted panels face the aisle. They are not a second
     -- countertop. Match both the long rail and the short corner pieces.
     local rail = { class="counter", art="top", authored=true, h=8, gateRail=true }
@@ -408,6 +514,7 @@ function Structures.forMap(map)
   -- terrain.)
   S = { shapeAt = shapeAt, tileAt = tileAt, outdoor = Map.isOutdoor(def),
         hideBareRing = hullRingOnly or nil,
+        ringKeep = ringKeep,   -- ring cells borrowed from a connected map
         runs = {}, skip = {}, ground = {}, doorFold = {}, objectQuads = {},
         grassQuads = {}, flowerQuads = {}, roundStamps = {}, figures = {},
         voxQuads = {},  -- Gen 2 Edition preview4: MagicaVoxel models
@@ -436,9 +543,21 @@ function Structures.forMap(map)
   -- Celadon Mansion is the case that found it: all four of its
   -- staircases are door tiles, so `stair_e` / `stair_down_w` pins there
   -- silently did nothing and the flights stayed painted on the floor.
+  --
+  -- Gen 2 pours Kanto's brick paths and piers out of the ladder byte ($72),
+  -- which counts as a door: under a cliff the path folded up row after row
+  -- into a waist-high block (Route 20, up to the Seafoam Gym). Outdoors that
+  -- byte is a door only where there is a warp.
+  local warpAt = nil
+  if S.outdoor and V.require("Gen2").active() then
+    warpAt = {}
+    for _, w in ipairs(def.warps or {}) do warpAt[w.x .. "," .. w.y] = true end
+  end
   for cy = math.floor(y0 / 2), math.floor(y1 / 2) do
     for cx = math.floor(x0 / 2), math.floor(x1 / 2) do
-      if map.doorTiles[map:cellTile(cx, cy)] then
+      local byte = map:cellTile(cx, cy)
+      if map.doorTiles[byte]
+         and not (warpAt and byte == 0x72 and not warpAt[cx .. "," .. cy]) then
         local northK = keyOf(cx * 2, cy * 2 - 1)
         local ns = shapeAt[northK]
         if ns and ns.art == "upright" then
@@ -788,7 +907,7 @@ function Structures.forMap(map)
   -- map's commonest ground tile
   local votes, best, bestN = {}, nil, 0
   for k, s in pairs(shapeAt) do
-    if s and s.flat and s.class == "ground" then
+    if s and s.flat and s.class == "ground" and not ringKeep[k] then
       local t = tileAt[k]
       votes[t] = (votes[t] or 0) + 1
       if votes[t] > bestN then best, bestN = t, votes[t] end
@@ -2359,7 +2478,10 @@ local function stairCell(S, map, data, cx, cy, s)
     end
     light = light or {uv(4.5,4.5)}
     mid = mid or light
+    local base = s.base or 0
+    rise = (h - base) / STAIR_STEPS
     local function vertex(x,y,z)
+      y = y + base
       if north then return {mx+x,y,mz+z} end
       return {mx+z,y,mz+16-x}
     end

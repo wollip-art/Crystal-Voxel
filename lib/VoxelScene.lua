@@ -73,8 +73,13 @@ local VOX_SAMPLE = {
   -- forest's green giants, Goldenrod's and Azalea's orange ones
   TILESET_JOHTO_MODERN = { [3] = { 30, 31, 62, 63 }, [6] = { 60, 44, 76 },
                            [9] = { 44, 60, 61, 76 } },
-  TILESET_KANTO = { [3] = { 45, 46, 61, 62 }, [9] = { 64, 65, 80, 81 } },
+  TILESET_KANTO = { [3] = { 45, 46, 61, 62 }, [6] = { 17, 55 },
+                    [9] = { 64, 65, 80, 81 } },
   TILESET_FOREST = { [3] = { 13, 14, 29, 30 }, [9] = { 13, 14, 29, 30 } },
+  -- the boulders, in the drawing's own four colours: their speckle is the rock
+  TILESET_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
+  TILESET_DARK_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
+  TILESET_ICE_PATH = { [1] = { 196, 197, 212, 213, exact = true } },
 }
 local rampCache = setmetatable({}, { __mode = "k" })  -- atlas -> bundle|false
 
@@ -111,6 +116,7 @@ local function rampFrom(data, tiles, perRow)
              math.floor(a[3] + (b[3] - a[3]) * t + 0.5) }
   end
   local n = #list
+  if tiles.exact and n >= 4 then return { list[1], list[2], list[3], list[4] } end
   local l1, l2 = list[1], list[math.min(2, n)]
   local l3, l4 = list[math.min(3, n)], list[math.min(4, n)]
   return { mix(l2, l1, 0.3), l2, l3, mix(l3, l4, 0.45) }
@@ -166,6 +172,56 @@ local function spriteVox(def)
   local okM, mesh = pcall(VA.mesh, name)
   if not (okM and mesh) then return nil end
   return name, mesh
+end
+
+-- The Strength boulder and the Rock Smash rock: solid models where the game
+-- has flat sprites. They are still the game's own objects, so a boulder
+-- slides wherever the push takes it.
+local ROCKS = { strength_boulder = true, smash_rock = true }
+local RockSmash = V.require("RockSmash")
+
+local function mixColor(a, b, t)
+  return { math.floor(a[1] + (b[1] - a[1]) * t + 0.5),
+           math.floor(a[2] + (b[2] - a[2]) * t + 0.5),
+           math.floor(a[3] + (b[3] - a[3]) * t + 0.5) }
+end
+
+-- The four colours (0-255, the first one transparent) the 2D game would
+-- paint this sprite with: `colors` in the SGB modes, else whichever object
+-- palette SpriteRenderer:resolveImage bakes.
+local function objectColors(sprite, colors)
+  if sprite.objColors then return (sprite:gen2Obp()) end
+  if colors then return colors end
+  if PaletteFX.usesGbcPack() then
+    return (PaletteFX.spriteObp(sprite.def, sprite.seed))
+  end
+  if PaletteFX.usesSpriteObp() then return (PaletteFX.ogObjWorld()) end
+  return (PaletteFX.dmgObj())
+end
+
+-- A rock's four shades, lightest first. The sprites dither their two
+-- lighter colours together, so the body is a blend of them; the black
+-- outline is softened so the cracks read as rock, not ink.
+local function rockRamp(pal)
+  return { mixColor(pal[2], { 255, 255, 255 }, 0.15),
+           mixColor(pal[2], pal[3], 0.35),
+           mixColor(pal[2], pal[3], 0.75), mixColor(pal[3], pal[4], 0.5) }
+end
+
+local function spriteVoxTexture(name, sprite, colors)
+  if ROCKS[name] then
+    local ok, tex = pcall(function()
+      return VoxAssets().texture(rockRamp(objectColors(sprite, colors)))
+    end)
+    if ok and tex then return tex end
+  end
+  return voxTexture()
+end
+
+-- How far south of its cell an entity's card stands. A rock is no card:
+-- it fills its cell, so it stands exactly on it.
+local function standOffset(sprite, dy)
+  return ROCKS[spriteVox(sprite.def)] and 0 or dy
 end
 
 -- What the active display mode actually paints with.
@@ -339,6 +395,8 @@ local function groundAt(map, cellX, cellY, entity)
   local shapes = TileShape.forMap(map)
   local s
   if isGen2Map(map) then
+    local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
+    if lift and lift > 0 then return lift end
     -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
     -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
     -- in most Johto tilesets -- so every character stood one full cell up
@@ -552,7 +610,7 @@ local function drawEntity(sprite, px, py, facing, phase, flip, gh, colors,
     if voxName then
       local ox, oz = VoxAssets().spriteOrigin(voxName, px, py)
       local m = Mat4.translate(ox, y, oz)
-      Voxel3D.draw(voxMesh, voxTexture(), m, 0, m)
+      Voxel3D.draw(voxMesh, spriteVoxTexture(voxName, sprite, colors), m, 0, m)
       return true
     end
   end
@@ -841,7 +899,7 @@ function VoxelScene.emoteHead(map, entity)
   if not (map and entity and entity.px and entity.py) then return nil end
   local cx = entity.cellX or math.floor(entity.px / 16)
   local cy = entity.cellY or math.floor(entity.py / 16)
-  local gh = groundAt(map, cx, cy)
+  local gh = groundAt(map, cx, cy, entity)
   local lift, px = 0, entity.px
   if entity.pose then
     local ok, _, vx, vy = pcall(entity.pose, entity)
@@ -856,15 +914,27 @@ function VoxelScene.emoteHead(map, entity)
                          m[9]*8 + m[10]*16 + m[12])
 end
 
+-- The camera climbs a cave's storeys with the player, easing over a step
+-- that is not a staircase (a boat shoved off a bank).
+local storeyMap = nil
+local function followStorey(map, me)
+  local goal = me and isGen2Map(map) and TileShape.rockLift(map, 0, 0) and me.gh or 0
+  local lift = Voxel3D.lift
+  if map ~= storeyMap or math.abs(goal - lift) < 0.25 then lift = goal
+  else lift = lift + (goal - lift) * 0.25 end
+  storeyMap, Voxel3D.lift = map, lift
+end
+
 local function posesOf(state, spriteColors)
   local colors = spriteColors(state.map)
   local posed = {}
   local me = nil
   local dy = spriteYOffset()
+  RockSmash.step(state.map)
   for _, g in ipairs(state.ghosts or {}) do
     local sprite, vx, vy, facing, phase, flip = g.npc:pose()
     posed[#posed + 1] = {
-      sprite = sprite, px = vx + g.ox, py = g.npc.py + g.oy + dy,
+      sprite = sprite, px = vx + g.ox, py = g.npc.py + g.oy + standOffset(sprite, dy),
       facing = facing, phase = phase, flip = flip,
       gh = groundAt(g.map or state.map, g.npc.cellX, g.npc.cellY, g.npc),
       lift = g.npc.py - vy, colors = spriteColors(g.map or state.map),
@@ -873,14 +943,18 @@ local function posesOf(state, spriteColors)
   for _, e in ipairs(state.entities or {}) do
     if not (state.flyAnim and e == state.player) then
       local sprite, vx, vy, facing, phase, flip = e:pose()
-      posed[#posed + 1] = {
-        sprite = sprite, px = vx, py = e.py + dy,
+      local p = {
+        sprite = sprite, px = vx, py = e.py + standOffset(sprite, dy),
         facing = facing, phase = phase, flip = flip,
         gh = groundAt(state.map, e.cellX, e.cellY, e),
         lift = e.py - vy, colors = colors,
       }
+      local rock = spriteVox(sprite.def)
+      if not ROCKS[rock] or RockSmash.pose(e, rock, p) then
+        posed[#posed + 1] = p
+      end
       if e == state.player then
-        me = posed[#posed]
+        me = p
         -- marked so the camera draw can leave the card out in first
         -- person, where it would fill the lens from inside; the SUN pass
         -- reads the same list and deliberately does not check the mark
@@ -967,6 +1041,9 @@ local function drawCast(state, posed, atlasFor)
                  p.colors, p.lift)
     end
   end
+  RockSmash.each(function(mesh, model, b)
+    Voxel3D.draw(mesh, spriteVoxTexture(b.name, b.sprite, b.colors), model)
+  end)
   -- back on for everything textured from the atlas again -- figures, grass
   -- and flowers all sample it, where the mask's coordinates are honest
   Voxel3D.glass(true)
@@ -1139,6 +1216,7 @@ local function shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
     put(p.px); put(p.py); put(p.gh); put(p.lift or 0)
     put(p.facing); put(p.phase); put(p.flip and 1 or 0)
   end
+  put(RockSmash.signature())
   for i = n + 1, #sigBuf do sigBuf[i] = nil end
   return table.concat(sigBuf, ",")
 end
@@ -1249,6 +1327,9 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
                                             mirror)))
     end
   end
+  RockSmash.each(function(mesh, model)
+    ShadowMap.draw(mesh, voxTexture(), model)
+  end)
   -- a staged fight's mons (VR frames only): the same cards the eye pass
   -- stands on the arena, snugged like every thin card, marked as the cast
   -- so the water can decline them like everybody else's silhouette
@@ -1371,6 +1452,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   end
 
   local posed, me = posesOf(state, spriteColors)
+  followStorey(state.map, me)
 
   -- The first-person rig, built (or blended) for this frame and handed to
   -- Voxel3D BEFORE either pass runs: the sun's box is fitted around this

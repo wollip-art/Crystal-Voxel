@@ -15,7 +15,8 @@ local Voxel3D = V.require("Voxel3D")
 local VoxAssets = {}
 
 local DIR = "assets/vox/"
-local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod", "kanto_tree_round_lod",
+local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod",
+  "ice_crystal_lod", "ice_crystal_b_lod",
   -- side entrances (Buildings.sideEntrances)
   "side_door" }
 local models = {}
@@ -156,6 +157,7 @@ local function profileForName(name)
       or name == "forest_sapling" then
     return { kind = "bg", slot = 3, foliage = name }
   end
+  if name == "cave_boulder" or name == "ice_crystal" or name == "ice_crystal_b" then return { kind = "bg", slot = 1 } end
   -- Cuttable trees use an authored two-material bark/leaf palette.
   -- A single terrain ramp would collapse brown bark into green foliage.
   if name == "crystal_cave_entrance"
@@ -172,7 +174,8 @@ local leaves = {
   crystal_pine_short = {{197,239,111},{137,206,67},{86,165,46},{45,110,36}},
   tree_large_kanto_day = {{152,218,124},{88,176,89},{44,127,76},{24,83,58}},
   forest_sapling = {{141,226,150},{61,176,104},{27,128,84},{14,78,62}},
-  kanto_tree_round = {{118,230,171},{57,191,133},{26,148,103},{16,98,78}},
+  -- the drawing's own greens: yellow-green tufts over near-black olive
+  kanto_tree_round = {{176,228,84},{104,186,46},{50,126,34},{28,76,34}},
 }
 local amber = {{255,209,103},{234,153,63},{189,98,38},{128,65,30}}
 local moon = {}
@@ -403,7 +406,7 @@ function VoxAssets.revision()
     for _, n in pairs(prof.sprites or {}) do add(n) end
     for _, list in pairs(prof.buildings or {}) do
       if type(list) == "table" then
-        for _, t in ipairs(list) do add(t.vox) end
+        for _, t in ipairs(list) do add(t.vox); add(t.voxAlternate) end
       end
     end
     for _, entry in pairs(prof.tilesets or {}) do
@@ -550,6 +553,7 @@ function VoxAssets.preloadProfile()
       if type(list) == "table" then
         for _, t in ipairs(list) do
           if t.vox then names[#names + 1] = t.vox end
+          if t.voxAlternate then names[#names + 1] = t.voxAlternate end
         end
       end
     end
@@ -630,6 +634,61 @@ function VoxAssets.mesh(name)
   model.gpuMesh = mesh or false
   model.gpuMeshRows = rows
   return mesh
+end
+
+-- A model cut into chunks: every voxel goes to its nearest seed (shares of
+-- the model's size: x east, y up, z south). Each chunk's mesh is centred on
+-- its own middle; dx, dz place it from the model's centre and y from the
+-- ground, and low is how far it reaches below its middle.
+function VoxAssets.pieces(name, seeds)
+  local model = VoxAssets.load(name)
+  if not model then return nil end
+  local rows = VoxAssets.paletteRows()
+  if model.pieces and model.piecesRows == rows then return model.pieces end
+  local buf = readFile(name)
+  local source = buf and MagicaVoxel.parse(buf)
+  if not source then return nil end
+  local sx, sy, sz = source.sx, source.sy, source.sz
+  local groups = {}
+  for _, v in ipairs(source.voxels) do
+    local near, best
+    for i, s in ipairs(seeds) do
+      local dx, dy, dz = v.x + 0.5 - s[1] * sx, v.z + 0.5 - s[2] * sz,
+                         v.y + 0.5 - s[3] * sy
+      local d = dx * dx + dy * dy + dz * dz
+      if not best or d < best then near, best = i, d end
+    end
+    local g = groups[near]
+    if not g then g = { n = 0, x = 0, y = 0, z = 0, low = sz }; groups[near] = g end
+    g[#g + 1] = v
+    g.n, g.x, g.y, g.z = g.n + 1, g.x + v.x + 0.5, g.y + v.z + 0.5, g.z + v.y + 0.5
+    g.low = math.min(g.low, v.z)
+  end
+  local list = {}
+  for i = 1, #seeds do
+    local g = groups[i]
+    if g then
+      local cx, cy, cz = g.x / g.n, g.y / g.n, g.z / g.n
+      local quads = MagicaVoxel.quads({ sx = sx, sy = sy, sz = sz, voxels = g },
+                                      Voxel3D.FACE_SHADE, model.row, rows)
+      local verts, indices = {}, {}
+      for n, q in ipairs(quads) do
+        for k = 1, 4 do
+          local c, uv = q[k], q.uv[k]
+          verts[#verts + 1] = { c[1] - cx, c[2] - cy, c[3] - cz, uv[1], uv[2],
+                                q.shade }
+        end
+        Voxel3D.pushQuad(indices, n - 1)
+      end
+      local mesh = Voxel3D.newMesh(verts, indices)
+      if mesh then
+        list[#list + 1] = { mesh = mesh, dx = cx - sx / 2, dz = cz - sy / 2,
+                            y = cy, low = cy - g.low }
+      end
+    end
+  end
+  model.pieces, model.piecesRows = list, rows
+  return list
 end
 
 -- Translate model-space quads (origin at MagicaVoxel min, Y up) into

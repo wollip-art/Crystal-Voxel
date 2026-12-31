@@ -60,12 +60,18 @@ Shipped models (from PotatoVoxel 1.9.6):
   pale highlight used by the surrounding grass.
 - `crystal_berry_tree.vox` — Crystal fruit-tree overworld sprite
   (`sprites/fruit_tree.png`). Drawn in place of the billboard.
+- `strength_boulder.vox` — the pushable STRENGTH boulder, Gen 1 and Gen 2
+  (`sprites/boulder.png`). Its four colours are repainted from the object
+  palette in use (`rockRamp` in `lib/VoxelScene.lua`).
+- `smash_rock.vox` — the Gen 2 ROCK SMASH rock (`sprites/rock.png`), coloured the
+  same way. `lib/RockSmash.lua` cuts it into chunks when it is broken; its
+  drawn cracks follow the `SEEDS` table there.
 - `tree_large_kanto_day.vox` — Ilex Forest's 32px tree (tiles 12–15 /
   28–31 / 44–47 / 60–63). Authored lying down, so its template sets
   `voxPitch = -1`; recoloured from the forest's own palette.
 
-Gen 2 preview8: `kanto_tree_round.vox` (16 cubed) is `tree_large_kanto_day.vox`
-halved, for Kanto's 16px trees. Files named `<model>_lod.vox` are
+`kanto_tree_round.vox` (16 cubed) is a leafy ball generated for Kanto's 16px
+trees; it is cheap enough to have no `_lod` twin. Files named `<model>_lod.vox` are
 half-resolution twins drawn at twice the voxel size, used only for trees in
 the border ring past the map edge.
 
@@ -73,3 +79,9 @@ Gen 2 preview8q: `lab_*`, `academy_*`, `house_*`, `home_*`, `room_*`, `office_*`
 `mansion_*`, `trad_*`, `ship_*` and `gate_*` are furniture folded from the tile
 art. Their templates sit between the <furniture> markers in
 `data/voxel_heights.lua`.
+
+`park_*` is National Park's furniture and `kanto_rubble` Route 19's boulders,
+built from the tile art. All but `park_sign`, `park_flower_bed` and
+`kanto_rubble` use half-pixel voxels (`voxScale = 0.5`). Two more template
+fields: `ground = <tile>` names the ground a model stands on instead of voting
+for it, and `overWater = true` stands a model in water that keeps its surface.

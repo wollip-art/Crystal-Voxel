@@ -155,6 +155,95 @@
 -- and no single class covers that.  They live in the `buildings` list at
 -- the bottom of this file, as a band table over the drawing's rows.
 
+-- Johto and Kanto caves. Two tilesets, one set of tile ids: TILESET_CAVE
+-- (Mt. Moon, Union Cave, Victory Road ...) and TILESET_DARK_CAVE, the caves
+-- that want Flash (Rock Tunnel, Dark Cave, Mt. Mortar, Whirl Islands).
+--
+-- THE VERTICAL SCHEME, read from the game's own collision. The brown floor
+-- ($01) and the water are one level; the violet rock ($16, and its south rim
+-- line $24) is one 16px storey above it. No step anywhere joins the two
+-- except a staircase ($36/$37), which always has rock to its north and floor
+-- to its south. So the rock stands at 16 whether it is a solid mass nobody
+-- reaches or an upper floor you climb to and walk on.
+local CAVE = {
+  -- one 16px band: two drawn rows of rock face are one cell of height
+  wall = { 38, 10, 11,         -- north face and its two corners
+           23, 21,             -- west and east faces
+           39, 37, 5, 7,       -- inner and outer corners
+           22, 36,             -- rock top, and its rim line
+           34, 35, 50, 51, 42, 43, 58, 59 },   -- ladders drawn on the rock
+  -- the top of a rock face is the rock, not the face drawn again. The
+  -- rim ($24) keeps its own art: it is the edge line itself.
+  wall_top = { [38] = 22, [10] = 22, [11] = 22, [23] = 22, [21] = 22,
+               [39] = 22, [37] = 22, [5] = 22, [7] = 22,
+               -- and floor you walk on wears its own art, or a ladder at
+               -- the head of a flight is drawn again on the rows behind it
+               [22] = 22, [36] = 36, [34] = 34, [35] = 35, [50] = 50,
+               [51] = 51, [42] = 42, [43] = 43, [58] = 58, [59] = 59,
+               -- nor may a cave mouth ever lie on top of its own cliff
+               [14] = 22, [15] = 22, [30] = 22, [31] = 22 },
+  cylinder = { 12, 13, 28, 29 },   -- boulders (cave_boulder.vox stands on them)
+  prop_ground = { [12] = 1, [13] = 1, [28] = 1, [29] = 1 },
+  ground = { 1,                -- the floor, also in a hop lip's cell
+             26, 27 },         -- the light of an exit
+  -- one row of face under open floor is a hop-down lip, not a wall
+  -- (and a cave mouth in a cliff stands in the cliff's face)
+  when_above = { [38] = { { above = { 1 }, class = "ledge" } },
+                 [14] = { { above = { 38 }, class = "wall" } },
+                 [15] = { { above = { 38 }, class = "wall" } },
+                 [30] = { { above = { 14 }, class = "wall" } },
+                 [31] = { { above = { 15 }, class = "wall" } } },
+  rock_top = {
+    tiles = { 22, 36, 34, 35, 50, 51, 42, 43, 58, 59 },
+    stairs = { 54, 55 },
+    floor = 22,
+    -- an exit's light falls into the rock south of the room: keep that
+    -- many rows open behind it, or the rock swallows the doorway
+    exits = { 26, 27 }, exit_rows = 3,
+  },
+}
+
+-- Ice Path: loose ice, snow under it, and snow on every drawn cliff edge.
+local ICE_ROCKS = { 6, 7, 22, 23, 130, 131, 146, 147, 192, 193, 194, 195,
+                    196, 197, 208, 209, 210, 211, 212, 213,
+                    -- the crystals (ice_crystal.vox)
+                    132, 133, 134, 135, 148, 149, 150, 151,
+                    164, 165, 166, 167, 180, 181, 182, 183 }
+local ICE_GROUND, ICE_CAPS = {}, {}
+for _, t in ipairs(ICE_ROCKS) do ICE_GROUND[t] = 154 end
+for _, run in ipairs({ { 128, 129 }, { 136, 137 }, { 140, 141 }, { 144, 145 },
+                       { 152, 153 }, { 156, 157 }, { 160, 163 }, { 168, 169 },
+                       { 172, 173 }, { 176, 179 }, { 184, 189 }, { 200, 205 } }) do
+  for t = run[1], run[2] do ICE_CAPS[t] = 154 end
+end
+
+-- the caves' boulders, one cell each, in rows and clumps
+local CAVE_MODELS = {
+  {
+    id = "gen2_cave_boulder",
+    vox = "cave_boulder",
+    tiles = { { 12, 13 }, { 28, 29 } },
+    roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+    slab = 0, frontEave = 0,
+  },
+}
+
+local ICE_MODELS = {
+  -- the big crystal block, 2x2 cells: a cluster of leaning points
+  { id = "gen2_ice_crystal", vox = "ice_crystal", voxAlternate = "ice_crystal_b", voxFieldLod = true,
+    tiles = { { 132, 133, 134, 135 }, { 148, 149, 150, 151 },
+              { 164, 165, 166, 167 }, { 180, 181, 182, 183 } },
+    roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+    slab = 0, frontEave = 0 },
+}
+for i, tiles in ipairs({ { { 6, 7 }, { 22, 23 } }, { { 130, 131 }, { 146, 147 } },
+                         { { 192, 193 }, { 208, 209 } }, { { 194, 195 }, { 210, 211 } },
+                         { { 196, 197 }, { 212, 213 } } }) do
+  ICE_MODELS[i + 1] = { id = "gen2_ice_boulder_" .. i, vox = "cave_boulder", tiles = tiles,
+                    roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+                    slab = 0, frontEave = 0 }
+end
+
 return {
   version = 1,
 
@@ -181,6 +270,39 @@ return {
   -- billboard (the Crystal berry tree)
   sprites = {
     fruit_tree = "crystal_berry_tree",
+    -- the pushable Strength boulder, Gen 1 and Gen 2 alike
+    boulder = "strength_boulder",
+    -- and the Gen 2 rock that ROCK SMASH breaks (lib/RockSmash.lua)
+    rock = "smash_rock",
+  },
+
+  -- CLIFF TOPS (Gen 2 Kanto).  The rock on top of a cliff ($11, edged by
+  -- $01/$02/$1E) carries FLOOR collision, so it resolved to ground and the
+  -- cliff's drawn edge stood around it like the rim of a tray.  Flooding all
+  -- of Johto and Kanto from every warp shows the player can never stand on
+  -- one, on any map, so the rock really is always a top.
+  --
+  -- A cell drawn wholly in `top` tiles rises to `height` (four 8px layers),
+  -- and so do the rim and cave-mouth cells beside it.  A terrace whose own
+  -- face looks down on another top stands `step` above it.  See
+  -- TileShape.plateauAt.
+  plateaus = {
+    TILESET_KANTO = {
+      height = 32, step = 16,
+      top = { 1, 2, 17, 30 },
+      rim = { 1, 2, 17, 19, 30, 36, 39, 52, 53, 54, 55 },
+      cave = { 72, 73, 88, 89 },
+      -- which way each rim drawing looks out from its own top
+      south = { 52, 53, 54, 55 }, east = { 36 }, west = { 39 },
+      -- the east and west rims are drawn a whole cell wide because they
+      -- fall away: these cells, corners included, step down in level tiers,
+      -- one per 8px layer, and wear one art
+      slopes = { east = { tiles = { 36, 52, 2 }, art = 36 },
+                 west = { tiles = { 39, 54, 30 }, art = 39 } },
+      face = 55,   -- the rock face, for sides where only top art is drawn
+      plain = 17,  -- and the rock on top, where only face art is drawn
+      pool = 10,   -- how far below its banks a pool up in the rock lies
+    },
   },
 
   -- class -> height in world pixels
@@ -297,6 +419,8 @@ return {
       -- preview8q: 1/38 are walked on everywhere this tileset is used: floor, not furniture
       ground = { 1, 38 },
     },
+    TILESET_CAVE = CAVE,
+    TILESET_DARK_CAVE = CAVE,
     TILESET_FOREST = {
       -- hand-placed: the forest's big 32px trees (12-15, 28-31, 44-47,
       -- 60-63) as round hulls, four to a tree like Viridian Forest's
@@ -360,12 +484,18 @@ return {
     TILESET_HO_OH_WORD_ROOM = {
       wall = { 10, 11 },
     },
+    -- Ice Path. Both of its floors are the same snow, so the heights come
+    -- from data/cave_levels.lua and only the caps and rocks are named here.
     TILESET_ICE_PATH = {
       table = { 47 },
+      cylinder = ICE_ROCKS,
+      prop_ground = ICE_GROUND,
+      wall_top = ICE_CAPS,
+      rock_top = { tiles = {}, stairs = { 174, 175, 190, 191 }, floor = 154 },
     },
     TILESET_PARK = {
       -- Preview16: flat water and a low masonry basin, independent of WALL collision.
-      water = { 20 },
+      water = { 20, 95, 128, 129, 144, 145 },
       bed = { 21 },
       -- The path's north-south log edging (5), drawn from above. Unlisted it
       -- was a full wall, twice the height of the same logs running east-west.
@@ -489,7 +619,12 @@ return {
       water = { 20 },
       -- preview8: the white stone posts ($2A/$2B/$3A/$3B) that line Kanto's
       -- shores and paths stand ROUND, like the trees, instead of as boxes
+      -- (only the fallback now: the kanto_stone_post model claims them)
       cylinder = { 64, 65, 80, 81, 42, 43, 58, 59 },
+      -- hand-placed: Kanto draws its tall grass with 82 (Johto's is 4), so
+      -- neither it nor the red flower (3) was named and both lay flat
+      grass = { 82 },
+      tuft = { 3 },
       ledge = { 13, 39, 52, 54, 55 },
       sapling = { 45, 46, 61, 62 },
       signpost = { 70, 71, 86, 87 },
@@ -519,7 +654,9 @@ return {
                     148 },
       -- preview8k: $10 is the lab's grey FLOOR -- listed as wall, the whole
       -- lab stood up as a 16px plateau with Elm sunk into it
-      ground = { 16 },
+      -- 55 is Fuchsia Gym's floor over its invisible walls: the drawing only
+      -- hints at them with a gap in the boards, so they do not stand up
+      ground = { 16, 55 },
       wall = { 8, 9, 17, 24, 25 },
       can_cap = 9,
       can_base = 4,
@@ -572,7 +709,8 @@ return {
       -- preview8m: Celadon Dept Store 4F's checked rug floor was
       -- unclassified and rose as a wall stub
       -- preview8q: 72 are walked on everywhere this tileset is used: floor, not furniture
-      ground = { 1, 72 },
+      -- 58 is the red carpet, also where the clerks stand behind a counter
+      ground = { 1, 72, 58 },
       -- the robot/statue prop standing outside Mart entrances
       prop = { 32, 33, 48, 49 },
     },
@@ -3867,6 +4005,73 @@ return {
       { id = "park_border_tree", vox = "tree_large_kanto_day", voxPitch = -1,
         tiles = { { 12, 13, 14, 15 }, { 28, 29, 30, 31 },
                   { 44, 45, 46, 47 }, { 60, 61, 62, 63 } },
+        ground = 1,
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- National Park's furniture. As `post` cut-outs and detected volumes
+      -- the bent-cane hoops were brown lumps, the benches barrels, the
+      -- boards little houses and the flower bed had holes through it.
+      -- The hoops stand on the grass side of the log edging.
+      { id = "park_hoop_south", vox = "park_hoop_south", voxScale = 0.5, ground = 1,
+        tiles = { { 37, 38 }, { 53, 54 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_hoop_ew", vox = "park_hoop_ew", voxScale = 0.5, ground = 1,
+        tiles = { { 35, 36 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_hoop_ns4", vox = "park_hoop_ns4", voxScale = 0.5, ground = 1,
+        tiles = { { 27 }, { 67 }, { 67 }, { 83 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_hoop_ns3", vox = "park_hoop_ns3", voxScale = 0.5, ground = 1,
+        tiles = { { 27 }, { 67 }, { 83 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_5", vox = "park_log", voxScale = 0.5,
+        tiles = { { 5 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_43", vox = "park_log", voxScale = 0.5,
+        tiles = { { 43 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_51", vox = "park_log", voxScale = 0.5,
+        tiles = { { 51 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_52", vox = "park_log", voxScale = 0.5,
+        tiles = { { 52 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_bench", vox = "park_bench", voxScale = 0.5,
+        tiles = { { 7, 8, 9, 10 }, { 23, 24, 25, 26 }, { 39, 40, 41, 42 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_sign", vox = "park_sign",
+        tiles = { { 69, 70 }, { 85, 86 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_bin", vox = "park_bin", voxScale = 0.5,
+        tiles = { { 90, 91 }, { 19, 130 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_urn", vox = "park_urn", voxScale = 0.5,
+        tiles = { { 76, 77, 78 }, { 92, 93, 94 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_flower_bed", vox = "park_flower_bed",
+        tiles = { { 55, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 57 },
+                  { 71, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 1, 3, 3, 73 },
+                  { 71, 3, 3, 3, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 73 },
+                  { 87, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 89 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the ripple in the middle of the pool: a fountain standing in the
+      -- water, which keeps its own surface (`overWater`)
+      { id = "park_fountain", vox = "park_fountain", voxScale = 0.5, overWater = true,
+        voxOffset = { -4, -2, -4 },
+        tiles = { { 128, 129 }, { 144, 145 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
     },
@@ -5441,6 +5646,11 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- Fuchsia Gym's statues: the gym statue on this tileset's own ids
+      { id = "statue_gym_fuchsia", vox = "statue_gym_c",
+        tiles = { { 76, 77 }, { 92, 93 }, { 78, 79 }, { 94, 95 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
     },
     TILESET_PLAYERS_HOUSE = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
@@ -5766,6 +5976,13 @@ return {
         slab = 0, frontEave = 0 },
       -- </furniture>
     },
+    TILESET_PORT = {
+      -- Cerulean Gym's statues, in its own browns
+      { id = "statue_gym_cerulean", vox = "statue_gym_g",
+        tiles = { { 6, 7 }, { 22, 23 }, { 8, 9 }, { 24, 25 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+    },
     TILESET_LIGHTHOUSE = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
       { id = "ship_dining", vox = "ship_dining",
@@ -5801,11 +6018,27 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the laid table for one, and the captain's desk with its open book:
+      -- drawn in no other room, so they stood as wardrobe-high blue boxes
+      { id = "ship_dining_s", vox = "ship_dining_s",
+        tiles = { { 9, 10, 10, 12 }, { 25, 26, 44, 28 }, { 25, 64, 65, 28 }, { 25, 80, 81, 28 }, { 20, 130, 130, 53 }, { 11, 128, 129, 11 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "captain_desk", vox = "captain_desk",
+        tiles = { { 9, 10, 10, 10, 10, 12 }, { 25, 44, 68, 69, 44, 28 }, { 20, 130, 130, 130, 130, 53 }, { 59, 60, 11, 11, 59, 60 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
     },
     TILESET_GATE = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
       { id = "underground_planter", vox = "underground_planter",
         tiles = { { 56, 57 }, { 5, 6 }, { 5, 6 }, { 21, 22 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the short planter against the back wall of every east-west gate:
+      -- read as part of the wall it stood under a 32px block of it
+      { id = "gate_planter", vox = "gate_planter",
+        tiles = { { 56, 57 }, { 21, 22 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       { id = "gate_pc", vox = "gate_pc", backWall = 1,
@@ -6327,6 +6560,9 @@ return {
       -- </furniture>
     },
     -- </furniture-new>
+    TILESET_ICE_PATH = ICE_MODELS,
+    TILESET_CAVE = CAVE_MODELS,
+    TILESET_DARK_CAVE = CAVE_MODELS,
     TILESET_FOREST = {
       {
         id = "gen2_forest_tree",
@@ -6438,6 +6674,11 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the glass case along the front of the 5F counters (Celadon, Goldenrod)
+      { id = "mart_glass_case", vox = "mart_glass_case",
+        tiles = { { 12, 13 }, { 14, 15 }, { 28, 29 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- preview8h: the Mart's fixtures as models folded from their own
       -- drawings (top strip on the top, the rest down the front), so the
       -- display cases, glass fridges and shelves stop showing their picture
@@ -6543,11 +6784,73 @@ return {
       },
     },
     TILESET_KANTO = {
+      -- Saffron's south gate, cut in half by the map seam: roof on the last
+      -- rows of SAFFRON_CITY, facade on the first rows of ROUTE_6. The facade
+      -- half models the whole gate, as johto_gate_seam_front does; the roof
+      -- half only claims its cells.
+      {
+        id = "kanto_gate_seam_roof",
+        atEdge = "south", claimOnly = true,
+        tiles = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+        },
+      },
+      {
+        id = "kanto_gate_seam_front",
+        atEdge = "north",
+        topRows = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+        },
+        tiles = {
+          { 15, 50, 10, 10, 50, 75, 75, 50, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 75, 75, 75, 11, 12, 10, 10, 75, 75, 75, 31 },
+          { 29, 26, 26, 26, 27, 28, 26, 26, 26, 26, 26, 60 },
+        },
+        roofRows = 32, roofBack = 2, roofFront = 4, roofCycle = { 2, 27 },
+        depth = 8, zLead = 4,
+        slab = 4, frontEave = 2,
+      },
+      -- a cliff one cell across its top is a boulder in the way, not a
+      -- cliff (Route 19's rockfall): at full height each stood as a cube
+      -- that hid the path behind it
+      { id = "kanto_rubble", vox = "kanto_rubble",
+        tiles = { { 30, 1, 1, 2 }, { 39, 17, 17, 36 }, { 39, 17, 17, 36 },
+                  { 54, 55, 55, 52 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- the wooden posts, one model each: two abreast and stacked (Fuchsia,
       -- Viridian, Route 13) the detector read them as one solid block
       { id = "kanto_wood_post", vox = "kanto_wood_post",
         voxOffset = { 0.5, 0, 6.5 }, voxScale = 0.5,
         tiles = { { 14 }, { 85 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the white stone posts: as `cylinder` hulls they bulged like boulders
+      { id = "kanto_stone_post", vox = "kanto_stone_post",
+        voxOffset = { 0.5, 0, 0.5 }, voxScale = 0.5,
+        tiles = { { 42, 43 }, { 58, 59 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the capped white edging of Kanto's roads (Cerulean, Saffron,
+      -- Vermilion, Cycling Road, Routes 5, 8 and 11). The game lets everyone
+      -- walk straight across it, so it is a kerb and stays below the knee.
+      { id = "kanto_kerb_post", vox = "kanto_kerb_post", voxScale = 0.5,
+        tiles = { { 33 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "kanto_kerb_ns", vox = "kanto_kerb_ns", voxScale = 0.5,
+        tiles = { { 16 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "kanto_kerb_ew", vox = "kanto_kerb_ew", voxScale = 0.5,
+        tiles = { { 32 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- The four Kanto CUT-tree graphics form one 16x16 cell. Claim the
@@ -6557,6 +6860,7 @@ return {
       {
         id = "gen2_cut_tree",
         vox = "crystal_cut_tree",
+        ground = 44,
         tiles = {
           { 45, 46 },
           { 61, 62 },
@@ -6570,13 +6874,15 @@ return {
         id = "gen2_kanto_tree",
         vox = "kanto_tree_round",
         voxPitch = -1,
+        -- its drawing is on grass; a vote paved the ground beside a road
+        ground = 44,
         tiles = {
           { 64, 65 },
           { 80, 81 },
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_museum",
         roofBack = 2,
         roofCycle = { 2, 51 },
@@ -6599,7 +6905,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym_wide",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6618,7 +6924,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_silph",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6653,7 +6959,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_dept_store",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6680,7 +6986,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_6x6",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6703,7 +7009,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_8x4",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6722,7 +7028,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_4x6",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6745,7 +7051,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_4x4_door",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6764,7 +7070,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_4x4",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6783,7 +7089,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_lab",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6802,7 +7108,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_civic",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6821,7 +7127,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_civic_blank",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6840,7 +7146,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6859,7 +7165,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym_small",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6878,7 +7184,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym_small_shutter",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6897,7 +7203,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_mart",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6916,7 +7222,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_center",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6935,13 +7241,16 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
+        -- two storeys: the windows over the lower roof course are the upper
+        -- floor's, and that course is an awning round the ground floor
         id = "gen2_kanto_house",
-        roofBack = 2,
-        roofCycle = { 2, 27 },
-        roofFront = 4,
-        roofRows = 32,
+        roofBack = 7,
+        roofCycle = { 5, 8 },
+        roofFront = 9,
+        roofRows = 16,
         slab = 4,
+        ledge = { 24, 31 },
         tiles = {
           { 5, 6, 7, 7, 7, 7, 8, 9 },
           { 21, 22, 23, 23, 23, 23, 24, 25 },
@@ -6952,7 +7261,75 @@ return {
         },
       },
       {
-        frontEave = 4,
+        -- the tall house on Route 5
+        frontEave = 1,
+        id = "gen2_kanto_house_tall",
+        roofBack = 2,
+        roofCycle = { 2, 11 },
+        roofFront = 4,
+        roofRows = 16,
+        slab = 4,
+        tiles = {
+          { 5, 6, 7, 7, 7, 7, 8, 9 },
+          { 21, 22, 23, 23, 23, 23, 24, 25 },
+          { 37, 38, 10, 10, 10, 10, 40, 41 },
+          { 15, 34, 34, 34, 34, 34, 34, 31 },
+          { 15, 10, 10, 10, 11, 12, 10, 31 },
+          { 29, 26, 26, 26, 27, 28, 26, 60 },
+        },
+      },
+      {
+        -- the same house on Route 7, a shutter drawn in two windows
+        frontEave = 1,
+        id = "gen2_kanto_house_tall_shutter",
+        roofBack = 2,
+        roofCycle = { 2, 11 },
+        roofFront = 4,
+        roofRows = 16,
+        slab = 4,
+        tiles = {
+          { 5, 6, 7, 7, 7, 7, 8, 9 },
+          { 21, 22, 23, 23, 23, 23, 24, 25 },
+          { 37, 38, 10, 10, 50, 10, 40, 41 },
+          { 15, 34, 34, 34, 34, 34, 34, 31 },
+          { 15, 10, 10, 10, 11, 12, 50, 31 },
+          { 29, 26, 26, 26, 27, 28, 26, 60 },
+        },
+      },
+      {
+        -- the Indigo Plateau (ROUTE_23). The map starts under its roof, so
+        -- topRows lends it the office roof
+        frontEave = 2,
+        id = "gen2_kanto_league",
+        atEdge = "north",
+        roofBack = 2,
+        roofCycle = { 2, 27 },
+        roofFront = 4,
+        roofRows = 32,
+        slab = 4,
+        topRows = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+        },
+        tiles = {
+          { 15, 10, 50, 50, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 50, 10, 50, 50, 10, 10, 50, 50, 10, 10, 50, 10, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 10, 50, 50, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 50, 10, 50, 50, 10, 10, 50, 50, 10, 10, 50, 10, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 10, 10, 75, 75, 50, 50, 75, 75, 50, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 75, 75, 75, 10, 50, 11, 12, 11, 12, 10, 10, 75, 75, 75, 31 },
+          { 29, 26, 26, 26, 26, 26, 27, 28, 27, 28, 26, 26, 26, 26, 26, 60 },
+        },
+      },
+      {
+        frontEave = 2,
         id = "gen2_kanto_row_8x2_door",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -6967,7 +7344,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_row_6x2_door",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -6982,7 +7359,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_row_6x2_window",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -6997,7 +7374,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_cottage_door",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -7012,7 +7389,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_cottage_window",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -7027,14 +7404,48 @@ return {
         },
       },
       {
-        frontEave = 4,
-        id = "gen2_kanto_tower_clipped",
+        -- the Power Plant (ROUTE_10_NORTH)
+        frontEave = 2,
+        id = "gen2_kanto_power_plant",
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
         roofRows = 32,
         slab = 4,
         tiles = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+          { 15, 10, 50, 10, 10, 50, 10, 10, 10, 50, 10, 10, 10, 50, 10, 10, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 75, 11, 12, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 29, 26, 27, 28, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 26, 60 },
+        },
+      },
+      {
+        frontEave = 2,
+        id = "gen2_kanto_radio_tower",
+        roofBack = 2,
+        roofCycle = { 2, 27 },
+        roofFront = 4,
+        roofRows = 32,
+        slab = 4,
+        -- Lavender's radio tower: the first twelve rows are drawn on
+        -- ROUTE_10_SOUTH, the rest in town (Buildings' seam pass joins them)
+        tiles = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+          { 15, 10, 50, 50, 50, 10, 50, 10, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 50, 10, 50, 50, 10, 10, 50, 10, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 10, 50, 50, 50, 10, 50, 10, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 50, 10, 50, 50, 10, 10, 50, 10, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
           { 15, 10, 50, 50, 50, 10, 50, 10, 50, 10, 50, 31 },
           { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
           { 15, 50, 10, 50, 10, 50, 50, 10, 10, 50, 10, 31 },
@@ -7048,15 +7459,9 @@ return {
           { 15, 75, 75, 75, 11, 12, 10, 10, 75, 75, 75, 31 },
           { 29, 26, 26, 26, 27, 28, 26, 26, 26, 26, 26, 60 },
         },
-        topRows = {
-          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
-          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
-          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
-          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
-        },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_2x4_clipped_e",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7078,7 +7483,7 @@ return {
       },
       {
         -- the same gate's east half (ROUTE_15, ROUTE_18)
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_2x4_clipped_w",
         roofBack = 2,
         roofCycle = { 2, 27 },

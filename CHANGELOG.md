@@ -9,9 +9,42 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The Route 15 and Route 18 gates and the Ilex Forest gate in Azalea stand as proper buildings instead of smeared walls.
 - The small firs along Ilex Forest's paths are 3D trees instead of solid blocks.
 - National Park's tall grass stands up in 3D and sways, and its side fence is as low as the rest of the fence.
+- The boulders you push with STRENGTH are solid 3D rocks in every game, coloured from the palette the game gives them. They cast shadows and slide with the push.
+- The rocks you break with ROCK SMASH are 3D too. A smashed rock shakes, bursts into chunks along its cracks, and the pieces tumble away.
 - On every map, grass behind a character no longer cuts through their face.
 - Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
 - PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.
+- Kanto's cliffs are solid. The rock on top of a cliff used to lie at ground level inside its raised edge; it now stands four layers high on all 24 maps that have cliffs, with sides that step down in tiers, and stacked terraces such as Silver Cave's step up one above the other.
+- Kanto's cave entrances (Mt. Moon, Diglett's Cave, Rock Tunnel, Silver Cave) are cut into the full-height rock.
+- The dark line on the ground at the border between connected Gen 2 maps, such as Viridian City and Route 22, is gone.
+- Buildings that sit across a north/south map border are whole. The Pokémon Center on Route 10, the house between Saffron City and Route 6, and Lavender's radio tower used to be built as two broken halves.
+- Route 10's Power Plant is a proper building at its full height.
+- Next to a connected map, the scenery past the edge now carries on as that map's own water or rock instead of stopping at the border, and its trees stand on grass instead of in water or poking up through cliffs.
+- Cliffs at the edge of a connected map reach the ground instead of stopping short over a gap.
+- The gate between Saffron City and Route 6 is one whole building instead of a sunken roof between hollow walls.
+- Inside the east-west route gates, the planters stand in front of the back wall instead of under blue blocks. The counters in the Route 5 and Route 6 Underground Path huts are level, and the back wall has no gap.
+- Kanto's tall grass and red flowers stand up in 3D like Johto's.
+- Kanto's white stone posts are proper round posts with flat tops, instead of lumpy boulders.
+- The white capped edging along Kanto's roads (Cerulean, Saffron, Vermilion, Cycling Road, Routes 5, 8 and 11) is a low 3D kerb with a round post at every end and corner.
+- Mt. Moon and Rock Tunnel in Gold, Silver and Crystal are carved out of solid rock: the rock around the rooms stands up, every wall is one height, exits open through the rock, and boulders are round 3D rocks.
+- Upper floors in those caves are really higher, with 3D stairs you climb. The same goes for Union Cave, Victory Road, Dark Cave, Whirl Islands and most other Gen 2 caves.
+- The tall caves have all their levels: Silver Cave rooms 2 and 3, Mt. Mortar 1F, Burned Tower's basement, Tohjo Falls and Whirl Islands B2F. Their upper lakes sit higher too, with waterfalls dropping in steps, and the camera climbs with you. Tall cliffs fall in rock ledges that get darker further down.
+- Ice Path is rebuilt: raised snow floors with stairs, clusters of pointed 3D ice crystals, round ice rocks and low hop ledges, instead of tall broken-looking towers.
+- 3D battles in caves are staged on the level you are standing on.
+- Kanto's round trees are full, leafy and green up to the map edge, instead of flat teal balls that turned blocky in the distance.
+- Kanto's two-storey houses (Red's, Blue's, Bill's and others) have an upper floor with windows under one roof, instead of a roof in steps. The tall houses on Routes 5 and 7 are proper buildings.
+- The Pokémon League building at Indigo Plateau stands upright with a roof.
+- GYM signs and top windows in Kanto are no longer hidden by the eaves.
+- Fuchsia Gym's invisible walls are invisible again, and the statues in Fuchsia and Cerulean Gyms are real statues.
+- The Fast Ship's cabin tables and captain's desk are proper furniture, and the glass counter on the department stores' fifth floors in Celadon and Goldenrod has its staff inside it.
+- National Park is properly furnished: log edging with bent-cane hoops, slatted benches people sit on, notice boards, a litter bin, a stone urn, a raised flower bed full of flowers and a fountain in the pool. They used to be brown lumps, barrels and little houses, and the flower bed had holes through it.
+- Trees in National Park and Kanto always stand on grass, instead of on grey ground or a patch of the road beside them.
+- Route 19's rockfall is a row of low, stepped boulders you can see over, instead of tall cubes.
+- The lake in Cinnabar's crater sits up in the rock where you can see it, instead of at the bottom of a dry-looking pit.
+- Route 20's brick path up to the Seafoam Gym lies flat instead of standing up as a block.
+- The block of rock standing in the sea beside Lavender Town, seen from Route 12, is gone.
+- Kanto's cliffs and cave entrances are built from the same rock as Johto's: rounded boulders in stepped courses, level brown tops and a 3D arch set back into the wall, instead of flat tile art.
+- 3D battles are no longer staged on top of a Kanto cliff.
 
 ## 1.19.0
 
