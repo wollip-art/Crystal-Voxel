@@ -297,6 +297,51 @@ return {
       -- preview8q: 1/38 are walked on everywhere this tileset is used: floor, not furniture
       ground = { 1, 38 },
     },
+    -- Johto and Kanto caves: Mt. Moon, Union Cave, Slowpoke Well, Diglett's
+    -- Cave, Tohjo Falls, Victory Road, Silver Cave.
+    --
+    -- $16 is the TOP of the solid rock and $24 its rim line on the south side
+    -- of a room. Both sit in cells whose collision byte is plain floor, since
+    -- nothing can ever walk there, so the cell rules laid them flat and every
+    -- rock face stood up as a loose fence in an open field.
+    TILESET_CAVE = {
+      -- one 16px band: two drawn rows of rock face are one cell of height
+      wall = { 38, 10, 11,         -- north face and its two corners
+               23, 21,             -- west and east faces
+               39, 37, 5, 7,       -- inner and outer corners
+               22, 36 },           -- rock top, and its rim line
+      -- the top of a rock face is the rock, not the face drawn again. The
+      -- rim ($24) keeps its own art: it is the edge line itself.
+      wall_top = { [38] = 22, [10] = 22, [11] = 22, [23] = 22, [21] = 22,
+                   [39] = 22, [37] = 22, [5] = 22, [7] = 22 },
+      -- these draw cliffs up to nine cells deep, seen from above: capped
+      -- with plain rock the whole cliff would vanish into the plateau
+      wall_top_skip = { "SILVER_CAVE_ROOM_2", "SILVER_CAVE_ROOM_3",
+                        "TOHJO_FALLS" },
+      -- nor may a cave mouth ever lie on top of its own cliff
+      wall_top_art = { [14] = 38, [15] = 38, [30] = 38, [31] = 38 },
+      cylinder = { 12, 13, 28, 29 },   -- boulders (cave_boulder.vox stands on them)
+      prop_ground = { [12] = 1, [13] = 1, [28] = 1, [29] = 1 },
+      ground = { 1,                -- the floor, also in a hop lip's cell
+                 26, 27 },         -- the light of an exit
+      -- one row of face under open floor is a hop-down lip, not a wall
+      -- (and a cave mouth in a cliff stands in the cliff's face)
+      when_above = { [38] = { { above = { 1 }, class = "ledge" } },
+                     [14] = { { above = { 38 }, class = "wall" } },
+                     [15] = { { above = { 38 }, class = "wall" } },
+                     [30] = { { above = { 14 }, class = "wall" } },
+                     [31] = { { above = { 15 }, class = "wall" } } },
+      -- Where the rock top is only ever rock. In the caves left out you climb
+      -- stairs and walk on it, so there it stays level with the floor.
+      rock_top = {
+        tiles = { 22, 36 },
+        maps = { "MOUNT_MOON", "DIGLETTS_CAVE", "DRAGONS_DEN_1F",
+                 "SEAFOAM_GYM", "SILVER_CAVE_ITEM_ROOMS", "TOHJO_FALLS" },
+        -- an exit's light falls into the rock south of the room: keep that
+        -- many rows open behind it, or the rock swallows the doorway
+        exits = { 26, 27 }, exit_rows = 3,
+      },
+    },
     TILESET_FOREST = {
       -- hand-placed: the forest's big 32px trees (12-15, 28-31, 44-47,
       -- 60-63) as round hulls, four to a tree like Viridian Forest's
@@ -6327,6 +6372,16 @@ return {
       -- </furniture>
     },
     -- </furniture-new>
+    TILESET_CAVE = {
+      -- the caves' boulders, one cell each, in rows and clumps
+      {
+        id = "gen2_cave_boulder",
+        vox = "cave_boulder",
+        tiles = { { 12, 13 }, { 28, 29 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0,
+      },
+    },
     TILESET_FOREST = {
       {
         id = "gen2_forest_tree",

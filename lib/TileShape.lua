@@ -340,6 +340,35 @@ local function authoredConditions(tilesetId, heights)
   return any and out or nil
 end
 
+-- `rock_top`: solid tiles whose collision byte says "floor" because nothing
+-- can reach them (a cave's rock mass). On the listed maps they keep their
+-- authored height; everywhere else the walkable-cell rule still applies.
+local function setOf(list)
+  local set = {}
+  for _, v in ipairs(type(list) == "table" and list or {}) do set[v] = true end
+  return set
+end
+
+local function authoredRockTop(tilesetId)
+  local s = load()
+  local entry = s and s.tilesets and s.tilesets[tilesetId]
+  local spec = entry and entry.rock_top
+  if type(spec) ~= "table" then return nil end
+  return { tiles = setOf(spec.tiles), maps = setOf(spec.maps),
+           exits = setOf(spec.exits), exitRows = spec.exit_rows or 0 }
+end
+
+-- Whether the rock at (tx, ty) stands: false in the short passage that
+-- runs south from an exit.
+local function rockStands(map, rock, tx, ty)
+  for dy = 1, rock.exitRows do
+    local above = map:tileAt(tx, ty - dy)
+    if rock.exits[above] then return false end
+    if not rock.tiles[above] then break end
+  end
+  return true
+end
+
 local function shapeFor(class, heights, authored)
   return { class = class, h = heights[class] or 0,
            art = ART[class] or "upright",
@@ -441,6 +470,7 @@ function TileShape.forMap(map)
     end
   end
   shapes.count = count
+  shapes.rockTop = authoredRockTop(id)
   cache[id] = shapes
   return shapes
 end
@@ -606,8 +636,14 @@ function TileShape.at(map, shapes, tile, tx, ty)
   -- tables have been tuned against its own maps for many previews.
   if s.authored then
     if SOLID_ON_FLOOR[s.class] and gen2Active()
-       and map.isWalkableCell and map:isWalkableCell(cx, cy) then
-      return shapes.classes.ground
+       and map.isWalkableCell then
+      local rock = shapes.rockTop
+      -- half of a cave pool's bank cell is rock art, and you surf over it
+      if rock and map:isWaterCell(cx, cy) then return shapes.classes.water end
+      if rock and rock.tiles[tile] and rock.maps[map.id] then
+        return rockStands(map, rock, tx, ty) and s or shapes.classes.ground
+      end
+      if map:isWalkableCell(cx, cy) then return shapes.classes.ground end
     end
     return s
   end
@@ -949,9 +985,14 @@ end
 ---                              Corner, Silph's floors, the roof AND the
 ---                              Rocket lift, and the lift's cabin frame is
 ---                              not what a shop wall caps with.
-function TileShape.wallTop(tilesetId)
+--
+-- `wall_top_skip = { map ids }` names the maps whose walls keep their own art.
+function TileShape.wallTop(tilesetId, mapId)
   local s = load()
   local entry = s and s.tilesets and s.tilesets[tilesetId]
+  for _, id in ipairs(entry and entry.wall_top_skip or {}) do
+    if id == mapId then return nil end
+  end
   local spec = entry and entry.wall_top
   if type(spec) == "number" then
     return function() return spec end

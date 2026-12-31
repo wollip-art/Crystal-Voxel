@@ -334,7 +334,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
   -- lift's doors came out lying across the top of the wall as well as
   -- standing in it. Only the top is redirected: the face still draws what
   -- the map draws.
-  local wallTop = TileShape.wallTop(tileset.id)
+  local wallTop = TileShape.wallTop(tileset.id, map.id)
   local wallTopArt = TileShape.wallTopArt(tileset.id)
   local function plainTop(s, top)     -- preview8t, see TileShape.wallTopArt
     return wallTopArt and s.class == "wall" and wallTopArt[top] or top

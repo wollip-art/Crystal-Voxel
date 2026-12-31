@@ -2,6 +2,11 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- Mt. Moon in Gold, Silver and Crystal is carved out of solid rock: the rock around the rooms stands up, every wall is one height, exits open through the rock, and boulders are round 3D rocks.
+- The caves that share Mt. Moon's tiles (Union Cave, Slowpoke Well, Diglett's Cave, Tohjo Falls, Victory Road, Silver Cave and others) get the same even walls, low hop ledges and round boulders.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
