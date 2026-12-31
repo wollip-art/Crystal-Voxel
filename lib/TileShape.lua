@@ -585,6 +585,12 @@ local function buildPlateaus(map)
   local front = {}   -- face-on art -> the plain rock lying behind it
   for t in pairs(south) do front[t] = spec.plain end
   for t in pairs(cave) do front[t] = spec.plain end
+  -- slope art left on a level cell (an inside corner) is neither top nor face
+  for t in pairs(rim) do
+    if not top[t] and not south[t] then
+      front[t], faces[t] = spec.plain, spec.face
+    end
+  end
   local function key(cx, cy) return cy * 4096 + cx end
   local function drawnIn(set, cx, cy, any)
     for dy = 0, 1 do
@@ -682,6 +688,55 @@ local function buildPlateaus(map)
         end
       end
     end
+  end
+
+  -- the sides: a rim cell with its cliff on one hand and lower ground on the
+  -- other ramps from the top down to whatever lies beyond it
+  local slopes = spec.slopes or {}
+  local sides = {}
+  for name, side in pairs(slopes) do
+    sides[#sides + 1] = { name = name, out = name == "east" and 1 or -1,
+                          tiles = tileSet(side.tiles), art = side.art }
+  end
+  local function sloped(cx, cy)
+    local k = key(cx, cy)
+    local mine = out.cells[k] or out.northCells[k]
+    if not mine or groupOf[k] or drawnIn(cave, cx, cy, true) then return nil end
+    for _, side in ipairs(sides) do
+      local inner = key(cx - side.out, cy)
+      local behind = map:inBounds(cx - side.out, cy)
+                     and (out.cells[inner] or out.northCells[inner])
+      if behind and behind.h == mine.h and drawnIn(side.tiles, cx, cy, true) then
+        local ox = cx + side.out
+        local beyond = map:inBounds(ox, cy) and out.cells[key(ox, cy)]
+        -- another rim out there falls to the ground between the two
+        local floor = 0
+        if beyond then
+          local rimmed = false
+          for _, other in ipairs(sides) do
+            if other.out ~= side.out and not groupOf[key(ox, cy)]
+               and drawnIn(other.tiles, ox, cy, true) then rimmed = true end
+          end
+          if not rimmed then floor = beyond.h end
+        end
+        if floor < mine.h then
+          return { class = "plateauslope", h = mine.h, art = "upright",
+                   flat = false, authored = true, slope = side.out,
+                   slopeBase = floor, slopeArt = side.art,
+                   slopeFace = spec.face }
+        end
+      end
+    end
+  end
+  local ramps = {}
+  for _, cells in ipairs({ out.cells, out.northCells }) do
+    for k in pairs(cells) do
+      ramps[k] = ramps[k] or sloped(k % 4096, math.floor(k / 4096))
+    end
+  end
+  for k, shape in pairs(ramps) do
+    out.cells[k] = shape
+    out.northCells[k] = nil
   end
   return out
 end

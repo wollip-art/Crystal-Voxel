@@ -201,6 +201,10 @@ return {
       cave = { 72, 73, 88, 89 },
       -- which way each rim drawing looks out from its own top
       south = { 52, 53, 54, 55 }, east = { 36 }, west = { 39 },
+      -- the east and west rims are drawn a whole cell wide because they
+      -- slope: these cells, corners included, ramp down and wear one art
+      slopes = { east = { tiles = { 36, 52, 2 }, art = 36 },
+                 west = { tiles = { 39, 54, 30 }, art = 39 } },
       face = 55,   -- the rock face, for sides where only top art is drawn
       plain = 17,  -- and the rock on top, where only face art is drawn
     },
