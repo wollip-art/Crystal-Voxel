@@ -425,6 +425,8 @@ return {
       wall = { 129 },
     },
     TILESET_JOHTO_MODERN = {
+      -- the pink warp pad never becomes the floor under a model beside it
+      no_ground_vote = { 64 },
       -- preview7: water ($14) by TILE as well as by cell collision -- past
       -- the map's edge (the border ring) there is no collision to ask, and
       -- ring water stood as a raised blue plateau
@@ -469,6 +471,8 @@ return {
       wall = { 10, 11 },
     },
     TILESET_KANTO = {
+      -- the pink warp pad never becomes the floor under a model beside it
+      no_ground_vote = { 79 },
       ground = { 44, 57 },
       -- preview7: water ($14) by TILE as well as by cell collision -- past
       -- the map's edge (the border ring) there is no collision to ask, and
@@ -3789,6 +3793,13 @@ return {
     TILESET_BATTLE_TOWER_OUTSIDE = { { 55, 56 }, { 57, 58 } },
   },
 
+  -- Outdoor tilesets whose east/west entrances get the red carpet and, where
+  -- no template carries a door, the standing one (Buildings.sideEntrances).
+  sideCarpets = {
+    TILESET_JOHTO = true, TILESET_JOHTO_MODERN = true, TILESET_KANTO = true,
+    TILESET_PARK = true, TILESET_FOREST = true,
+  },
+
   -- Buildings whose whole sprite is voxelized band by band (lib/Buildings.lua,
   -- the pipeline in assets/docs/buidling_to_voxel/).  A building is matched by its
   -- exact tile grid -- the drawings are catalogued in assets/docs/buildings/ -- so
@@ -3855,6 +3866,24 @@ return {
     -- modelled like Gen 1's gabled houses: the roof rows as depth under a
     -- pitched roof, the wall rows standing up as the facade.
     TILESET_JOHTO_MODERN = {
+      {
+        -- the east half of the Ilex Forest gate, at Azalea's west edge
+        id = "johto_gate_clipped_w",
+        atEdge = "west",
+        seal = "w",
+        tiles = {
+          { 50, 50, 50, 52 },
+          { 70, 70, 70, 68 },
+          { 70, 70, 70, 68 },
+          { 82, 82, 82, 84 },
+          { 27, 27, 27, 28 },
+          { 27, 38, 38, 28 },
+          { 27, 27, 27, 28 },
+          { 2, 2, 2, 22 },
+        },
+        roofRows = 32, roofBack = 7, roofFront = 8, roofCycle = { 5, 12 },
+        slab = 4, frontEave = 4, ledge = nil,
+      },
       -- preview7: Azalea's green Johto trees as the Crystal pines, as in
       -- TILESET_JOHTO (this tileset had no tree templates: they stood as
       -- square hulls)
@@ -7009,6 +7038,8 @@ return {
         roofFront = 4,
         roofRows = 32,
         slab = 4,
+        -- cut by the map seam: without this the flood hollows it from there
+        seal = "e",
         tiles = {
           { 76, 78, 78, 78 },
           { 90, 94, 94, 94 },
@@ -7018,6 +7049,27 @@ return {
           { 15, 75, 75, 75 },
           { 15, 75, 75, 75 },
           { 29, 26, 26, 26 },
+        },
+      },
+      {
+        -- the same gate's east half (ROUTE_15, ROUTE_18)
+        frontEave = 4,
+        id = "gen2_kanto_office_2x4_clipped_w",
+        roofBack = 2,
+        roofCycle = { 2, 27 },
+        roofFront = 4,
+        roofRows = 32,
+        slab = 4,
+        seal = "w",
+        tiles = {
+          { 78, 78, 78, 77 },
+          { 94, 94, 94, 90 },
+          { 94, 94, 94, 90 },
+          { 95, 95, 95, 93 },
+          { 50, 10, 50, 31 },
+          { 75, 75, 75, 31 },
+          { 75, 75, 75, 31 },
+          { 26, 26, 26, 60 },
         },
       },
     },

@@ -1310,6 +1310,10 @@ local function model(sp, pr, t, doors)
       x1d = x
     end
   end
+  -- a side the map seam cuts has no rim: the roof runs on next door
+  local seal = t.seal or ""
+  if x0d and seal:find("w", 1, true) then x0d = x0d - 1 end
+  if x1d and seal:find("e", 1, true) then x1d = x1d + 1 end
   local ledge0, ledge1 = nil, nil
   if t.ledge then ledge0, ledge1 = t.ledge[1], t.ledge[2] end
 
@@ -1652,7 +1656,34 @@ end
 --
 -- The south face is skipped whether or not it is drawn: it is the one face
 -- the drawing states in full, so anything it needs it already has.
-local function sideDoorsAt(map, tileset, tx, ty, bw, bh, t)
+-- A route gate often stands on one map while the warp into its far side is
+-- on the next (Violet City's door is in Route 31's gate house). List those
+-- warps too, with the offset that brings them into this map's cells.
+local function lateralNeighbourWarps(map, out)
+  local conns = map.def and map.def.connections
+  if not conns then return out end
+  local Gen2 = V.require("Gen2")
+  local world = Gen2.world
+  for dir, conn in pairs(conns) do
+    local id = conn.mapId or conn.map
+    local def = world and world.maps and world.maps[id]
+    local m = (dir == "east" or dir == "west") and def and def.warps
+              and Gen2.mapFor(world, id)
+    if m then
+      local dx = dir == "west" and -def.width * 2 or map.def.width * 2
+      local dy = (conn.offset or 0) * 2
+      for _, w in ipairs(def.warps) do
+        local edge = dir == "west" and def.width * 2 - 1 or 0
+        if w.x == edge then
+          out[#out + 1] = { warp = w, map = m, dx = dx, dy = dy }
+        end
+      end
+    end
+  end
+  return out
+end
+
+local function sideDoorsAt(S, map, tileset, tx, ty, bw, bh, t)
   if not Buildings.sideDoorCell(tileset.id) then return nil end
   local ok, G = pcall(require, "src.core.Game")
   local gen2 = type(map.cellCollision) == "function"
@@ -1678,7 +1709,18 @@ local function sideDoorsAt(map, tileset, tx, ty, bw, bh, t)
   local width = bw * 8
   local carpetSide = { [0x70] = "n", [0x76] = "e", [0x7e] = "w",
                        [0x78] = "s" }
-  for _, w in ipairs(warps) do
+  -- Cached per structure build: every placement asks the same question.
+  local entries = S.sideWarps
+  if not entries then
+    entries = {}
+    for i, w in ipairs(warps) do
+      entries[i] = { warp = w, map = map, dx = 0, dy = 0 }
+    end
+    if gen2 then lateralNeighbourWarps(map, entries) end
+    S.sideWarps = entries
+  end
+  for _, e in ipairs(entries) do
+    local w, map = e.warp, e.map
     local dest = defs and defs[w.destMap or w.destMapId]
     local gate = dest and type(dest.tileset) == "string"
                  and dest.tileset:find("GATE", 1, true)
@@ -1687,13 +1729,14 @@ local function sideDoorsAt(map, tileset, tx, ty, bw, bh, t)
     local x,y = w.x,w.y
     local collision = gen2 and map:cellCollision(x,y)
     local expected = carpetSide[collision]
-    local johto = tileset.id == "TILESET_JOHTO" or tileset.id == "TILESET_JOHTO_MODERN"
+    local wset = map.tileset.id
+    local johto = wset == "TILESET_JOHTO" or wset == "TILESET_JOHTO_MODERN"
     local mat = gen2 and johto and map:tileAt(x*2,y*2)==64
     local lateral = gen2 and (mat or expected=="e" or expected=="w")
     if (gate or gen2) and (lateral or map:isWalkableCell(x,y))
        and (gen2 or not map:isDoorTileCell(x,y)) then
-      local lx = w.x * 16 - tx * 8
-      local lz = w.y * 16 - (ty * 8 + zShift)
+      local lx = (x + e.dx) * 16 - tx * 8
+      local lz = (y + e.dy) * 16 - (ty * 8 + zShift)
       local side, off
       if gate and lz == -16 and lx >= 0 and lx + DOOR <= width then
         side, off = "n", lx
@@ -1716,6 +1759,7 @@ local function sideDoorsAt(map, tileset, tx, ty, bw, bh, t)
         end
       end
       if side then
+        e.served = true
         local key = side .. off
         if not seen[key] then
           seen[key] = true
@@ -1902,6 +1946,59 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
   return true
 end
 
+-- Mark every outdoor entrance walked into from the east or west: a red
+-- carpet over the warp pair (and one cell out, clear of the trees), and,
+-- where no building model above carries a door in that wall, a standing
+-- double door against it. Both are one shared .vox stamped as placements,
+-- so a map pays a few hundred bytes and well under 200 faces per entrance.
+-- Collision, warps and the tile grid are untouched.
+--
+-- Gen 2 only: the collision byte says which way the entrance is walked.
+local SIDE_OF = { [0x76] = "e", [0x7e] = "w" }   -- the building's face
+function Buildings.sideEntrances(S, map)
+  local s = profile()
+  if not (s and s.sideCarpets and s.sideCarpets[map.tileset.id]
+          and type(map.cellCollision) == "function") then return end
+  local at = {}
+  for _, w in ipairs(map.def.warps or {}) do
+    local side = SIDE_OF[map:cellCollision(w.x, w.y)]
+    if side then at[w.x .. "," .. w.y] = side end
+  end
+  local served = {}
+  for _, e in ipairs(S.sideWarps or {}) do
+    if e.served and e.map == map then
+      served[e.warp.x .. "," .. e.warp.y] = true
+    end
+  end
+  local function put(name, x, y, z, rotation)
+    local quads, m = VoxAssets.quads(name)
+    if not (quads and #quads > 0) then return end
+    S.voxPlacements = S.voxPlacements or {}
+    S.voxPlacements[#S.voxPlacements + 1] = {
+      quads = quads, ox = x, oy = y, oz = z, scale = 1,
+      rotation = rotation, width = m.sx, depth = m.sy, height = m.sz,
+    }
+  end
+  local lastX = map.def.width * 2 - 1
+  for _, w in ipairs(map.def.warps or {}) do
+    local x, y = w.x, w.y
+    local side = at[x .. "," .. y]
+    -- every one is two cells tall; the north cell places for both
+    if side and at[x .. "," .. (y + 1)] == side then
+      local wall = (side == "e" and x or x + 1) * 16
+      -- 8 of its 40 pixels tuck under the wall, which some drawings inset.
+      -- Half sunk: enough to clear the ground, too thin to hide feet.
+      put("side_carpet", side == "e" and wall - 8 or wall - 32, -0.5, y * 16)
+      -- a wall past the map edge is the neighbour's, and so is its door
+      local ours = (side == "e" and x > 0) or (side == "w" and x < lastX)
+      if ours and not served[x .. "," .. y] then
+        if side == "e" then put("side_door", wall - 1, 0, y * 16, 2)
+        else put("side_door", wall - 2, 0, y * 16) end
+      end
+    end
+  end
+end
+
 function Buildings.build(S, map, data, perRow)
   if not data then return end
   local tileset = map.tileset
@@ -1910,7 +2007,7 @@ function Buildings.build(S, map, data, perRow)
   -- load every profile-named .vox first, so palette-atlas rows are fixed
   -- before any map mesh bakes UVs (see VoxAssets.preloadProfile)
   pcall(VoxAssets.preloadProfile)
-  if not list then return end
+  if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
 
   local atlasW = tileset.imageWidth or 128
@@ -2004,7 +2101,7 @@ function Buildings.build(S, map, data, perRow)
               -- keyed per PLACEMENT once a gate's doors are in play (see
               -- doorKey): the drawing is shared, the openings are not
               local doors = not t.claimOnly
-                            and sideDoorsAt(map, tileset, tx, ty, bw, bh, t)
+                            and sideDoorsAt(S, map, tileset, tx, ty, bw, bh, t)
                             or nil
               local key = tileset.id .. ":" .. index .. doorKey(doors)
               if not models[key] then
@@ -2036,6 +2133,7 @@ function Buildings.build(S, map, data, perRow)
       end
     end
   end
+  Buildings.sideEntrances(S, map)
 end
 
 -- One placement: claim its tiles (so the detector leaves them alone and

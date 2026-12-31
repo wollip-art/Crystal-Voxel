@@ -15,7 +15,9 @@ local Voxel3D = V.require("Voxel3D")
 local VoxAssets = {}
 
 local DIR = "assets/vox/"
-local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod", "kanto_tree_round_lod" }
+local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod", "kanto_tree_round_lod",
+  -- side entrances (Buildings.sideEntrances)
+  "side_carpet", "side_door" }
 local models = {}
 local palettes = {}
 local paletteIndex = {}
