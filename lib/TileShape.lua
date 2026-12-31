@@ -722,6 +722,41 @@ local function buildPlateaus(map)
     end
   end
 
+  -- a pool with cliff all round it (Cinnabar's crater) lies up in the rock:
+  -- at sea level it was a dry-looking pit too deep to see the water in
+  out.pools = {}
+  local seen = {}
+  for y = 0, map.heightCells - 1 do
+    for x = 0, map.widthCells - 1 do
+      if not seen[key(x, y)] and map:isWaterCell(x, y) then
+        local pool, bank, i = { { x, y } }, nil, 1
+        local closed = true
+        seen[key(x, y)] = true
+        while pool[i] do
+          for _, d in ipairs({ { -1, 0 }, { 1, 0 }, { 0, -1 }, { 0, 1 } }) do
+            local cx, cy = pool[i][1] + d[1], pool[i][2] + d[2]
+            local k = key(cx, cy)
+            if not map:inBounds(cx, cy) then closed = false
+            elseif map:isWaterCell(cx, cy) then
+              if not seen[k] then
+                seen[k] = true
+                pool[#pool + 1] = { cx, cy }
+              end
+            elseif groupOf[k] and out.cells[k] then
+              bank = math.min(bank or math.huge, out.cells[k].h)
+            else closed = false end
+          end
+          i = i + 1
+        end
+        if closed and bank then
+          for _, c in ipairs(pool) do
+            out.pools[key(c[1], c[2])] = spec.pool and bank - spec.pool or nil
+          end
+        end
+      end
+    end
+  end
+
   -- the sides: a rim cell with its cliff on one hand and lower ground on the
   -- other steps down in tiers from the top to whatever lies beyond it
   local slopes = spec.slopes or {}
@@ -773,16 +808,29 @@ local function buildPlateaus(map)
   return out
 end
 
+local poolShapes = {}
+local function poolShape(h)
+  local s = poolShapes[h]
+  if not s then
+    s = { class = "water", h = h, art = ART.water or "flat", flat = true,
+          authored = true }
+    poolShapes[h] = s
+  end
+  return s
+end
+
 local function plateauAt(map, tile, tx, ty)
   local p = plateauCache[map]
   if p == nil then
     p = buildPlateaus(map)
     plateauCache[map] = p
   end
-  if not (p and p.drawn[tile]) then return nil end
+  if not p then return nil end
   local cx, cy = math.floor(tx / 2), math.floor(ty / 2)
   if not map:inBounds(cx, cy) then return nil end
   local k = cy * 4096 + cx
+  if p.pools[k] then return poolShape(p.pools[k]) end
+  if not p.drawn[tile] then return nil end
   return p.cells[k] or (not p.south[tile] and p.northCells[k]) or nil
 end
 

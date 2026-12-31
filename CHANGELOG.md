@@ -37,6 +37,12 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - GYM signs and top windows in Kanto are no longer hidden by the eaves.
 - Fuchsia Gym's invisible walls are invisible again, and the statues in Fuchsia and Cerulean Gyms are real statues.
 - The Fast Ship's cabin tables and captain's desk are proper furniture, and the glass counter on the department stores' fifth floors in Celadon and Goldenrod has its staff inside it.
+- National Park is properly furnished: log edging with bent-cane hoops, slatted benches people sit on, notice boards, a litter bin, a stone urn, a raised flower bed full of flowers and a fountain in the pool. They used to be brown lumps, barrels and little houses, and the flower bed had holes through it.
+- Trees in National Park and Kanto always stand on grass, instead of on grey ground or a patch of the road beside them.
+- Route 19's rockfall is a row of low, stepped boulders you can see over, instead of tall cubes.
+- The lake in Cinnabar's crater sits up in the rock where you can see it, instead of at the bottom of a dry-looking pit.
+- Route 20's brick path up to the Seafoam Gym lies flat instead of standing up as a block.
+- The block of rock standing in the sea beside Lavender Town, seen from Route 12, is gone.
 
 ## 1.19.0
 
