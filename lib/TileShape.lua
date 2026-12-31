@@ -593,7 +593,8 @@ local function plateauShape(h, faces, front)
     -- a class per height: the mesher folds a column's art across a run of
     -- one class, and two terraces are two runs
     s = { class = "plateau" .. h, h = h, art = "upright", flat = false,
-          authored = true, plateauFace = faces, plateauFront = front }
+          authored = true, plateau = true, plateauFace = faces,
+          plateauFront = front }
     plateauShapes[h] = s
   end
   return s
@@ -693,7 +694,7 @@ local function buildPlateaus(map)
     return a.order < b.order
   end)
 
-  local out = { drawn = {}, south = south, cells = {}, northCells = {} }
+  local out = { drawn = {}, south = south, cave = cave, cells = {}, northCells = {} }
   for t in pairs(rim) do out.drawn[t] = true end
   for t in pairs(cave) do out.drawn[t] = true end
   for _, group in ipairs(groups) do
@@ -753,7 +754,8 @@ local function buildPlateaus(map)
         end
         if floor < mine.h then
           return { class = "plateauslope", h = mine.h, art = "upright",
-                   flat = false, authored = true, slope = side.out,
+                   flat = false, authored = true, plateau = true,
+                   slope = side.out,
                    slopeBase = floor, slopeArt = side.art,
                    slopeFace = spec.face }
         end
@@ -773,12 +775,45 @@ local function buildPlateaus(map)
   return out
 end
 
-local function plateauAt(map, tile, tx, ty)
+local function plateausOf(map)
   local p = plateauCache[map]
   if p == nil then
     p = buildPlateaus(map)
     plateauCache[map] = p
   end
+  return p
+end
+
+-- Whether a map has cliffs at all, and whether a tile draws a cave mouth in
+-- one (see KantoCliffs).
+function TileShape.hasPlateaus(map) return plateausOf(map) and true or false end
+function TileShape.isCaveMouth(map, tile)
+  local p = plateausOf(map)
+  return p and p.cave[tile] or false
+end
+
+-- A cliff's rock has floor collision, but nothing ever stands on it.
+function TileShape.isCliff(map, cx, cy)
+  if not plateausOf(map) then return false end
+  local tx, ty = cx * 2, cy * 2
+  local s = TileShape.at(map, TileShape.forMap(map), map:tileAt(tx, ty), tx, ty)
+  return s and s.plateau or false
+end
+
+-- The height of the rock a map is bordered by, nil for any other border.
+function TileShape.rockBorder(map)
+  local s = load()
+  local spec = s and s.plateaus and s.plateaus[map.tileset.id]
+  local block = spec and gen2Active() and map.def.borderBlock
+                and map.tileset.blocks[map.def.borderBlock + 1]
+  if not block then return nil end
+  local top = tileSet(spec.top)
+  for i = 1, 16 do if not top[block[i]] then return nil end end
+  return spec.height
+end
+
+local function plateauAt(map, tile, tx, ty)
+  local p = plateausOf(map)
   if not (p and p.drawn[tile]) then return nil end
   local cx, cy = math.floor(tx / 2), math.floor(ty / 2)
   if not map:inBounds(cx, cy) then return nil end

@@ -73,7 +73,8 @@ local VOX_SAMPLE = {
   -- forest's green giants, Goldenrod's and Azalea's orange ones
   TILESET_JOHTO_MODERN = { [3] = { 30, 31, 62, 63 }, [6] = { 60, 44, 76 },
                            [9] = { 44, 60, 61, 76 } },
-  TILESET_KANTO = { [3] = { 45, 46, 61, 62 }, [9] = { 64, 65, 80, 81 } },
+  TILESET_KANTO = { [3] = { 45, 46, 61, 62 }, [6] = { 17, 55 },
+                    [9] = { 64, 65, 80, 81 } },
   TILESET_FOREST = { [3] = { 13, 14, 29, 30 }, [9] = { 13, 14, 29, 30 } },
   -- the boulders, in the drawing's own four colours: their speckle is the rock
   TILESET_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
