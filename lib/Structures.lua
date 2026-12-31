@@ -2505,6 +2505,8 @@ local function stairCell(S, map, data, cx, cy, s)
     rise = (h - base) / STAIR_STEPS
     local function vertex(x,y,z)
       y = y + base
+      if s.away then return {mx+16-x,y,mz+16-z} end
+      if s.class == "stair_down_w" then return {mx+16-z,y,mz+x} end
       if north then return {mx+x,y,mz+z} end
       return {mx+z,y,mz+16-x}
     end
@@ -2529,8 +2531,20 @@ local function stairCell(S, map, data, cx, cy, s)
     end
     local flank = s.nosing and dark or mid
     if s.well then
-      strip(-1,17,0,-1,0); strip(-1,0,0,0,16); strip(16,17,0,0,16)
-      -- steps down towards the viewer; every quad faces into the hole
+      strip(-1,17,0,-1,0)
+      -- a doorway's own jambs are the outline of the sides
+      if not s.arch then strip(-1,0,0,0,16); strip(16,17,0,0,16) end
+      -- on the room's south edge there is no floor in front to hide the
+      -- hole's outside: close it off in the black of the void
+      if map.inBounds and not map:inBounds(cx, cy + 1) then
+        surface({mx-1,-s.well-1,mz+16.1},{mx+17,-s.well-1,mz+16.1},
+                {mx+17,0,mz+16.1},{mx-1,0,mz+16.1},dark,0)
+      end
+      -- the wall across the hole from the camera catches the light; the
+      -- run turns with the flight, so which side that is does too
+      local left = s.class == "stair_down_w" and 0.85 or 0.6
+      local right = s.class == "stair_down_e" and 0.85 or 0.6
+      -- steps down along the run; every quad faces into the hole
       local drop = s.well / STAIR_STEPS
       for i=0,3 do
         local back,front=i*4,i*4+4
@@ -2539,9 +2553,21 @@ local function stairCell(S, map, data, cx, cy, s)
         surface(vertex(0,y,back),vertex(16,y,back),vertex(16,y,front),vertex(0,y,front),light,fade)
         if i<3 then nosing(y,front) end
         surface(vertex(0,y,back),vertex(16,y,back),vertex(16,above,back),vertex(0,above,back),mid,fade)
-        surface(vertex(0,y,front),vertex(0,y,back),vertex(0,0,back),vertex(0,0,front),mid,0.6*fade)
-        surface(vertex(16,y,back),vertex(16,y,front),vertex(16,0,front),vertex(16,0,back),mid,0.6*fade)
+        surface(vertex(0,y,front),vertex(0,y,back),vertex(0,0,back),vertex(0,0,front),mid,left*fade)
+        surface(vertex(16,y,back),vertex(16,y,front),vertex(16,0,front),vertex(16,0,back),mid,right*fade)
         if i==3 then surface(vertex(16,y,16),vertex(0,y,16),vertex(0,0,16),vertex(16,0,16),mid,0.3) end
+      end
+      if s.arch then
+        -- the doorway: two jambs and a back, one voxel thick, all dark
+        local function slab(xa, xb, za, zb)
+          local lo, hi = -s.well, s.arch
+          surface(vertex(xa,hi,za),vertex(xb,hi,za),vertex(xb,hi,zb),vertex(xa,hi,zb),dark,1)
+          surface(vertex(xb,lo,za),vertex(xa,lo,za),vertex(xa,hi,za),vertex(xb,hi,za),dark,1)
+          surface(vertex(xa,lo,zb),vertex(xb,lo,zb),vertex(xb,hi,zb),vertex(xa,hi,zb),dark,0.7)
+          surface(vertex(xa,lo,za),vertex(xa,lo,zb),vertex(xa,hi,zb),vertex(xa,hi,za),dark,0.8)
+          surface(vertex(xb,lo,zb),vertex(xb,lo,za),vertex(xb,hi,za),vertex(xb,hi,zb),dark,0.8)
+        end
+        slab(0,1,0,16); slab(15,16,0,16); slab(1,15,15,16)
       end
       return
     end

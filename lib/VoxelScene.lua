@@ -408,6 +408,10 @@ local function groundAt(map, cellX, cellY, entity)
   if isGen2Map(map) then
     local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
     if lift and lift > 0 then return lift end
+    if entity and entity.px and entity.py then
+      local sink = TileShape.wellSink(map, entity.px, entity.py)
+      if sink > 0 then return -sink end
+    end
     -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
     -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
     -- in most Johto tilesets -- so every character stood one full cell up
