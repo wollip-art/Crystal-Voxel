@@ -2,6 +2,12 @@
 
 Newest first.
 
+## Preview 20
+
+- Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
+- Kanto's wooden posts are round 3D posts on every map, instead of merging into blocks where they stand in pairs.
+- The Route 15 and Route 18 gates and the Ilex Forest gate in Azalea stand as proper buildings instead of smeared walls.
+
 ## Preview 19
 
 - Render side doors at east and west entrance warps even when the destination is not a gatehouse.
