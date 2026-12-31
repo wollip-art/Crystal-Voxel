@@ -2,6 +2,12 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- Kanto's tall grass and red flowers stand up in 3D like Johto's.
+- Kanto's white stone posts are proper round posts with flat tops, instead of lumpy boulders.
+- The white capped edging along Kanto's roads (Cerulean, Saffron, Vermilion, Cycling Road, Routes 5, 8 and 11) is a low 3D kerb with a round post at every end and corner.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
