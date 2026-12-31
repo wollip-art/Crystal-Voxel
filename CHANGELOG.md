@@ -11,6 +11,8 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Route 10's Power Plant is a proper building at its full height.
 - Next to a connected map, the scenery past the edge now carries on as that map's own water or rock instead of stopping at the border, and its trees stand on grass instead of in water or poking up through cliffs.
 - Cliffs at the edge of a connected map reach the ground instead of stopping short over a gap.
+- The gate between Saffron City and Route 6 is one whole building instead of a sunken roof between hollow walls.
+- Inside the east-west route gates, the planters stand in front of the back wall instead of under blue blocks. The counters in the Route 5 and Route 6 Underground Path huts are level, and the back wall has no gap.
 
 ## 1.20.0
 
