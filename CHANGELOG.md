@@ -2,14 +2,6 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
-## Unreleased
-
-- Sprout Tower's stairs are 3D: the ones going up are a real flight of steps, the ones going down step into an opening in the floor. Tin Tower and its entrance use the same stairs.
-- Sprout Tower's log walls join cleanly where they meet, every log has a cut end, the scroll hangs on the wall, the pillar has bark all round and growth rings on top, and the grey slabs outside the walls are gone.
-- Sprout Tower's Bellsprout statues are sculpted closer to their drawing: dithered highlight, small wide-set eyes, leaves held out to the sides, knotted roots.
-- The Ruins of Alph's stone guardians are real 3D statues on their plinths instead of tall blocks, and the items in the hidden rooms lie on low broken plinths.
-- Every ladder in the Gen 2 caves and Ice Path is one shared 3D ladder: it stands up where you climb, and pokes out of a dark shaft where you go down.
-
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
@@ -53,6 +45,11 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The block of rock standing in the sea beside Lavender Town, seen from Route 12, is gone.
 - Kanto's cliffs and cave entrances are built from the same rock as Johto's: rounded boulders in stepped courses, level brown tops and a 3D arch set back into the wall, instead of flat tile art.
 - 3D battles are no longer staged on top of a Kanto cliff.
+- Sprout Tower's stairs are 3D: the ones going up are a real flight of steps, the ones going down step into an opening in the floor. Tin Tower and its entrance use the same stairs.
+- Sprout Tower's log walls join cleanly where they meet, every log has a cut end, the scroll hangs on the wall, the pillar has bark all round and growth rings on top, and the grey slabs outside the walls are gone.
+- Sprout Tower's Bellsprout statues are sculpted closer to their drawing: dithered highlight, small wide-set eyes, leaves held out to the sides, knotted roots.
+- The Ruins of Alph's stone guardians are real 3D statues on their plinths instead of tall blocks, and the items in the hidden rooms lie on low broken plinths.
+- Every ladder in the Gen 2 caves and Ice Path is one shared 3D ladder: it stands up where you climb, and pokes out of a dark shaft where you go down.
 
 ## 1.19.0
 
