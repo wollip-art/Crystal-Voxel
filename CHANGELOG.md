@@ -5,6 +5,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 ## 1.20.1
 
 - The back walls inside the Battle Tower are whole. The doors stand up in the wall instead of lying flat in a gap, every wall is one height, and the lamps, beams, score boards, steel panels and lift controls are carved in 3D.
+- Past the front desk, the Battle Tower's doors slide open for the trainers who walk in and close behind them. The elevator, hallway and battle room have side walls, the hallway has a low ledge along its open side, and the battle floor and its Poké Ball pads are raised tiles.
 
 ## 1.20.0
 

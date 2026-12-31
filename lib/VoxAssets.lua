@@ -18,7 +18,9 @@ local DIR = "assets/vox/"
 local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod",
   "ice_crystal_lod", "ice_crystal_b_lod",
   -- side entrances (Buildings.sideEntrances)
-  "side_door" }
+  "side_door",
+  -- the sliding doors (lib/TowerDoors.lua)
+  "tower_door" }
 local models = {}
 local palettes = {}
 local paletteIndex = {}
@@ -409,6 +411,9 @@ function VoxAssets.revision()
         for _, t in ipairs(list) do add(t.vox); add(t.voxAlternate) end
       end
     end
+    for _, list in pairs(prof.placedModels or {}) do
+      for _, p in ipairs(list) do add(p.vox) end
+    end
     for _, entry in pairs(prof.tilesets or {}) do
       local fenceVox = entry and entry.fence_vox
       if type(fenceVox) == "table" then
@@ -556,6 +561,9 @@ function VoxAssets.preloadProfile()
           if t.voxAlternate then names[#names + 1] = t.voxAlternate end
         end
       end
+    end
+    for _, list in pairs(prof.placedModels or {}) do
+      for _, p in ipairs(list) do names[#names + 1] = p.vox end
     end
     for _, entry in pairs(prof.tilesets or {}) do
       local fenceVox = entry and entry.fence_vox

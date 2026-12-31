@@ -1985,6 +1985,24 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
   return true
 end
 
+-- Models stood on a named map by position instead of by drawing (profile
+-- `placedModels`): walls outside a room's edge, where there are no tiles to
+-- match, and floor plates. No tile is claimed, so collision and the ground
+-- under them are untouched.
+function Buildings.placeModels(S, map)
+  local s = profile()
+  for _, p in ipairs(s and s.placedModels and s.placedModels[map.id] or {}) do
+    local quads, m = VoxAssets.quads(p.vox)
+    if quads and #quads > 0 then
+      S.voxPlacements = S.voxPlacements or {}
+      S.voxPlacements[#S.voxPlacements + 1] = {
+        quads = quads, ox = p[1], oy = p[2], oz = p[3], scale = 1,
+        rotation = p.rotation, width = m.sx, depth = m.sy, height = m.sz,
+      }
+    end
+  end
+end
+
 -- An outdoor entrance walked into from the east or west whose wall no
 -- building model above carries a door in gets a standing double door
 -- against it: one shared .vox stamped as a placement, 127 faces.
@@ -2148,6 +2166,7 @@ function Buildings.build(S, map, data, perRow)
   -- before any map mesh bakes UVs (see VoxAssets.preloadProfile)
   pcall(VoxAssets.preloadProfile)
   V.require("KantoCliffs").build(S, map, Buildings.stamp)
+  Buildings.placeModels(S, map)
   if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
 
