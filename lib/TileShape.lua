@@ -691,7 +691,7 @@ local function buildPlateaus(map)
   end
 
   -- the sides: a rim cell with its cliff on one hand and lower ground on the
-  -- other ramps from the top down to whatever lies beyond it
+  -- other steps down in tiers from the top to whatever lies beyond it
   local slopes = spec.slopes or {}
   local sides = {}
   for name, side in pairs(slopes) do

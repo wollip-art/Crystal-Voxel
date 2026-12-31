@@ -313,8 +313,9 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     return s and s.h or 0
   end
 
-  -- A cliff's side ramps across its cell (TileShape's `slope`), so its height
-  -- depends on x.  Returns the heights over a tile's west and east edges.
+  -- A cliff's side steps down across its cell in level tiers (TileShape's
+  -- `slope`), so its height depends on x.  slopeAt names such a tile's shape;
+  -- columnHeight answers for one pixel column of ANY tile, 0..7 from the west.
   local function slopeAt(tx, ty)
     local k = keyOf(tx, ty)
     if edgeSlopes[k] then return edgeSlopes[k] end
@@ -322,18 +323,17 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     local s = S.shapeAt[k]
     return s and s.slope and s or nil
   end
-  local function spanHeights(tx, ty)
+  local function columnHeight(tx, ty, px)
     local s = slopeAt(tx, ty)
-    if not s then
-      local h = heightAt(tx, ty)
-      return h, h
-    end
-    local function at(px)          -- px: 0..16 across the cell, from the west
-      local fall = s.slope > 0 and px / 16 or 1 - px / 16
-      return s.h - (s.h - s.slopeBase) * fall
-    end
-    local px = (tx % 2) * 8
-    return at(px), at(px + 8)
+    if not s then return heightAt(tx, ty) end
+    -- one tier per 8px layer, so every riser is exactly one tile of art;
+    -- tall falls take two layers a tier or the treads get too thin to see
+    local fall = s.h - s.slopeBase
+    local rise = fall > 48 and 16 or 8
+    local inward = (tx % 2) * 8 + px             -- 0 at the cliff, 15 outside
+    if s.slope < 0 then inward = 15 - inward end
+    return math.max(s.slopeBase + rise,
+                    s.h - rise * math.floor(inward * fall / rise / 16))
   end
 
   -- The tiles that belong on a DRAWN FACADE and nowhere else -- doorways,
@@ -534,59 +534,85 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     push(c, { { u0, v1 }, { u1, v1 }, { u1, v0 }, { u0, v0 } }, shade)
   end
 
-  -- One side of a tile where it, or the tile it faces, is a ramp: whatever
-  -- of (tx, ty) stands above the neighbour, cut where either edge crosses an
-  -- 8px course so the art keeps its scale.
-  local function slopeSide(d, tx, ty, nx, ny, tile)
-    local a0, a1 = spanHeights(tx, ty)
-    local b0, b1 = spanHeights(nx, ny)
-    if d == 1 then a0, b1 = a1, b0                     -- they meet at one x
-    elseif d == 2 then a1, b0 = a0, b1 end
-    if a0 <= b0 and a1 <= b1 then return end
-    local cuts = { 0, 1 }
-    local function cut(p, q, y)
-      if p ~= q then
-        local t = (y - p) / (q - p)
-        if t > 0 and t < 1 then cuts[#cuts + 1] = t end
+  -- An upright piece of a tier: the `d` face at pixel columns [p0, p1) of a
+  -- tile (east and west faces stand AT p0 and run the tile's full depth),
+  -- from height lo to hi in 8px courses, each one uncropped tile of art.
+  local function tierFace(d, tx, ty, p0, p1, lo, hi, tile)
+    local x0, x1 = tx * 8 + p0, tx * 8 + p1
+    local z0, z1 = ty * 8, ty * 8 + 8
+    local a0, a1 = p0, p1                       -- art columns, left to right
+    if d == 6 then a0, a1 = 8 - p1, 8 - p0
+    elseif d ~= 5 then a0, a1 = 0, 8 end
+    for band = math.floor(lo / 8), math.ceil(hi / 8) - 1 do
+      local y0, y1 = math.max(lo, band * 8), math.min(hi, band * 8 + 8)
+      local u0, u1, v0, v1 = uvRect(tile, band * 8 + 8 - y1, band * 8 + 8 - y0)
+      local ua = u0 + (u1 - u0) * a0 / 8
+      local ub = u0 + (u1 - u0) * a1 / 8
+      local c
+      if d == 5 then
+        c = { { x0, y0, z1 }, { x1, y0, z1 }, { x1, y1, z1 }, { x0, y1, z1 } }
+      elseif d == 6 then
+        c = { { x1, y0, z0 }, { x0, y0, z0 }, { x0, y1, z0 }, { x1, y1, z0 } }
+      elseif d == 1 then
+        c = { { x0, y0, z1 }, { x0, y0, z0 }, { x0, y1, z0 }, { x0, y1, z1 } }
+      else
+        c = { { x0, y0, z0 }, { x0, y0, z1 }, { x0, y1, z1 }, { x0, y1, z0 } }
       end
+      push(c, { { ua, v1 }, { ub, v1 }, { ub, v0 }, { ua, v0 } },
+           sideShades(lo, lo, y0, y1, y0 <= lo,
+                      d == 5 and 1 or Voxel3D.FACE_SHADE[d]))
     end
-    local lo, hi = math.min(b0, b1), math.max(a0, a1)
-    for y = math.floor(lo / 8) * 8, hi, 8 do cut(a0, a1, y); cut(b0, b1, y) end
-    cut(a0 - b0, a1 - b1, 0)
-    table.sort(cuts)
+  end
+
+  -- One outer side of a tile where it, or the tile it faces, is tiered:
+  -- whatever of (tx, ty) stands above the neighbour, column by column.
+  local function tierSide(d, tx, ty, nx, ny, tile)
+    if d == 1 or d == 2 then
+      local mine, theirs = d == 1 and 7 or 0, d == 1 and 0 or 7
+      local hi, lo = columnHeight(tx, ty, mine), columnHeight(nx, ny, theirs)
+      if hi > lo then
+        local at = d == 1 and 8 or 0
+        tierFace(d, tx, ty, at, at, lo, hi, tile)
+      end
+      return
+    end
+    local p0 = 0
+    while p0 < 8 do
+      local hi, lo = columnHeight(tx, ty, p0), columnHeight(nx, ny, p0)
+      local p1 = p0 + 1
+      while p1 < 8 and columnHeight(tx, ty, p1) == hi
+            and columnHeight(nx, ny, p1) == lo do p1 = p1 + 1 end
+      if hi > lo then tierFace(d, tx, ty, p0, p1, lo, hi, tile) end
+      p0 = p1
+    end
+  end
+
+  -- A tiered tile itself: level treads wearing the side's own drawing where
+  -- the map has it, and the risers between them wearing it upright.
+  local function tierTile(tx, ty, s)
     local x0, z0 = tx * 8, ty * 8
-    local flip = d == 1 or d == 6     -- seen from outside, runs the other way
-    local shade = d == 5 and 1 or Voxel3D.FACE_SHADE[d]
-    local function corner(t, y)
-      if d == 5 then return { x0 + t * 8, y, z0 + 8 }
-      elseif d == 6 then return { x0 + t * 8, y, z0 }
-      elseif d == 1 then return { x0 + 8, y, z0 + t * 8 } end
-      return { x0, y, z0 + t * 8 }
-    end
-    for i = 1, #cuts - 1 do
-      local t0, t1 = cuts[i], cuts[i + 1]
-      if t1 - t0 > 1e-6 then
-        for band = math.floor(lo / 8), math.ceil(hi / 8) - 1 do
-          local y0, y1 = band * 8, band * 8 + 8
-          local function low(t) return math.min(y1, math.max(y0, b0 + (b1 - b0) * t)) end
-          local function high(t) return math.max(low(t), math.min(y1, a0 + (a1 - a0) * t)) end
-          local l0, l1, h0, h1 = low(t0), low(t1), high(t0), high(t1)
-          if h0 - l0 > 1e-6 or h1 - l1 > 1e-6 then
-            local u0, u1, v0, v1 = uvRect(tile, 0, 8)
-            local function uv(t, y)
-              local across = flip and 1 - t or t
-              return { u0 + (u1 - u0) * across, v0 + (v1 - v0) * (y1 - y) / 8 }
-            end
-            if flip then
-              push({ corner(t1, l1), corner(t0, l0), corner(t0, h0), corner(t1, h1) },
-                   { uv(t1, l1), uv(t0, l0), uv(t0, h0), uv(t1, h1) }, shade)
-            else
-              push({ corner(t0, l0), corner(t1, l1), corner(t1, h1), corner(t0, h0) },
-                   { uv(t0, l0), uv(t1, l1), uv(t1, h1), uv(t0, h0) }, shade)
-            end
-          end
-        end
+    local u0, u1, v0, v1 = uvRect(s.slopeArt, 0, 8)
+    local p0 = 0
+    while p0 < 8 do
+      local h = columnHeight(tx, ty, p0)
+      local p1 = p0 + 1
+      while p1 < 8 and columnHeight(tx, ty, p1) == h do p1 = p1 + 1 end
+      local ua, ub = u0 + (u1 - u0) * p0 / 8, u0 + (u1 - u0) * p1 / 8
+      push({ { x0 + p0, h, z0 }, { x0 + p1, h, z0 },
+             { x0 + p1, h, z0 + 8 }, { x0 + p0, h, z0 + 8 } },
+           { { ua, v0 }, { ub, v0 }, { ub, v1 }, { ua, v1 } },
+           VOLUME_TOP_SHADE)
+      if p1 < 8 then
+        local beyond = columnHeight(tx, ty, p1)
+        tierFace(beyond < h and 1 or 2, tx, ty, p1, p1,
+                 math.min(h, beyond), math.max(h, beyond), s.slopeArt)
       end
+      p0 = p1
+    end
+    for _, side in ipairs(SIDES) do
+      local d = side[3]
+      tierSide(d, tx, ty, tx + side[1], ty + side[2],
+               (d == 1 or d == 2) and s.slopeArt or s.slopeFace)
     end
   end
 
@@ -768,16 +794,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           end
         end
       elseif s and s.slope then
-        local x0, z0 = tx * 8, ty * 8
-        local hw, he = spanHeights(tx, ty)
-        local u0, u1, v0, v1 = uvRect(s.slopeArt, 0, 8)
-        push({ { x0, hw, z0 }, { x0 + 8, he, z0 },
-               { x0 + 8, he, z0 + 8 }, { x0, hw, z0 + 8 } },
-             { { u0, v0 }, { u1, v0 }, { u1, v1 }, { u0, v1 } },
-             VOLUME_TOP_SHADE)
-        for _, side in ipairs(SIDES) do
-          slopeSide(side[3], tx, ty, tx + side[1], ty + side[2], s.slopeFace)
-        end
+        tierTile(tx, ty, s)
       elseif s then
         local run = S.runs[k]
         local h = run and run.h or s.h
@@ -938,8 +955,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
         for _, side in ipairs(SIDES) do
           local nh = heightAt(tx + side[1], ty + side[2])
           if s.plateauFace and slopeAt(tx + side[1], ty + side[2]) then
-            slopeSide(side[3], tx, ty, tx + side[1], ty + side[2],
-                      s.plateauFace[tile] or tile)
+            tierSide(side[3], tx, ty, tx + side[1], ty + side[2],
+                     s.plateauFace[tile] or tile)
           elseif nh < h then
             if reef and inBody and h==0 and nh==-2 then shore(tx,ty,side) end
             local d = side[3]
