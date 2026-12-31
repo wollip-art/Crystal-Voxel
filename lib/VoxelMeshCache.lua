@@ -164,6 +164,8 @@ local SOURCE_FILES = {
   "lib/Structures.lua",
   "lib/Buildings.lua",
   "lib/TileShape.lua",
+  "lib/KantoCliffs.lua",
+  "data/kanto_cliffs.lua",
   "data/voxel_heights.lua",
 }
 

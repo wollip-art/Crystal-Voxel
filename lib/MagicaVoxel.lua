@@ -173,6 +173,22 @@ local function paletteUV(index, row, rows)
   return uv
 end
 
+-- One face of a model meshed ahead of time, as quads() below would emit it:
+-- `dir` as numbered there, (x, y, z) the low corner of the face in model
+-- space, `a` and `b` its sizes along the face's two axes.
+function MagicaVoxel.face(dir, c, x, y, z, a, b, row, rows, shades)
+  local p
+  if dir == 1 then p = { { x, z, y }, { x, z, y + a }, { x, z + b, y + a }, { x, z + b, y } }
+  elseif dir == 2 then p = { { x, z, y + a }, { x, z, y }, { x, z + b, y }, { x, z + b, y + a } }
+  elseif dir == 3 then p = { { x, z, y }, { x + a, z, y }, { x + a, z, y + b }, { x, z, y + b } }
+  elseif dir == 4 then p = { { x, z, y + b }, { x + a, z, y + b }, { x + a, z, y }, { x, z, y } }
+  elseif dir == 5 then p = { { x, z, y }, { x + a, z, y }, { x + a, z + b, y }, { x, z + b, y } }
+  else p = { { x + a, z, y }, { x, z, y }, { x, z + b, y }, { x + a, z + b, y } } end
+  p.uv = paletteUV(c, row, rows)
+  p.shade = shades and shades[dir] or 1
+  return p
+end
+
 -- Merge coplanar same-colour unit faces into rectangles. Forests of
 -- MagicaVoxel stamps are otherwise one quad per voxel face.
 local function greedyRects(U, V, sample, emit)

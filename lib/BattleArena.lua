@@ -208,6 +208,10 @@ local function openCell(map, cx, cy, surfing, level)
   if map:warpAtCell(cx, cy) then return false end
   if map:isWarpTileCell(cx, cy) then return false end
   if map.isGrassCell and map:isGrassCell(cx, cy) then return false end
+  local ok, cliff = pcall(function()
+    return V.require("TileShape").isCliff(map, cx, cy)
+  end)
+  if ok and cliff then return false end
   if map:isWalkableCell(cx, cy) then return true end
   return (surfing and map:isWaterCell(cx, cy)) or false
 end

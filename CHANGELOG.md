@@ -43,6 +43,8 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The lake in Cinnabar's crater sits up in the rock where you can see it, instead of at the bottom of a dry-looking pit.
 - Route 20's brick path up to the Seafoam Gym lies flat instead of standing up as a block.
 - The block of rock standing in the sea beside Lavender Town, seen from Route 12, is gone.
+- Kanto's cliffs and cave entrances are built from the same rock as Johto's: rounded boulders in stepped courses, level brown tops and a 3D arch set back into the wall, instead of flat tile art.
+- 3D battles are no longer staged on top of a Kanto cliff.
 
 ## 1.19.0
 

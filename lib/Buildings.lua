@@ -2137,6 +2137,7 @@ function Buildings.build(S, map, data, perRow)
   -- load every profile-named .vox first, so palette-atlas rows are fixed
   -- before any map mesh bakes UVs (see VoxAssets.preloadProfile)
   pcall(VoxAssets.preloadProfile)
+  V.require("KantoCliffs").build(S, map, Buildings.stamp)
   if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
 
