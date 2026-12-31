@@ -4,7 +4,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 
 ## 1.20.2
 
-- The openings in Sprout Tower's floors, round the pillar on 2F and along the sides of 3F, are real holes: the plank floor has a thick edge on every side and the timbers lie below it, instead of flat black strips level with the floor.
+- The openings in Sprout Tower's floors (2F and 3F) and Tin Tower's (2F to 9F) are real holes: the plank floor has a thick edge on every side and the timbers lie below it, instead of flat black strips level with the floor. Tin Tower's walkways you hop between stand apart.
 
 ## 1.20.1
 
