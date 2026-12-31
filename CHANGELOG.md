@@ -2,6 +2,11 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- Falkner's gym in Violet City stands over a real drop: its brick walkways have edges that fall away into the dark. The twelve stone blocks are carved bird faces with a hooded brow, sunken eyes and a beak, and the back wall is stone with a plain top.
+- The Poké Ball statues in Johto's gyms and the Elite Four rooms sit in their pale cradle, with the shine on top.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
