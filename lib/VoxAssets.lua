@@ -15,7 +15,7 @@ local Voxel3D = V.require("Voxel3D")
 local VoxAssets = {}
 
 local DIR = "assets/vox/"
-local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod", "kanto_tree_round_lod",
+local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod",
   "ice_crystal_lod", "ice_crystal_b_lod",
   -- side entrances (Buildings.sideEntrances)
   "side_door" }
@@ -174,7 +174,8 @@ local leaves = {
   crystal_pine_short = {{197,239,111},{137,206,67},{86,165,46},{45,110,36}},
   tree_large_kanto_day = {{152,218,124},{88,176,89},{44,127,76},{24,83,58}},
   forest_sapling = {{141,226,150},{61,176,104},{27,128,84},{14,78,62}},
-  kanto_tree_round = {{118,230,171},{57,191,133},{26,148,103},{16,98,78}},
+  -- the drawing's own greens: yellow-green tufts over near-black olive
+  kanto_tree_round = {{176,228,84},{104,186,46},{50,126,34},{28,76,34}},
 }
 local amber = {{255,209,103},{234,153,63},{189,98,38},{128,65,30}}
 local moon = {}

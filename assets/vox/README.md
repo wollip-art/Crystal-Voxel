@@ -70,8 +70,8 @@ Shipped models (from PotatoVoxel 1.9.6):
   28–31 / 44–47 / 60–63). Authored lying down, so its template sets
   `voxPitch = -1`; recoloured from the forest's own palette.
 
-Gen 2 preview8: `kanto_tree_round.vox` (16 cubed) is `tree_large_kanto_day.vox`
-halved, for Kanto's 16px trees. Files named `<model>_lod.vox` are
+`kanto_tree_round.vox` (16 cubed) is a leafy ball generated for Kanto's 16px
+trees; it is cheap enough to have no `_lod` twin. Files named `<model>_lod.vox` are
 half-resolution twins drawn at twice the voxel size, used only for trees in
 the border ring past the map edge.
 

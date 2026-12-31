@@ -653,7 +653,9 @@ return {
                     148 },
       -- preview8k: $10 is the lab's grey FLOOR -- listed as wall, the whole
       -- lab stood up as a 16px plateau with Elm sunk into it
-      ground = { 16 },
+      -- 55 is Fuchsia Gym's floor over its invisible walls: the drawing only
+      -- hints at them with a gap in the boards, so they do not stand up
+      ground = { 16, 55 },
       wall = { 8, 9, 17, 24, 25 },
       can_cap = 9,
       can_base = 4,
@@ -706,7 +708,8 @@ return {
       -- preview8m: Celadon Dept Store 4F's checked rug floor was
       -- unclassified and rose as a wall stub
       -- preview8q: 72 are walked on everywhere this tileset is used: floor, not furniture
-      ground = { 1, 72 },
+      -- 58 is the red carpet, also where the clerks stand behind a counter
+      ground = { 1, 72, 58 },
       -- the robot/statue prop standing outside Mart entrances
       prop = { 32, 33, 48, 49 },
     },
@@ -5575,6 +5578,11 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- Fuchsia Gym's statues: the gym statue on this tileset's own ids
+      { id = "statue_gym_fuchsia", vox = "statue_gym_c",
+        tiles = { { 76, 77 }, { 92, 93 }, { 78, 79 }, { 94, 95 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
     },
     TILESET_PLAYERS_HOUSE = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
@@ -5900,6 +5908,13 @@ return {
         slab = 0, frontEave = 0 },
       -- </furniture>
     },
+    TILESET_PORT = {
+      -- Cerulean Gym's statues, in its own browns
+      { id = "statue_gym_cerulean", vox = "statue_gym_g",
+        tiles = { { 6, 7 }, { 22, 23 }, { 8, 9 }, { 24, 25 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+    },
     TILESET_LIGHTHOUSE = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
       { id = "ship_dining", vox = "ship_dining",
@@ -5935,6 +5950,16 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the laid table for one, and the captain's desk with its open book:
+      -- drawn in no other room, so they stood as wardrobe-high blue boxes
+      { id = "ship_dining_s", vox = "ship_dining_s",
+        tiles = { { 9, 10, 10, 12 }, { 25, 26, 44, 28 }, { 25, 64, 65, 28 }, { 25, 80, 81, 28 }, { 20, 130, 130, 53 }, { 11, 128, 129, 11 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "captain_desk", vox = "captain_desk",
+        tiles = { { 9, 10, 10, 10, 10, 12 }, { 25, 44, 68, 69, 44, 28 }, { 20, 130, 130, 130, 130, 53 }, { 59, 60, 11, 11, 59, 60 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
     },
     TILESET_GATE = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
@@ -6581,6 +6606,11 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the glass case along the front of the 5F counters (Celadon, Goldenrod)
+      { id = "mart_glass_case", vox = "mart_glass_case",
+        tiles = { { 12, 13 }, { 14, 15 }, { 28, 29 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- preview8h: the Mart's fixtures as models folded from their own
       -- drawings (top strip on the top, the rest down the front), so the
       -- display cases, glass fridges and shelves stop showing their picture
@@ -6717,7 +6747,7 @@ return {
         },
         roofRows = 32, roofBack = 2, roofFront = 4, roofCycle = { 2, 27 },
         depth = 8, zLead = 4,
-        slab = 4, frontEave = 4,
+        slab = 4, frontEave = 2,
       },
       -- the wooden posts, one model each: two abreast and stacked (Fuchsia,
       -- Viridian, Route 13) the detector read them as one solid block
@@ -6773,7 +6803,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_museum",
         roofBack = 2,
         roofCycle = { 2, 51 },
@@ -6796,7 +6826,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym_wide",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6815,7 +6845,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_silph",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6850,7 +6880,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_dept_store",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6877,7 +6907,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_6x6",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6900,7 +6930,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_8x4",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6919,7 +6949,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_4x6",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6942,7 +6972,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_4x4_door",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6961,7 +6991,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_4x4",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6980,7 +7010,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_lab",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -6999,7 +7029,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_civic",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7018,7 +7048,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_civic_blank",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7037,7 +7067,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7056,7 +7086,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym_small",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7075,7 +7105,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 1,
         id = "gen2_kanto_gym_small_shutter",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7094,7 +7124,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_mart",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7113,7 +7143,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_center",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7132,13 +7162,16 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
+        -- two storeys: the windows over the lower roof course are the upper
+        -- floor's, and that course is an awning round the ground floor
         id = "gen2_kanto_house",
-        roofBack = 2,
-        roofCycle = { 2, 27 },
-        roofFront = 4,
-        roofRows = 32,
+        roofBack = 7,
+        roofCycle = { 5, 8 },
+        roofFront = 9,
+        roofRows = 16,
         slab = 4,
+        ledge = { 24, 31 },
         tiles = {
           { 5, 6, 7, 7, 7, 7, 8, 9 },
           { 21, 22, 23, 23, 23, 23, 24, 25 },
@@ -7149,7 +7182,75 @@ return {
         },
       },
       {
-        frontEave = 4,
+        -- the tall house on Route 5
+        frontEave = 1,
+        id = "gen2_kanto_house_tall",
+        roofBack = 2,
+        roofCycle = { 2, 11 },
+        roofFront = 4,
+        roofRows = 16,
+        slab = 4,
+        tiles = {
+          { 5, 6, 7, 7, 7, 7, 8, 9 },
+          { 21, 22, 23, 23, 23, 23, 24, 25 },
+          { 37, 38, 10, 10, 10, 10, 40, 41 },
+          { 15, 34, 34, 34, 34, 34, 34, 31 },
+          { 15, 10, 10, 10, 11, 12, 10, 31 },
+          { 29, 26, 26, 26, 27, 28, 26, 60 },
+        },
+      },
+      {
+        -- the same house on Route 7, a shutter drawn in two windows
+        frontEave = 1,
+        id = "gen2_kanto_house_tall_shutter",
+        roofBack = 2,
+        roofCycle = { 2, 11 },
+        roofFront = 4,
+        roofRows = 16,
+        slab = 4,
+        tiles = {
+          { 5, 6, 7, 7, 7, 7, 8, 9 },
+          { 21, 22, 23, 23, 23, 23, 24, 25 },
+          { 37, 38, 10, 10, 50, 10, 40, 41 },
+          { 15, 34, 34, 34, 34, 34, 34, 31 },
+          { 15, 10, 10, 10, 11, 12, 50, 31 },
+          { 29, 26, 26, 26, 27, 28, 26, 60 },
+        },
+      },
+      {
+        -- the Indigo Plateau (ROUTE_23). The map starts under its roof, so
+        -- topRows lends it the office roof
+        frontEave = 2,
+        id = "gen2_kanto_league",
+        atEdge = "north",
+        roofBack = 2,
+        roofCycle = { 2, 27 },
+        roofFront = 4,
+        roofRows = 32,
+        slab = 4,
+        topRows = {
+          { 76, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 78, 77 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 90, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 94, 90 },
+          { 92, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 95, 93 },
+        },
+        tiles = {
+          { 15, 10, 50, 50, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 50, 10, 50, 50, 10, 10, 50, 50, 10, 10, 50, 10, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 10, 50, 50, 50, 10, 50, 10, 50, 10, 50, 10, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 50, 10, 50, 50, 10, 10, 50, 50, 10, 10, 50, 10, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 50, 10, 10, 10, 75, 75, 50, 50, 75, 75, 50, 50, 10, 50, 31 },
+          { 15, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 75, 31 },
+          { 15, 75, 75, 75, 10, 50, 11, 12, 11, 12, 10, 10, 75, 75, 75, 31 },
+          { 29, 26, 26, 26, 26, 26, 27, 28, 27, 28, 26, 26, 26, 26, 26, 60 },
+        },
+      },
+      {
+        frontEave = 2,
         id = "gen2_kanto_row_8x2_door",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -7164,7 +7265,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_row_6x2_door",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -7179,7 +7280,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_row_6x2_window",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -7194,7 +7295,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_cottage_door",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -7209,7 +7310,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_cottage_window",
         roofBack = 2,
         roofCycle = { 2, 11 },
@@ -7225,7 +7326,7 @@ return {
       },
       {
         -- the Power Plant (ROUTE_10_NORTH)
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_power_plant",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7244,7 +7345,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_radio_tower",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7281,7 +7382,7 @@ return {
         },
       },
       {
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_2x4_clipped_e",
         roofBack = 2,
         roofCycle = { 2, 27 },
@@ -7303,7 +7404,7 @@ return {
       },
       {
         -- the same gate's east half (ROUTE_15, ROUTE_18)
-        frontEave = 4,
+        frontEave = 2,
         id = "gen2_kanto_office_2x4_clipped_w",
         roofBack = 2,
         roofCycle = { 2, 27 },

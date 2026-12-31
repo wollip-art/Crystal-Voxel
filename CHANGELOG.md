@@ -31,6 +31,12 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The tall caves have all their levels: Silver Cave rooms 2 and 3, Mt. Mortar 1F, Burned Tower's basement, Tohjo Falls and Whirl Islands B2F. Their upper lakes sit higher too, with waterfalls dropping in steps, and the camera climbs with you. Tall cliffs fall in rock ledges that get darker further down.
 - Ice Path is rebuilt: raised snow floors with stairs, clusters of pointed 3D ice crystals, round ice rocks and low hop ledges, instead of tall broken-looking towers.
 - 3D battles in caves are staged on the level you are standing on.
+- Kanto's round trees are full, leafy and green up to the map edge, instead of flat teal balls that turned blocky in the distance.
+- Kanto's two-storey houses (Red's, Blue's, Bill's and others) have an upper floor with windows under one roof, instead of a roof in steps. The tall houses on Routes 5 and 7 are proper buildings.
+- The Pokémon League building at Indigo Plateau stands upright with a roof.
+- GYM signs and top windows in Kanto are no longer hidden by the eaves.
+- Fuchsia Gym's invisible walls are invisible again, and the statues in Fuchsia and Cerulean Gyms are real statues.
+- The Fast Ship's cabin tables and captain's desk are proper furniture, and the glass counter on the department stores' fifth floors in Celadon and Goldenrod has its staff inside it.
 
 ## 1.19.0
 
