@@ -519,7 +519,12 @@ return {
       water = { 20 },
       -- preview8: the white stone posts ($2A/$2B/$3A/$3B) that line Kanto's
       -- shores and paths stand ROUND, like the trees, instead of as boxes
+      -- (only the fallback now: the kanto_stone_post model claims them)
       cylinder = { 64, 65, 80, 81, 42, 43, 58, 59 },
+      -- hand-placed: Kanto draws its tall grass with 82 (Johto's is 4), so
+      -- neither it nor the red flower (3) was named and both lay flat
+      grass = { 82 },
+      tuft = { 3 },
       ledge = { 13, 39, 52, 54, 55 },
       sapling = { 45, 46, 61, 62 },
       signpost = { 70, 71, 86, 87 },
@@ -6617,6 +6622,27 @@ return {
       { id = "kanto_wood_post", vox = "kanto_wood_post",
         voxOffset = { 0.5, 0, 6.5 }, voxScale = 0.5,
         tiles = { { 14 }, { 85 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the white stone posts: as `cylinder` hulls they bulged like boulders
+      { id = "kanto_stone_post", vox = "kanto_stone_post",
+        voxOffset = { 0.5, 0, 0.5 }, voxScale = 0.5,
+        tiles = { { 42, 43 }, { 58, 59 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the capped white edging of Kanto's roads (Cerulean, Saffron,
+      -- Vermilion, Cycling Road, Routes 5, 8 and 11). The game lets everyone
+      -- walk straight across it, so it is a kerb and stays below the knee.
+      { id = "kanto_kerb_post", vox = "kanto_kerb_post", voxScale = 0.5,
+        tiles = { { 33 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "kanto_kerb_ns", vox = "kanto_kerb_ns", voxScale = 0.5,
+        tiles = { { 16 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "kanto_kerb_ew", vox = "kanto_kerb_ew", voxScale = 0.5,
+        tiles = { { 32 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- The four Kanto CUT-tree graphics form one 16x16 cell. Claim the

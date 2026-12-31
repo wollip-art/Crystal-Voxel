@@ -13,6 +13,9 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Cliffs at the edge of a connected map reach the ground instead of stopping short over a gap.
 - The gate between Saffron City and Route 6 is one whole building instead of a sunken roof between hollow walls.
 - Inside the east-west route gates, the planters stand in front of the back wall instead of under blue blocks. The counters in the Route 5 and Route 6 Underground Path huts are level, and the back wall has no gap.
+- Kanto's tall grass and red flowers stand up in 3D like Johto's.
+- Kanto's white stone posts are proper round posts with flat tops, instead of lumpy boulders.
+- The white capped edging along Kanto's roads (Cerulean, Saffron, Vermilion, Cycling Road, Routes 5, 8 and 11) is a low 3D kerb with a round post at every end and corner.
 
 ## 1.20.0
 
