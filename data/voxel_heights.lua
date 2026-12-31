@@ -183,6 +183,29 @@ return {
     fruit_tree = "crystal_berry_tree",
   },
 
+  -- CLIFF TOPS (Gen 2 Kanto).  The rock on top of a cliff ($11, edged by
+  -- $01/$02/$1E) carries FLOOR collision, so it resolved to ground and the
+  -- cliff's drawn edge stood around it like the rim of a tray.  Flooding all
+  -- of Johto and Kanto from every warp shows the player can never stand on
+  -- one, on any map, so the rock really is always a top.
+  --
+  -- A cell drawn wholly in `top` tiles rises to `height` (four 8px layers),
+  -- and so do the rim and cave-mouth cells beside it.  A terrace whose own
+  -- face looks down on another top stands `step` above it.  See
+  -- TileShape.plateauAt.
+  plateaus = {
+    TILESET_KANTO = {
+      height = 32, step = 16,
+      top = { 1, 2, 17, 30 },
+      rim = { 1, 2, 17, 19, 30, 36, 39, 52, 53, 54, 55 },
+      cave = { 72, 73, 88, 89 },
+      -- which way each rim drawing looks out from its own top
+      south = { 52, 53, 54, 55 }, east = { 36 }, west = { 39 },
+      face = 55,   -- the rock face, for sides where only top art is drawn
+      plain = 17,  -- and the rock on top, where only face art is drawn
+    },
+  },
+
   -- class -> height in world pixels
   heights = {
     ground = 0,

@@ -283,6 +283,17 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           local shape = tile and TileShape.at(other, shapes, tile, u, v)
           if shape and shape.class == "water" then
             edgeHeights[keyOf(x, y)] = shape.h
+          elseif shape then
+            -- What the neighbour really has there, not this map's border
+            -- fill.  Against a rock or tree border the last row of ground
+            -- was shaded as if a wall stood on it: a dark seam down every
+            -- such connection, ending exactly where the next map began.
+            -- Height 0 for anything a model may stand on (a detected wall
+            -- is as a rule a building): a side drawn too far down is hidden,
+            -- one that stops short is a hole.
+            edgeHeights[keyOf(x, y)] =
+              (shape.flat or (shape.authored and shape.art == "upright"))
+              and shape.h or 0
           end
         end
       end
@@ -737,7 +748,18 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
             end
           end
           local vTop, vBot = nil, nil
-          if s.art == "upright" and s.authored then
+          if s.plateauFace then
+            -- A cliff top lies as drawn.  Only what is drawn face-on (the
+            -- south face, a cave mouth) needs other art: the rock behind it.
+            local row = ty
+            while s.plateauFront[S.tileAt[keyOf(tx, row)]] do
+              local bs = S.shapeAt[keyOf(tx, row - 1)]
+              if not (bs and bs.class == s.class) then break end
+              row = row - 1
+            end
+            topTile = S.tileAt[keyOf(tx, row)]
+            topTile = s.plateauFront[topTile] or topTile
+          elseif s.art == "upright" and s.authored then
             -- Top art for a pinned box.  A furniture drawing is top-view
             -- rows over floor(h/8) face-on rows the fold stands upright;
             -- a face row's top would repeat its front art lying flat, so
@@ -888,6 +910,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
                   if fs and fs.authored and fs.class == s.class then
                     src = S.tileAt[fk]
                   end
+                  -- a cliff top's own rock lies flat; its sides wear the face
+                  src = s.plateauFace and s.plateauFace[src] or src
                 end
                 sideQuad(d, x0, z0, y0, y1, src,
                          (band * 8 + 8) - y1, (band * 8 + 8) - y0,

@@ -2,6 +2,12 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- Kanto's cliffs are solid. The rock on top of a cliff used to lie at ground level inside its raised edge; it now stands four layers high on all 24 maps that have cliffs, and stacked terraces such as Silver Cave's step up one above the other.
+- Kanto's cave entrances (Mt. Moon, Diglett's Cave, Rock Tunnel, Silver Cave) are cut into the full-height rock.
+- The dark line on the ground at the border between connected Gen 2 maps, such as Viridian City and Route 22, is gone.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
