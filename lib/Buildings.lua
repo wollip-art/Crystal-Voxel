@@ -1946,18 +1946,16 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
   return true
 end
 
--- Mark every outdoor entrance walked into from the east or west: a red
--- carpet over the warp pair (and one cell out, clear of the trees), and,
--- where no building model above carries a door in that wall, a standing
--- double door against it. Both are one shared .vox stamped as placements,
--- so a map pays a few hundred bytes and well under 200 faces per entrance.
+-- An outdoor entrance walked into from the east or west whose wall no
+-- building model above carries a door in gets a standing double door
+-- against it: one shared .vox stamped as a placement, 127 faces.
 -- Collision, warps and the tile grid are untouched.
 --
 -- Gen 2 only: the collision byte says which way the entrance is walked.
 local SIDE_OF = { [0x76] = "e", [0x7e] = "w" }   -- the building's face
 function Buildings.sideEntrances(S, map)
   local s = profile()
-  if not (s and s.sideCarpets and s.sideCarpets[map.tileset.id]
+  if not (s and s.standingSideDoors and s.standingSideDoors[map.tileset.id]
           and type(map.cellCollision) == "function") then return end
   local at = {}
   for _, w in ipairs(map.def.warps or {}) do
@@ -1986,9 +1984,6 @@ function Buildings.sideEntrances(S, map)
     -- every one is two cells tall; the north cell places for both
     if side and at[x .. "," .. (y + 1)] == side then
       local wall = (side == "e" and x or x + 1) * 16
-      -- 8 of its 40 pixels tuck under the wall, which some drawings inset.
-      -- Half sunk: enough to clear the ground, too thin to hide feet.
-      put("side_carpet", side == "e" and wall - 8 or wall - 32, -0.5, y * 16)
       -- a wall past the map edge is the neighbour's, and so is its door
       local ours = (side == "e" and x > 0) or (side == "w" and x < lastX)
       if ours and not served[x .. "," .. y] then

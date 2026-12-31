@@ -13,7 +13,7 @@ Crystal Voxel is an independent derivative fork of Dramatic Shape 1.9.2 for the 
 
 ## What's new
 
-- Every outdoor east and west entrance in Gen 2 now has a door and a red carpet leading to it, including gates that sit across a map edge.
+- Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.
 - The Route 15 and Route 18 gates and the Ilex Forest gate in Azalea stand as proper buildings instead of smeared walls.
 - Render side doors at east and west entrance warps even when the destination is not a gatehouse.
 - Recessed shafts and leveled crossing paths in Sprout Tower and Tin Tower.

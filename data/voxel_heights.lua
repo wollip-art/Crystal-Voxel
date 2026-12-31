@@ -3793,9 +3793,9 @@ return {
     TILESET_BATTLE_TOWER_OUTSIDE = { { 55, 56 }, { 57, 58 } },
   },
 
-  -- Outdoor tilesets whose east/west entrances get the red carpet and, where
-  -- no template carries a door, the standing one (Buildings.sideEntrances).
-  sideCarpets = {
+  -- Outdoor tilesets whose east/west entrances get a standing door where no
+  -- template carries one (Buildings.sideEntrances).
+  standingSideDoors = {
     TILESET_JOHTO = true, TILESET_JOHTO_MODERN = true, TILESET_KANTO = true,
     TILESET_PARK = true, TILESET_FOREST = true,
   },
