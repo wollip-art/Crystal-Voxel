@@ -16,6 +16,7 @@ local VoxAssets = {}
 
 local DIR = "assets/vox/"
 local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod", "kanto_tree_round_lod",
+  "ice_crystal_lod", "ice_crystal_b_lod",
   -- side entrances (Buildings.sideEntrances)
   "side_door" }
 local models = {}
@@ -156,6 +157,7 @@ local function profileForName(name)
       or name == "forest_sapling" then
     return { kind = "bg", slot = 3, foliage = name }
   end
+  if name == "cave_boulder" or name == "ice_crystal" or name == "ice_crystal_b" then return { kind = "bg", slot = 1 } end
   -- Cuttable trees use an authored two-material bark/leaf palette.
   -- A single terrain ramp would collapse brown bark into green foliage.
   if name == "crystal_cave_entrance"
@@ -403,7 +405,7 @@ function VoxAssets.revision()
     for _, n in pairs(prof.sprites or {}) do add(n) end
     for _, list in pairs(prof.buildings or {}) do
       if type(list) == "table" then
-        for _, t in ipairs(list) do add(t.vox) end
+        for _, t in ipairs(list) do add(t.vox); add(t.voxAlternate) end
       end
     end
     for _, entry in pairs(prof.tilesets or {}) do
@@ -550,6 +552,7 @@ function VoxAssets.preloadProfile()
       if type(list) == "table" then
         for _, t in ipairs(list) do
           if t.vox then names[#names + 1] = t.vox end
+          if t.voxAlternate then names[#names + 1] = t.voxAlternate end
         end
       end
     end

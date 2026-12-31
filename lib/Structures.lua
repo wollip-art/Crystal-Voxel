@@ -2359,7 +2359,10 @@ local function stairCell(S, map, data, cx, cy, s)
     end
     light = light or {uv(4.5,4.5)}
     mid = mid or light
+    local base = s.base or 0
+    rise = (h - base) / STAIR_STEPS
     local function vertex(x,y,z)
+      y = y + base
       if north then return {mx+x,y,mz+z} end
       return {mx+z,y,mz+16-x}
     end

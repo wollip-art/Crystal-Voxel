@@ -375,6 +375,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     return wallTopArt and s.class == "wall" and wallTopArt[top] or top
   end
   local function capOf(s, tile)
+    if s.storey then return not s.ownTop and wallTop and wallTop(tile) or tile end
     if not (wallTop and s.class == "wall") then return nil end
     return wallTop(tile)
   end
@@ -945,7 +946,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           -- which is right -- a sign at the waterline stands on a plot, not
           -- on the pond.
           topQuad(x0, z0, h, plainTop(s, topTile),
-                  s.art == "upright" and VOLUME_TOP_SHADE or 1,
+                  s.topShade or s.art == "upright" and VOLUME_TOP_SHADE or 1,
                   (s.class == "water") and waterPush or nil, vTop, vBot)
         end
 
@@ -1010,15 +1011,18 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
                   local front = ty
                   while front < ty + 6 do
                     local fs2 = S.shapeAt[keyOf(tx, front + 1)]
-                    if fs2 and fs2.authored and fs2.class == s.class then
+                    if fs2 and fs2.authored and fs2.class == s.class
+                       and not (s.storey and fs2.h ~= s.h) then
                       front = front + 1
                     else
                       break
                     end
                   end
-                  local fk = keyOf(tx, front - band)
+                  -- an upper storey's face starts over at its own foot
+                  local fk = keyOf(tx, front - (s.storey and band % 2 or band))
                   local fs = S.shapeAt[fk]
-                  if fs and fs.authored and fs.class == s.class then
+                  if fs and fs.authored and fs.class == s.class
+                     and not (s.storey and fs.h ~= s.h) then
                     src = S.tileAt[fk]
                   end
                   -- a cliff top's own rock lies flat; its sides wear the face
