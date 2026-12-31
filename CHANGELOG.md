@@ -11,6 +11,8 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Goldenrod's railroad lies level with the ground, with wooden sleepers and steel rails, instead of standing up as big blocks. The Magnet Train's track in both stations does too.
 - The Magnet Train is a new 3D model in both stations: a rounded body on the rails, a pointed nose with a wrap-round windscreen at each end, sunken doors and a big lit window.
 - Unown no longer stands in a white square in 3D battles, yours or the wild one, from the front or the back. The gaps inside the letters, such as the O's ring, show the map behind them too.
+- Falkner's gym in Violet City stands over a real drop: its brick walkways have edges that fall away into the dark. The twelve stone blocks are carved bird faces with a hooded brow, sunken eyes and a beak, and the back wall is stone with a plain top.
+- The Poké Ball statues in Johto's gyms and the Elite Four rooms sit in their pale cradle, with the shine on top.
 
 ## 1.20.0
 

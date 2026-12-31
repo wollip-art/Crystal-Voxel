@@ -463,6 +463,25 @@ function Structures.forMap(map)
     end
   end
 
+  -- Falkner's gym is a brick platform over a black pit. The two dark brick
+  -- rows below each walkway are the platform's own front edge, so sink them
+  -- and the black around it, and let the mesher hang that edge on every side.
+  local pit
+  if map.id == "VIOLET_GYM" and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
+    pit = { depth = 32, face = { 19, 18, 0, 0 } }
+    local drop = { class="void", art="flat", flat=true, h=-pit.depth,
+                   authored=true, pit=true }
+    for y = 0, th - 1 do
+      for x = 0, tw - 1 do
+        local id = map:tileAt(x, y)
+        if id == 0 or id == 18 or id == 19 then
+          local k = keyOf(x, y)
+          shapeAt[k], tileAt[k] = drop, 0
+        end
+      end
+    end
+  end
+
   -- Indoor warps are walkable for the game, but their two rows of
   -- door art belong on a vertical face. Match complete drawings only.
   -- Keep these overrides local to the mesh, never the collision map.
@@ -537,7 +556,7 @@ function Structures.forMap(map)
   -- AFTER the characters -- see VoxelScene -- so the southern tuft row
   -- still overdraws a walker's feet even though characters stamp over
   -- terrain.)
-  S = { shapeAt = shapeAt, tileAt = tileAt, outdoor = Map.isOutdoor(def),
+  S = { shapeAt = shapeAt, tileAt = tileAt, pit = pit, outdoor = Map.isOutdoor(def),
         hideBareRing = hullRingOnly or nil,
         ringKeep = ringKeep,   -- ring cells borrowed from a connected map
         runs = {}, skip = {}, ground = {}, doorFold = {}, objectQuads = {},

@@ -548,6 +548,18 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     push(c, { { u0, v1 }, { u1, v1 }, { u1, v0 }, { u0, v0 } }, shade)
   end
 
+  -- The edge of a platform over a pit (Structures' `pit`): its drawn front,
+  -- course by course, sinking into black.
+  local pit = S.pit
+  local function pitSide(d, tx, ty)
+    for band = 1, pit.depth / 8 do
+      local top, bottom = 1 - (band - 1) * 8 / pit.depth, 1 - band * 8 / pit.depth
+      local f = Voxel3D.FACE_SHADE[d]
+      sideQuad(d, tx * 8, ty * 8, -8 * band, 8 - 8 * band, pit.face[band], 0, 8,
+               { f * bottom, f * bottom, f * top, f * top })
+    end
+  end
+
   -- An upright piece of a tier: the `d` face at pixel columns [p0, p1) of a
   -- tile (east and west faces stand AT p0 and run the tile's full depth),
   -- from height lo to hi in 8px courses, each one uncropped tile of art.
@@ -789,7 +801,9 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           -- ground's own art
           for _, side in ipairs(SIDES) do
             local nh = heightAt(tx + side[1], ty + side[2])
-            if nh < 0 then
+            if pit and nh == -pit.depth then
+              pitSide(side[3], tx, ty)
+            elseif nh < 0 then
               if reef and inBody then shore(tx,ty,side) end
               local d = side[3]
               local lat = LATERAL[d]
@@ -808,6 +822,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
             end
           end
         end
+      elseif s and s.pit then
+        topQuad(tx * 8, ty * 8, s.h, tile, 0)       -- nothing to see down there
       elseif s and s.slope then
         tierTile(tx, ty, s)
       elseif s then
@@ -988,6 +1004,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           if s.plateauFace and slopeAt(tx + side[1], ty + side[2]) then
             tierSide(side[3], tx, ty, tx + side[1], ty + side[2],
                      s.plateauFace[tile] or tile)
+          elseif pit and nh == -pit.depth and h == 0 then
+            pitSide(side[3], tx, ty)
           elseif nh < h then
             if reef and inBody and h==0 and nh==-2 then shore(tx,ty,side) end
             local d = side[3]
