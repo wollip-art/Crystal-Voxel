@@ -16,6 +16,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The lawns in Azalea Town's gym and in Koga's room have 3D tufts of grass that sway and part around you, instead of flat drawings.
 - Waterfalls in Gold, Silver and Crystal have white rapids. Foam runs over every tier, drops down each step and churns into the pool below. When you climb with WATERFALL, or ride back down, the water parts around you and closes behind.
 - The flower beds outside Goldenrod's Flower Shop are 3D: low brick planters full of small red, pink and white flowers, instead of one tall block. Inside, the planters hold round orange and yellow blooms and leaves shaped like their tiles.
+- The left side wall of the Battle Tower is solid. A one-pixel gap in its outline used to hollow it out into black slots. The ground at its foot is path again, and the trees around it stand on grass.
 
 ## 1.20.0
 

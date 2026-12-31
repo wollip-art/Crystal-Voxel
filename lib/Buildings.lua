@@ -377,9 +377,14 @@ local function read(t, data, perRow, frontOnly)
 
   local outside = {}
   local queue, n = {}, 0
+  -- `plug` = { { x, y }, ... }: single pixels where the drawing's black
+  -- outline is broken. The flood would leak in through one and hollow out
+  -- the wall behind it, so it treats these as outline.
+  local plug = {}
+  for _, p in ipairs(t.plug or {}) do plug[p[2] * W + p[1]] = true end
   local function seed(x, y)
     local i = y * W + x
-    if not outside[i] and col[i] <= GREY then
+    if not outside[i] and col[i] <= GREY and not plug[i] then
       outside[i] = true
       n = n + 1
       queue[n] = i
