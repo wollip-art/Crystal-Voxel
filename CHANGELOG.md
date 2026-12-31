@@ -2,6 +2,13 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.
+- Counters are one level surface with clean corners. In the Dept. Stores the corner stood up as a block, and countertop was drawn up the counter's sides and across the top of the wall behind it. The sides now show the counter's own panel.
+- The Goldenrod Bike Shop's counter is counter height, with a 3D cash register on it.
+- Counter corners in the Pokémon Centers, the Battle Tower and Viridian's Trainer House are fixed too.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.

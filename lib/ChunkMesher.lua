@@ -383,6 +383,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
   -- the map draws.
   local wallTop = TileShape.wallTop(tileset.id)
   local wallTopArt = TileShape.wallTopArt(tileset.id)
+  local counterSide, counterBack = TileShape.counterSide(tileset.id)
   local function plainTop(s, top)     -- preview8t, see TileShape.wallTopArt
     return wallTopArt and s.class == "wall" and wallTopArt[top] or top
   end
@@ -930,6 +931,22 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
               local k = ty - north
               row = north
               vTop, vBot = k * 4, k * 4 + 4
+              -- a far edge keeps its full width, level with the arms' ends
+              if k == 0 and counterSide and counterBack[S.tileAt[keyOf(tx, row)]] then
+                vTop, vBot = nil, nil
+              end
+            end
+            -- A counter that names its side panel (TileShape.counterSide) says
+            -- which of its tiles are top and which are front, so an arm of
+            -- any length lies as drawn: only the front row has no top of its
+            -- own, and it shares the row above in halves, exactly like the
+            -- one-cell run it meets at the corner.
+            if counterSide and s.class == "counter" and front > north + 1 then
+              row, vTop, vBot = ty, nil, nil
+              if not counterSide[S.tileAt[keyOf(tx, front)]] and ty >= front - 1 then
+                local k = ty - (front - 1)
+                row, vTop, vBot = front - 1, k * 4, k * 4 + 4
+              end
             end
             if row < north then
               -- the whole run folded onto the face: top with the drawn
@@ -1040,6 +1057,9 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
                   end
                   -- a cliff top's own rock lies flat; its sides wear the face
                   src = s.plateauFace and s.plateauFace[src] or src
+                  if counterSide and s.class == "counter" and (d ~= 5 or src == tile) then
+                    src = counterSide[tile] or src
+                  end
                 end
                 sideQuad(d, x0, z0, y0, y1, src,
                          (band * 8 + 8) - y1, (band * 8 + 8) - y0,

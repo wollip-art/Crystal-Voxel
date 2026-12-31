@@ -379,7 +379,13 @@ function Structures.forMap(map)
         -- sweep runs north to south, so the cell above is already decided
         if wallUnder and wallUnder[tile] then
           local above = shapeAt[keyOf(tx, ty - 1)]
-          if above and above.class == "wall" then tile = wallUnder[tile] end
+          if above and above.class == "wall" then
+            local under = wallUnder[tile]
+            if type(under) == "table" then
+              under = under[tileAt[keyOf(tx, ty - 1)]] or tile
+            end
+            tile = under
+          end
         end
         local s
         if from then

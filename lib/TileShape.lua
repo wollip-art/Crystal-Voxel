@@ -1427,11 +1427,25 @@ end
 -- and built as counter there the arms went on INTO the wall. The same ids
 -- elsewhere (38 is also the counter's front corner, on open floor) keep
 -- their own shape, because they have no wall above them.
+-- The value may also be `{ [tile above] = wallTile }`, for a counter that runs
+-- up to different walls; an unlisted tile above leaves it alone.
 function TileShape.wallUnder(tilesetId)
   local s = load()
   local entry = s and s.tilesets and s.tilesets[tilesetId]
   local spec = entry and entry.wall_under
   return type(spec) == "table" and spec or nil
+end
+
+-- `counter_side = { [tile] = panel }` -- a counter seen from above draws its
+-- front panel only where a front is drawn. Its other sides wear this tile
+-- instead of the countertop stood on edge. `counter_back = { [tile] = true }`
+-- names top tiles whose drawn edge is the far one (second result).
+function TileShape.counterSide(tilesetId)
+  local s = load()
+  local entry = s and s.tilesets and s.tilesets[tilesetId]
+  local spec = entry and entry.counter_side
+  local back = entry and entry.counter_back
+  return type(spec) == "table" and spec or nil, type(back) == "table" and back or {}
 end
 
 -- iPad Edition 1.05: `support_art = <tile>` -- the plain surface a prop's

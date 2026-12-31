@@ -395,6 +395,7 @@ return {
       -- preview8q: 1/17 are walked on everywhere this tileset is used: floor, not furniture
       ground = { 1, 17 },
       counter = { 6, 10, 11, 22, 26, 27, 53, 79, 95, 129 },
+      counter_side = { [6] = 26, [10] = 26, [11] = 26, [53] = 26, [79] = 26, [95] = 26, [129] = 26 },
       stool = { 14, 15, 30, 31 },
       heights = { stool = 7 },
     },
@@ -412,7 +413,11 @@ return {
       -- preview8t: nothing hung on a wall lies on top of it
       wall_top = { [2] = 1, [3] = 1, [43] = 1, [44] = 1 },
       wall_top_art = { [2] = 1, [3] = 1, [18] = 1, [19] = 1, [43] = 1, [44] = 1, [176] = 177, [193] = 177, [194] = 177, [195] = 177, [196] = 177, [221] = 177, [222] = 177, [180] = 177, [181] = 177, [182] = 177, [183] = 177 },
-      counter = { 23, 37, 38, 53 },
+      -- the Bike Shop's counter: 8/9/24/25 the register on it, 48/49 and 7
+      -- its front
+      counter = { 23, 37, 38, 39, 53, 8, 9, 24, 25, 48, 49, 7 },
+      wall_under = { [37] = { [1] = 33 }, [39] = { [1] = 33 } },
+      counter_side = { [53] = 7, [23] = 7, [38] = 7, [8] = 7, [9] = 7, [24] = 7, [25] = 7 },
       wall = { 64, 66, 80, 82, 83, 1, 33, 93 },
       -- preview8m: Lance's room statues on their pedestals were
       -- unclassified and stood up as plain wall stubs
@@ -491,9 +496,10 @@ return {
       -- 5/47/47/21 seat rows, 60/58/58/59 base) had half its tiles
       -- unclassified and poking up as bare wall boxes among the ones
       -- already at counter height
-      counter = { 39, 54, 57, 38, 41, 47, 5, 21, 58, 59, 60 },
+      -- 50/51 are its corners, and the corner of the Trainer House desk
+      counter = { 39, 54, 57, 38, 41, 47, 5, 21, 58, 59, 60, 50, 51 },
       cutout = { 70 },
-      table = { 50, 51, 66, 67 },
+      table = { 66, 67 },
       -- preview8l: the two stools either side of the couch (same tile ids
       -- TILESET_PLAYERS_HOUSE uses for its own stools) were unclassified
       -- and stood up as wall stubs instead of seats
@@ -722,10 +728,20 @@ return {
     },
     TILESET_MART = {
       -- preview8t: nothing hung on a wall lies on top of it
-      wall_top_art = { [6] = 17, [7] = 17, [10] = 17, [14] = 17, [15] = 17, [28] = 17, [29] = 17, [44] = 17, [45] = 17, [60] = 17, [61] = 17, [73] = 17 },
+      wall_top_art = { [6] = 17, [7] = 17, [10] = 17, [14] = 17, [15] = 17, [28] = 17, [29] = 17, [44] = 17, [45] = 17, [60] = 17, [61] = 17, [73] = 17, [42] = 17, [43] = 17, [62] = 17, [63] = 17, [32] = 17, [33] = 17 },
       -- preview8i: the cream counter the clerk stands behind ($3e/$3f) is a
       -- counter, not a bookcase -- as one it rose 24px in steps
-      counter = { 62, 63, 30, 47, 26, 25, 34, 35, 36, 37, 157 },
+      -- 46/24 are the corner where the two arms of an L meet and 42/43/59 the
+      -- far end of an open one: left out, they stood as blocks on the counter
+      counter = { 62, 63, 30, 47, 26, 25, 46, 24, 42, 43, 59, 34, 35, 36, 37, 157 },
+      -- where an arm runs up to the back wall its end is drawn on the wall:
+      -- the wall carries on there and the counter stops at its foot
+      wall_under = { [42] = { [14] = 28, [17] = 73 }, [43] = { [15] = 29, [17] = 73 } },
+      -- every side wears the drawn wood panel, not the countertop on edge
+      counter_side = { [62] = 26, [63] = 26, [30] = 26, [47] = 26, [46] = 26,
+                       [42] = 26, [43] = 26, [59] = 26 },
+      -- 59 is a counter's far edge, 30 its near one
+      counter_back = { [59] = true },
       -- preview8m: Celadon Dept Store 4F's checked rug floor was
       -- unclassified and rose as a wall stub
       -- preview8q: 72 are walked on everywhere this tileset is used: floor, not furniture
@@ -892,6 +908,7 @@ return {
       -- and the arm that runs north from its east end ($0F, the cream bar
       -- with blue edges) -- it stood as a 16px wall, not a counter
       counter = { 52, 12, 36, 70, 71, 15 },
+      counter_side = { [52] = 36, [12] = 36, [15] = 36 },
       -- preview8c: where that arm crosses the back wall's row it is drawn
       -- on the wall -- a wall there, not a counter poking into it
       when_above = { [15] = { { above = { 2 }, class = "wall" } } },
@@ -6347,6 +6364,10 @@ return {
         tiles = { { 64, 65 }, { 66, 67 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
+      { id = "station_planter_mid", vox = "station_planter_mid",
+        tiles = { { 80, 81 }, { 82, 83 }, { 84, 85 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       { id = "gym_planter_blue", vox = "gym_planter_blue",
         tiles = { { 80, 81 }, { 84, 85 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
@@ -6398,6 +6419,11 @@ return {
       -- </furniture>
     },
     TILESET_CHAMPIONS_ROOM = {
+      -- the Bike Shop's cash register, standing on its counter
+      { id = "bike_register", vox = "bike_register",
+        tiles = { { 8, 9 }, { 24, 25 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- <furniture> preview8s: models folded from the tile art (furn.py)
       { id = "bike_shelf_wall", vox = "bike_shelf", atEdge = "north", backWall = 2,
         tiles = { { 37, 38, 38, 39 }, { 54, 55, 55, 58 }, { 34, 35, 35, 36 }, { 50, 51, 51, 52 } },
@@ -6736,6 +6762,16 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the planters on 1F and 6F, and the ones along the roof's railing:
+      -- a box with leaves in it, a little lower than a character
+      { id = "mart_planter", vox = "mart_planter",
+        tiles = { { 74, 75 }, { 8, 9 }, { 137, 138 }, { 167, 168 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "roof_planter", vox = "roof_planter",
+        tiles = { { 131, 132, 133, 134 }, { 147, 148, 148, 149 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- the glass case along the front of the 5F counters (Celadon, Goldenrod)
       { id = "mart_glass_case", vox = "mart_glass_case",
         tiles = { { 12, 13 }, { 14, 15 }, { 28, 29 } },
