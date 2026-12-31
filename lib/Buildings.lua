@@ -1931,7 +1931,8 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
     rise = .91 + (seed%13)*.016
     tint = .88 + (seed%9)*.02
   end
-  Buildings.stamp(S, map, {}, tx, ty, bw, bh, t)
+  -- `overWater`: the tiles stay water and the model just stands in them
+  if not t.overWater then Buildings.stamp(S, map, {}, tx, ty, bw, bh, t) end
   -- a boulder on a cave's upper storey: the rock under it is solid, so its
   -- tiles go back to the mesher as that storey's floor
   local lift = 0
@@ -2316,19 +2317,25 @@ function Buildings.stamp(S, map, quads, tx, ty, bw, bh, t)
   end
 
   -- Avoid falling back to a different map-wide path colour on either
-  -- side of a forest. Use Johto grass only if the atlas contains it.
+  -- side of a forest: a template may name the `ground` its drawing stands
+  -- on. Used only if the map draws that tile, or the atlas has no art for it.
+  local own = t and t.ground
   if t and (t.id == "gen2_tree_tall" or t.id == "gen2_tree_short")
      and map.tileset.id == "TILESET_JOHTO" then
-    if S.hasPineGrass == nil then
-      S.hasPineGrass = false
+    own = 5
+  end
+  if own then
+    S.drawsTile = S.drawsTile or {}
+    if S.drawsTile[own] == nil then
+      S.drawsTile[own] = false
       for _, tile in ipairs(map.def.blocks or {}) do
         for _, id in ipairs(map.tileset.blocks[tile + 1] or {}) do
-          if id == 5 then S.hasPineGrass = true break end
+          if id == own then S.drawsTile[own] = true break end
         end
-        if S.hasPineGrass then break end
+        if S.drawsTile[own] then break end
       end
     end
-    if S.hasPineGrass then best = 5 end
+    if S.drawsTile[own] then best = own end
   end
   for r = 0, bh - 1 do
     for c = 0, bw - 1 do

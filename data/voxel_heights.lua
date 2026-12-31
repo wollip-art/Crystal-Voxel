@@ -289,6 +289,7 @@ return {
                  west = { tiles = { 39, 54, 30 }, art = 39 } },
       face = 55,   -- the rock face, for sides where only top art is drawn
       plain = 17,  -- and the rock on top, where only face art is drawn
+      pool = 10,   -- how far below its banks a pool up in the rock lies
     },
   },
 
@@ -482,7 +483,7 @@ return {
     },
     TILESET_PARK = {
       -- Preview16: flat water and a low masonry basin, independent of WALL collision.
-      water = { 20 },
+      water = { 20, 95, 128, 129, 144, 145 },
       bed = { 21 },
       -- The path's north-south log edging (5), drawn from above. Unlisted it
       -- was a full wall, twice the height of the same logs running east-west.
@@ -3989,6 +3990,73 @@ return {
       { id = "park_border_tree", vox = "tree_large_kanto_day", voxPitch = -1,
         tiles = { { 12, 13, 14, 15 }, { 28, 29, 30, 31 },
                   { 44, 45, 46, 47 }, { 60, 61, 62, 63 } },
+        ground = 1,
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- National Park's furniture. As `post` cut-outs and detected volumes
+      -- the bent-cane hoops were brown lumps, the benches barrels, the
+      -- boards little houses and the flower bed had holes through it.
+      -- The hoops stand on the grass side of the log edging.
+      { id = "park_hoop_south", vox = "park_hoop_south", voxScale = 0.5, ground = 1,
+        tiles = { { 37, 38 }, { 53, 54 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_hoop_ew", vox = "park_hoop_ew", voxScale = 0.5, ground = 1,
+        tiles = { { 35, 36 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_hoop_ns4", vox = "park_hoop_ns4", voxScale = 0.5, ground = 1,
+        tiles = { { 27 }, { 67 }, { 67 }, { 83 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_hoop_ns3", vox = "park_hoop_ns3", voxScale = 0.5, ground = 1,
+        tiles = { { 27 }, { 67 }, { 83 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_5", vox = "park_log", voxScale = 0.5,
+        tiles = { { 5 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_43", vox = "park_log", voxScale = 0.5,
+        tiles = { { 43 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_51", vox = "park_log", voxScale = 0.5,
+        tiles = { { 51 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_log_52", vox = "park_log", voxScale = 0.5,
+        tiles = { { 52 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_bench", vox = "park_bench", voxScale = 0.5,
+        tiles = { { 7, 8, 9, 10 }, { 23, 24, 25, 26 }, { 39, 40, 41, 42 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_sign", vox = "park_sign",
+        tiles = { { 69, 70 }, { 85, 86 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_bin", vox = "park_bin", voxScale = 0.5,
+        tiles = { { 90, 91 }, { 19, 130 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_urn", vox = "park_urn", voxScale = 0.5,
+        tiles = { { 76, 77, 78 }, { 92, 93, 94 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "park_flower_bed", vox = "park_flower_bed",
+        tiles = { { 55, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 56, 57 },
+                  { 71, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 1, 3, 3, 73 },
+                  { 71, 3, 3, 3, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 3, 3, 1, 3, 73 },
+                  { 87, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 88, 89 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the ripple in the middle of the pool: a fountain standing in the
+      -- water, which keeps its own surface (`overWater`)
+      { id = "park_fountain", vox = "park_fountain", voxScale = 0.5, overWater = true,
+        voxOffset = { -4, -2, -4 },
+        tiles = { { 128, 129 }, { 144, 145 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
     },
@@ -6707,6 +6775,14 @@ return {
         depth = 8, zLead = 4,
         slab = 4, frontEave = 4,
       },
+      -- a cliff one cell across its top is a boulder in the way, not a
+      -- cliff (Route 19's rockfall): at full height each stood as a cube
+      -- that hid the path behind it
+      { id = "kanto_rubble", vox = "kanto_rubble",
+        tiles = { { 30, 1, 1, 2 }, { 39, 17, 17, 36 }, { 39, 17, 17, 36 },
+                  { 54, 55, 55, 52 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- the wooden posts, one model each: two abreast and stacked (Fuchsia,
       -- Viridian, Route 13) the detector read them as one solid block
       { id = "kanto_wood_post", vox = "kanto_wood_post",
@@ -6742,6 +6818,7 @@ return {
       {
         id = "gen2_cut_tree",
         vox = "crystal_cut_tree",
+        ground = 44,
         tiles = {
           { 45, 46 },
           { 61, 62 },
@@ -6755,6 +6832,8 @@ return {
         id = "gen2_kanto_tree",
         vox = "kanto_tree_round",
         voxPitch = -1,
+        -- its drawing is on grass; a vote paved the ground beside a road
+        ground = 44,
         tiles = {
           { 64, 65 },
           { 80, 81 },

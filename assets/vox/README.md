@@ -76,3 +76,9 @@ Gen 2 preview8q: `lab_*`, `academy_*`, `house_*`, `home_*`, `room_*`, `office_*`
 `mansion_*`, `trad_*`, `ship_*` and `gate_*` are furniture folded from the tile
 art. Their templates sit between the <furniture> markers in
 `data/voxel_heights.lua`.
+
+`park_*` is National Park's furniture and `kanto_rubble` Route 19's boulders,
+built from the tile art. All but `park_sign`, `park_flower_bed` and
+`kanto_rubble` use half-pixel voxels (`voxScale = 0.5`). Two more template
+fields: `ground = <tile>` names the ground a model stands on instead of voting
+for it, and `overWater = true` stands a model in water that keeps its surface.

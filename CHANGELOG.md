@@ -30,6 +30,12 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The tall caves have all their levels: Silver Cave rooms 2 and 3, Mt. Mortar 1F, Burned Tower's basement, Tohjo Falls and Whirl Islands B2F. Their upper lakes sit higher too, with waterfalls dropping in steps, and the camera climbs with you.
 - Ice Path is rebuilt: raised snow floors with stairs, round ice rocks and low hop ledges, instead of tall broken-looking towers.
 - 3D battles in caves are staged on the level you are standing on.
+- National Park is properly furnished: log edging with bent-cane hoops, slatted benches people sit on, notice boards, a litter bin, a stone urn, a raised flower bed full of flowers and a fountain in the pool. They used to be brown lumps, barrels and little houses, and the flower bed had holes through it.
+- Trees in National Park and Kanto always stand on grass, instead of on grey ground or a patch of the road beside them.
+- Route 19's rockfall is a row of low, stepped boulders you can see over, instead of tall cubes.
+- The lake in Cinnabar's crater sits up in the rock where you can see it, instead of at the bottom of a dry-looking pit.
+- Route 20's brick path up to the Seafoam Gym lies flat instead of standing up as a block.
+- The block of rock standing in the sea beside Lavender Town, seen from Route 12, is gone.
 
 ## 1.19.0
 

@@ -312,6 +312,16 @@ function Structures.forMap(map)
   local tw2, th2 = tw, th
   local indoorVoid = not Map.isOutdoor(def)
   local nextDoor = indoorVoid and {} or ringNeighbours(map)
+  -- Out at sea the neighbour's rock border stays out of the corner: it stood
+  -- there as a slab of its own in the water (Lavender's, from Route 12).
+  local function allWater(block)
+    for _, t in ipairs(block or {}) do
+      if not (shapes[t] and shapes[t].class == "water") then return false end
+    end
+    return block ~= nil
+  end
+  local ownSea = allWater(borderBlk)
+  for _, n in ipairs(nextDoor) do n.sea = allWater(n.block) end
   local function tileLookup(tx, ty)
     if tx >= 0 and ty >= 0 and tx < tw2 and ty < th2 then
       return map:tileAt(tx, ty)
@@ -332,7 +342,7 @@ function Structures.forMap(map)
              and (corner or not hullRingOnly) and not n.opens(nx, ny) then
             return n.floor, n, nx, ny
           end
-        elseif corner and n.block then
+        elseif corner and n.block and not (ownSea and not n.sea) then
           return n.block[(ny % 4) * 4 + (nx % 4) + 1] or 0, n, nx, ny
         end
       end
@@ -533,9 +543,21 @@ function Structures.forMap(map)
   -- Celadon Mansion is the case that found it: all four of its
   -- staircases are door tiles, so `stair_e` / `stair_down_w` pins there
   -- silently did nothing and the flights stayed painted on the floor.
+  --
+  -- Gen 2 pours Kanto's brick paths and piers out of the ladder byte ($72),
+  -- which counts as a door: under a cliff the path folded up row after row
+  -- into a waist-high block (Route 20, up to the Seafoam Gym). Outdoors that
+  -- byte is a door only where there is a warp.
+  local warpAt = nil
+  if S.outdoor and V.require("Gen2").active() then
+    warpAt = {}
+    for _, w in ipairs(def.warps or {}) do warpAt[w.x .. "," .. w.y] = true end
+  end
   for cy = math.floor(y0 / 2), math.floor(y1 / 2) do
     for cx = math.floor(x0 / 2), math.floor(x1 / 2) do
-      if map.doorTiles[map:cellTile(cx, cy)] then
+      local byte = map:cellTile(cx, cy)
+      if map.doorTiles[byte]
+         and not (warpAt and byte == 0x72 and not warpAt[cx .. "," .. cy]) then
         local northK = keyOf(cx * 2, cy * 2 - 1)
         local ns = shapeAt[northK]
         if ns and ns.art == "upright" then
