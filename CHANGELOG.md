@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- Waterfalls in Gold, Silver and Crystal have white rapids. Foam runs over every tier, drops down each step and churns into the pool below. When you climb with WATERFALL, or ride back down, the water parts around you and closes behind.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.

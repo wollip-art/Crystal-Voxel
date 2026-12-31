@@ -679,6 +679,7 @@ function BattleScene.render(state, arena, textures, token, drawActors)
                 cards, drawActors and nil or token,
                 host, neighbors, water, nbWater, groundY,
                 drawActors ~= nil)
+  if not discs then V.require("Waterfall").step(host) end
 
   -- An opaque void either way. Outdoors the camera is low enough that the
   -- horizon is genuinely in frame, so it is sky; indoors it is the dark end
@@ -763,6 +764,7 @@ function BattleScene.render(state, arena, textures, token, drawActors)
                      Mat4.translate(nb.ox, 0, nb.oy))
       end
     end
+    V.require("Waterfall").draw(host)
     -- Only the staged actors belong in the battle view.
     end
     -- grass and flowers ride the same camera-ward pull the free-roam pass

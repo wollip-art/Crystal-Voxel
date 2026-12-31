@@ -180,6 +180,7 @@ end
 local ROCKS = { strength_boulder = true, smash_rock = true }
 local RockSmash = V.require("RockSmash")
 local TreeDance = V.require("TreeDance")
+local Waterfall = V.require("Waterfall")
 local ODD_TREE = TreeDance.MODEL
 
 local function mixColor(a, b, t)
@@ -1473,6 +1474,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
 
   local posed, me = posesOf(state, spriteColors)
   followStorey(state.map, me)
+  Waterfall.step(state.map, me)
 
   -- The first-person rig, built (or blended) for this frame and handed to
   -- Voxel3D BEFORE either pass runs: the sun's box is fitted around this
@@ -1637,7 +1639,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
       drawCast(state, posed, atlasFor)
     end)
   end
-
+  Waterfall.draw(state.map)
 
   -- Sprite sheets from here to the figure pass: their texture coordinates
   -- mean nothing to the tileset-shaped glass mask, so the glass is off or
