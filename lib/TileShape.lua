@@ -550,7 +550,213 @@ local function crystalFlightAt(map, tile, tx, ty)
   return nil
 end
 
+-- Cliff tops, their rims and cave mouths (data/voxel_heights.lua `plateaus`).
+-- Built once per map object: cell key -> shape.
+local plateauCache = setmetatable({}, { __mode = "k" })
+local plateauShapes = {}
+
+local function plateauShape(h, faces, front)
+  local s = plateauShapes[h]
+  if not s then
+    -- a class per height: the mesher folds a column's art across a run of
+    -- one class, and two terraces are two runs
+    s = { class = "plateau" .. h, h = h, art = "upright", flat = false,
+          authored = true, plateauFace = faces, plateauFront = front }
+    plateauShapes[h] = s
+  end
+  return s
+end
+
+local function tileSet(list)
+  local set = {}
+  for _, t in ipairs(list or {}) do set[t] = true end
+  return set
+end
+
+local function buildPlateaus(map)
+  local s = load()
+  local spec = s and s.plateaus and s.plateaus[map.tileset.id]
+  if not (spec and gen2Active() and map.inBounds and map.isWalkableCell
+          and map.widthCells and map.heightCells) then return false end
+  local top, rim, cave = tileSet(spec.top), tileSet(spec.rim), tileSet(spec.cave)
+  local south = tileSet(spec.south)
+  local faces = {}
+  for t in pairs(top) do faces[t] = spec.face end
+  local front = {}   -- face-on art -> the plain rock lying behind it
+  for t in pairs(south) do front[t] = spec.plain end
+  for t in pairs(cave) do front[t] = spec.plain end
+  -- slope art left on a level cell (an inside corner) is neither top nor face
+  for t in pairs(rim) do
+    if not top[t] and not south[t] then
+      front[t], faces[t] = spec.plain, spec.face
+    end
+  end
+  local function key(cx, cy) return cy * 4096 + cx end
+  local function drawnIn(set, cx, cy, any)
+    for dy = 0, 1 do
+      for dx = 0, 1 do
+        local hit = set[map:tileAt(cx * 2 + dx, cy * 2 + dy)] or false
+        if hit == (any or false) then return hit end
+      end
+    end
+    return not any
+  end
+
+  -- the tops, as connected groups of cells
+  local groupOf, groups = {}, {}
+  local function isTop(cx, cy)
+    return map:inBounds(cx, cy) and map:isWalkableCell(cx, cy)
+           and drawnIn(top, cx, cy)
+  end
+  for y = 0, map.heightCells - 1 do
+    for x = 0, map.widthCells - 1 do
+      if not groupOf[key(x, y)] and isTop(x, y) then
+        local group = { tier = 0 }
+        groups[#groups + 1] = group
+        local function visit(cx, cy)
+          local k = key(cx, cy)
+          if not groupOf[k] and isTop(cx, cy) then
+            groupOf[k] = group
+            group[#group + 1] = { cx, cy }
+          end
+        end
+        visit(x, y)
+        local i = 1
+        while group[i] do
+          local cx, cy = group[i][1], group[i][2]
+          i = i + 1
+          visit(cx - 1, cy); visit(cx + 1, cy)
+          visit(cx, cy - 1); visit(cx, cy + 1)
+        end
+      end
+    end
+  end
+  if #groups == 0 then return false end
+
+  -- a top whose own face looks down on another top is a terrace above it
+  local over = {}
+  for _, look in ipairs({ { 0, 1, south }, { 1, 0, tileSet(spec.east) },
+                          { -1, 0, tileSet(spec.west) } }) do
+    local dx, dy, set = look[1], look[2], look[3]
+    for _, group in ipairs(groups) do
+      for _, c in ipairs(group) do
+        local cx, cy = c[1] + dx, c[2] + dy
+        local lower = groupOf[key(cx + dx, cy + dy)]
+        if lower and lower ~= group and not groupOf[key(cx, cy)]
+           and drawnIn(set, cx, cy, true) then
+          over[#over + 1] = { group, lower }
+        end
+      end
+    end
+  end
+  for _ = 1, 3 do      -- bounded: contradictory art must not climb forever
+    for _, pair in ipairs(over) do
+      pair[1].tier = math.min(3, math.max(pair[1].tier, pair[2].tier + 1))
+    end
+  end
+  -- a rim two terraces share is the higher one's face
+  for i, group in ipairs(groups) do group.order = i end
+  table.sort(groups, function(a, b)
+    if a.tier ~= b.tier then return a.tier < b.tier end
+    return a.order < b.order
+  end)
+
+  local out = { drawn = {}, south = south, cells = {}, northCells = {} }
+  for t in pairs(rim) do out.drawn[t] = true end
+  for t in pairs(cave) do out.drawn[t] = true end
+  for _, group in ipairs(groups) do
+    local shape = plateauShape(spec.height + group.tier * spec.step, faces, front)
+    for _, c in ipairs(group) do
+      for dy = -1, 1 do
+        for dx = -1, 1 do
+          local cx, cy = c[1] + dx, c[2] + dy
+          local k = key(cx, cy)
+          if dx == 0 and dy == 0 then
+            out.cells[k] = shape
+          elseif not groupOf[k] and map:inBounds(cx, cy)
+             and not map:isWaterCell(cx, cy)
+             and not gen2LedgeCell(map, cx, cy)
+             -- a cave mouth is walked INTO, so it alone may be floor
+             and (not map:isWalkableCell(cx, cy) or drawnIn(cave, cx, cy)) then
+            -- a face drawn NORTH of this top is some other cliff's
+            if dy < 0 then
+              if not out.cells[k] then out.northCells[k] = shape end
+            else
+              out.cells[k] = shape
+            end
+          end
+        end
+      end
+    end
+  end
+
+  -- the sides: a rim cell with its cliff on one hand and lower ground on the
+  -- other steps down in tiers from the top to whatever lies beyond it
+  local slopes = spec.slopes or {}
+  local sides = {}
+  for name, side in pairs(slopes) do
+    sides[#sides + 1] = { name = name, out = name == "east" and 1 or -1,
+                          tiles = tileSet(side.tiles), art = side.art }
+  end
+  local function sloped(cx, cy)
+    local k = key(cx, cy)
+    local mine = out.cells[k] or out.northCells[k]
+    if not mine or groupOf[k] or drawnIn(cave, cx, cy, true) then return nil end
+    for _, side in ipairs(sides) do
+      local inner = key(cx - side.out, cy)
+      local behind = map:inBounds(cx - side.out, cy)
+                     and (out.cells[inner] or out.northCells[inner])
+      if behind and behind.h == mine.h and drawnIn(side.tiles, cx, cy, true) then
+        local ox = cx + side.out
+        local beyond = map:inBounds(ox, cy) and out.cells[key(ox, cy)]
+        -- another rim out there falls to the ground between the two
+        local floor = 0
+        if beyond then
+          local rimmed = false
+          for _, other in ipairs(sides) do
+            if other.out ~= side.out and not groupOf[key(ox, cy)]
+               and drawnIn(other.tiles, ox, cy, true) then rimmed = true end
+          end
+          if not rimmed then floor = beyond.h end
+        end
+        if floor < mine.h then
+          return { class = "plateauslope", h = mine.h, art = "upright",
+                   flat = false, authored = true, slope = side.out,
+                   slopeBase = floor, slopeArt = side.art,
+                   slopeFace = spec.face }
+        end
+      end
+    end
+  end
+  local ramps = {}
+  for _, cells in ipairs({ out.cells, out.northCells }) do
+    for k in pairs(cells) do
+      ramps[k] = ramps[k] or sloped(k % 4096, math.floor(k / 4096))
+    end
+  end
+  for k, shape in pairs(ramps) do
+    out.cells[k] = shape
+    out.northCells[k] = nil
+  end
+  return out
+end
+
+local function plateauAt(map, tile, tx, ty)
+  local p = plateauCache[map]
+  if p == nil then
+    p = buildPlateaus(map)
+    plateauCache[map] = p
+  end
+  if not (p and p.drawn[tile]) then return nil end
+  local cx, cy = math.floor(tx / 2), math.floor(ty / 2)
+  if not map:inBounds(cx, cy) then return nil end
+  local k = cy * 4096 + cx
+  return p.cells[k] or (not p.south[tile] and p.northCells[k]) or nil
+end
+
 function TileShape.at(map, shapes, tile, tx, ty)
+  local plateau = plateauAt(map, tile, tx, ty)
+  if plateau then return plateau end
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
   local s = shapes[tile]
@@ -1017,6 +1223,8 @@ function TileShape.invalidate()
   figCache = {}
   mntCache = {}
   bgCache = {}
+  plateauCache = setmetatable({}, { __mode = "k" })
+  plateauShapes = {}
 end
 
 return TileShape
