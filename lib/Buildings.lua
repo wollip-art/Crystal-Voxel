@@ -377,9 +377,14 @@ local function read(t, data, perRow, frontOnly)
 
   local outside = {}
   local queue, n = {}, 0
+  -- `plug` = { { x, y }, ... }: single pixels where the drawing's black
+  -- outline is broken. The flood would leak in through one and hollow out
+  -- the wall behind it, so it treats these as outline.
+  local plug = {}
+  for _, p in ipairs(t.plug or {}) do plug[p[2] * W + p[1]] = true end
   local function seed(x, y)
     local i = y * W + x
-    if not outside[i] and col[i] <= GREY then
+    if not outside[i] and col[i] <= GREY and not plug[i] then
       outside[i] = true
       n = n + 1
       queue[n] = i
@@ -1957,12 +1962,15 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
     end
   end
   S.voxPlacements = S.voxPlacements or {}
-  -- `voxUnder`: a flat model the main one rises through, flush with the floor
+  -- `voxUnder`: a flat model the main one rises through, flush with the
+  -- floor; `voxUnderAt` starts it that many pixels east and south
   if t.voxUnder then
     local under, m = VoxAssets.quads(t.voxUnder)
     if under and #under > 0 then
       S.voxPlacements[#S.voxPlacements + 1] = {
-        quads = under, ox = tx * 8, oy = lift - 0.9, oz = ty * 8, scale = 1,
+        quads = under, ox = tx * 8 + (t.voxUnderAt and t.voxUnderAt[1] or 0),
+        oy = lift - 0.9, oz = ty * 8 + (t.voxUnderAt and t.voxUnderAt[2] or 0),
+        scale = 1,
         width = m.sx, depth = m.sy, height = m.sz,
       }
     end
@@ -1983,6 +1991,24 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
     cx = tx * 8 + bw * 4,
   }
   return true
+end
+
+-- Models stood on a named map by position instead of by drawing (profile
+-- `placedModels`): walls outside a room's edge, where there are no tiles to
+-- match, and floor plates. No tile is claimed, so collision and the ground
+-- under them are untouched.
+function Buildings.placeModels(S, map)
+  local s = profile()
+  for _, p in ipairs(s and s.placedModels and s.placedModels[map.id] or {}) do
+    local quads, m = VoxAssets.quads(p.vox)
+    if quads and #quads > 0 then
+      S.voxPlacements = S.voxPlacements or {}
+      S.voxPlacements[#S.voxPlacements + 1] = {
+        quads = quads, ox = p[1], oy = p[2], oz = p[3], scale = 1,
+        rotation = p.rotation, width = m.sx, depth = m.sy, height = m.sz,
+      }
+    end
+  end
 end
 
 -- An outdoor entrance walked into from the east or west whose wall no
@@ -2148,6 +2174,7 @@ function Buildings.build(S, map, data, perRow)
   -- before any map mesh bakes UVs (see VoxAssets.preloadProfile)
   pcall(VoxAssets.preloadProfile)
   V.require("KantoCliffs").build(S, map, Buildings.stamp)
+  Buildings.placeModels(S, map)
   if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
 

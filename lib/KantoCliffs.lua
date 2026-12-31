@@ -5,7 +5,7 @@
 -- rock, so each cell of one (TileShape's plateaus) is a model too, cut from
 -- those same nine ledge pieces: one course of them per 8px layer, each course
 -- set back from the one below, level Johto ground on top. A cave mouth is
--- Johto's own arch at the back of a notch in the wall.
+-- Johto's own rocky outcrop, sunk into the wall (tools/cave_mouth.py).
 --
 -- What a cell looks like depends only on the heights of the 3x3 cells round
 -- it. data/kanto_cliffs.lua holds every such neighbourhood in Kanto, meshed
@@ -150,6 +150,7 @@ function KantoCliffs.build(S, map, stamp)
   local at = KantoCliffs.reader(map, ring)
   local w, h = map.def.width * 2, map.def.height * 2
   local arch, archModel = VoxAssets.quads("crystal_cave_entrance")
+  local floor, floorModel = VoxAssets.quads("crystal_cave_floor")
   local placed = {}
   for cy = -ring, h + ring - 1 do
     for cx = -ring, w + ring - 1 do
@@ -175,9 +176,15 @@ function KantoCliffs.build(S, map, stamp)
     end
     if cell.mouth then
       S.voxPlacements[#S.voxPlacements + 1] = {
-        quads = arch, ox = cx * 16, oy = 0, oz = cy * 16, scale = 1,
+        quads = arch, ox = (cx - 1) * 16, oy = 0, oz = (cy - 1) * 16, scale = 1,
         width = archModel.sx, depth = archModel.sy, height = archModel.sz,
       }
+      if floor then
+        S.voxPlacements[#S.voxPlacements + 1] = {
+          quads = floor, ox = cx * 16, oy = -0.9, oz = cy * 16, scale = 1,
+          width = floorModel.sx, depth = floorModel.sy, height = floorModel.sz,
+        }
+      end
     end
   end
 end

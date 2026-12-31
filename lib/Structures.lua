@@ -379,7 +379,13 @@ function Structures.forMap(map)
         -- sweep runs north to south, so the cell above is already decided
         if wallUnder and wallUnder[tile] then
           local above = shapeAt[keyOf(tx, ty - 1)]
-          if above and above.class == "wall" then tile = wallUnder[tile] end
+          if above and above.class == "wall" then
+            local under = wallUnder[tile]
+            if type(under) == "table" then
+              under = under[tileAt[keyOf(tx, ty - 1)]] or tile
+            end
+            tile = under
+          end
         end
         local s
         if from then
@@ -452,6 +458,25 @@ function Structures.forMap(map)
           end
         elseif masonry[id] then
           shapeAt[k]=stone
+        end
+      end
+    end
+  end
+
+  -- Falkner's gym is a brick platform over a black pit. The two dark brick
+  -- rows below each walkway are the platform's own front edge, so sink them
+  -- and the black around it, and let the mesher hang that edge on every side.
+  local pit
+  if map.id == "VIOLET_GYM" and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
+    pit = { depth = 32, face = { 19, 18, 0, 0 } }
+    local drop = { class="void", art="flat", flat=true, h=-pit.depth,
+                   authored=true, pit=true }
+    for y = 0, th - 1 do
+      for x = 0, tw - 1 do
+        local id = map:tileAt(x, y)
+        if id == 0 or id == 18 or id == 19 then
+          local k = keyOf(x, y)
+          shapeAt[k], tileAt[k] = drop, 0
         end
       end
     end
@@ -531,7 +556,7 @@ function Structures.forMap(map)
   -- AFTER the characters -- see VoxelScene -- so the southern tuft row
   -- still overdraws a walker's feet even though characters stamp over
   -- terrain.)
-  S = { shapeAt = shapeAt, tileAt = tileAt, outdoor = Map.isOutdoor(def),
+  S = { shapeAt = shapeAt, tileAt = tileAt, pit = pit, outdoor = Map.isOutdoor(def),
         hideBareRing = hullRingOnly or nil,
         ringKeep = ringKeep,   -- ring cells borrowed from a connected map
         runs = {}, skip = {}, ground = {}, doorFold = {}, objectQuads = {},
@@ -2505,6 +2530,8 @@ local function stairCell(S, map, data, cx, cy, s)
     rise = (h - base) / STAIR_STEPS
     local function vertex(x,y,z)
       y = y + base
+      if s.away then return {mx+16-x,y,mz+16-z} end
+      if s.class == "stair_down_w" then return {mx+16-z,y,mz+x} end
       if north then return {mx+x,y,mz+z} end
       return {mx+z,y,mz+16-x}
     end
@@ -2529,8 +2556,20 @@ local function stairCell(S, map, data, cx, cy, s)
     end
     local flank = s.nosing and dark or mid
     if s.well then
-      strip(-1,17,0,-1,0); strip(-1,0,0,0,16); strip(16,17,0,0,16)
-      -- steps down towards the viewer; every quad faces into the hole
+      strip(-1,17,0,-1,0)
+      -- a doorway's own jambs are the outline of the sides
+      if not s.arch then strip(-1,0,0,0,16); strip(16,17,0,0,16) end
+      -- on the room's south edge there is no floor in front to hide the
+      -- hole's outside: close it off in the black of the void
+      if map.inBounds and not map:inBounds(cx, cy + 1) then
+        surface({mx-1,-s.well-1,mz+16.1},{mx+17,-s.well-1,mz+16.1},
+                {mx+17,0,mz+16.1},{mx-1,0,mz+16.1},dark,0)
+      end
+      -- the wall across the hole from the camera catches the light; the
+      -- run turns with the flight, so which side that is does too
+      local left = s.class == "stair_down_w" and 0.85 or 0.6
+      local right = s.class == "stair_down_e" and 0.85 or 0.6
+      -- steps down along the run; every quad faces into the hole
       local drop = s.well / STAIR_STEPS
       for i=0,3 do
         local back,front=i*4,i*4+4
@@ -2539,9 +2578,21 @@ local function stairCell(S, map, data, cx, cy, s)
         surface(vertex(0,y,back),vertex(16,y,back),vertex(16,y,front),vertex(0,y,front),light,fade)
         if i<3 then nosing(y,front) end
         surface(vertex(0,y,back),vertex(16,y,back),vertex(16,above,back),vertex(0,above,back),mid,fade)
-        surface(vertex(0,y,front),vertex(0,y,back),vertex(0,0,back),vertex(0,0,front),mid,0.6*fade)
-        surface(vertex(16,y,back),vertex(16,y,front),vertex(16,0,front),vertex(16,0,back),mid,0.6*fade)
+        surface(vertex(0,y,front),vertex(0,y,back),vertex(0,0,back),vertex(0,0,front),mid,left*fade)
+        surface(vertex(16,y,back),vertex(16,y,front),vertex(16,0,front),vertex(16,0,back),mid,right*fade)
         if i==3 then surface(vertex(16,y,16),vertex(0,y,16),vertex(0,0,16),vertex(16,0,16),mid,0.3) end
+      end
+      if s.arch then
+        -- the doorway: two jambs and a back, one voxel thick, all dark
+        local function slab(xa, xb, za, zb)
+          local lo, hi = -s.well, s.arch
+          surface(vertex(xa,hi,za),vertex(xb,hi,za),vertex(xb,hi,zb),vertex(xa,hi,zb),dark,1)
+          surface(vertex(xb,lo,za),vertex(xa,lo,za),vertex(xa,hi,za),vertex(xb,hi,za),dark,1)
+          surface(vertex(xa,lo,zb),vertex(xb,lo,zb),vertex(xb,hi,zb),vertex(xa,hi,zb),dark,0.7)
+          surface(vertex(xa,lo,za),vertex(xa,lo,zb),vertex(xa,hi,zb),vertex(xa,hi,za),dark,0.8)
+          surface(vertex(xb,lo,zb),vertex(xb,lo,za),vertex(xb,hi,za),vertex(xb,hi,zb),dark,0.8)
+        end
+        slab(0,1,0,16); slab(15,16,0,16); slab(1,15,15,16)
       end
       return
     end
@@ -4242,12 +4293,15 @@ local CLUMP_RISE = 0.7
 -- no blade is cut at the tile seam; the top tile is plain ground. One slab
 -- per clump, at the front of the cell: a second one behind it would cross
 -- the leaned-back character cards at face height.
-local function grassTemplate(map, data, tileId, upperId)
+-- `lawn` (a tileset entry's `tuft_lawn`) is the height per art row of a
+-- decorative indoor lawn, lower than tall grass so it leaves the people
+-- standing in it visible.
+local function grassTemplate(map, data, tileId, upperId, lawn)
   local perRow = map.tileset.tilesPerRow or 16
   local atlasW = map.tileset.imageWidth or 128
   local atlasH = map.tileset.imageHeight or 48
   local rows = upperId and 16 or 8
-  local rise = upperId and CLUMP_RISE or 1
+  local rise = lawn or (upperId and CLUMP_RISE) or 1
 
   -- atlas origin of the tile that art row `py` is drawn in, offset so that
   -- origin + py is always the row's own texel
@@ -4339,6 +4393,7 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
   local entry = okP and type(prof) == "table" and prof.tilesets
                 and prof.tilesets[map.tileset.id]
   local upper = entry and entry.grass_upper or {}
+  local lawn = entry and entry.tuft_lawn or nil
   for ty = y0, y1 do
     for tx = x0, x1 do
       Budget.tick()
@@ -4354,7 +4409,7 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
         local tileId = S.tileAt[k]
         local tpl = templates[tileId]
         if not tpl then
-          tpl = grassTemplate(map, data, tileId, upper[tileId])
+          tpl = grassTemplate(map, data, tileId, upper[tileId], lawn)
           templates[tileId] = tpl
         end
         local wx, wz = tx * 8, ty * 8
@@ -4370,7 +4425,8 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
 
         -- Sparse wind-borne leaf. It reuses one opaque grass texel and is
         -- animated entirely on the GPU, so no per-frame Lua particles exist.
-        if #tpl > 0 and ((tx * 13 + ty * 7) % 11 == 0) then
+        -- None on an indoor lawn: they drift out over the black void.
+        if not lawn and #tpl > 0 and ((tx * 13 + ty * 7) % 11 == 0) then
           local src = tpl[1]
           local uv = src.uv and src.uv[1] or { src.u, src.v }
           local lx = wx + 2 + ((tx * 5 + ty * 3) % 5)
@@ -4386,7 +4442,7 @@ function Structures.buildGrass(S, map, x0, x1, y0, y1, data)
 
         -- Rarer one-pixel firefly. Geometry exists all day, but the shader
         -- gives it zero glow outside outdoor night.
-        if #tpl > 0 and ((tx * 17 + ty * 11) % 29 == 0) then
+        if not lawn and #tpl > 0 and ((tx * 17 + ty * 11) % 29 == 0) then
           local src = tpl[1]
           local uv = src.uv and src.uv[1] or { src.u, src.v }
           local fx = wx + 2 + ((tx * 3 + ty * 5) % 5)

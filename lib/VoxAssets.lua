@@ -18,7 +18,9 @@ local DIR = "assets/vox/"
 local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod",
   "ice_crystal_lod", "ice_crystal_b_lod",
   -- side entrances (Buildings.sideEntrances)
-  "side_door" }
+  "side_door",
+  -- the sliding doors (lib/TowerDoors.lua)
+  "tower_door" }
 local models = {}
 local palettes = {}
 local paletteIndex = {}
@@ -160,8 +162,12 @@ local function profileForName(name)
   if name == "cave_boulder" or name == "ladder" or name == "ladder_hole" or name == "ice_crystal" or name == "ice_crystal_b" then return { kind = "bg", slot = 1 } end
   -- Cuttable trees use an authored two-material bark/leaf palette.
   -- A single terrain ramp would collapse brown bark into green foliage.
-  if name == "crystal_cave_entrance"
-      or (name and name:match("^crystal_ledge_")) then
+  if name == "crystal_cave_entrance" or name == "crystal_cave_floor"
+      or name == "slowpoke_well" then
+    -- the rock is the banks'; the dark inside the tunnel stays dark
+    return { kind = "bg", slot = 6, keep = { [6] = true, [7] = true } }
+  end
+  if name and name:match("^crystal_ledge_") then
     return { kind = "bg", slot = 6 }
   end
   return nil
@@ -320,6 +326,7 @@ function VoxAssets.load(name)
     key = key .. "#profile:" .. tostring(profile.kind)
       .. ":" .. tostring(profile.slot)
       .. (profile.foliage and ":" .. profile.foliage or "")
+      .. (profile.keep and ":keep" or "")
   end
   local row = paletteIndex[key]
   if not row then
@@ -331,7 +338,9 @@ function VoxAssets.load(name)
     revision = nil
   end
   local uses = paletteUses[row + 1]
-  for c in pairs(model.uses) do uses[c] = true end
+  -- `keep`: colours of the model's own, outside the four live shades
+  local keep = profile and profile.keep or {}
+  for c in pairs(model.uses) do uses[c] = not keep[c] and true or nil end
   if not profile then model.palette = palettes[row + 1] end
   paletteShades[row + 1] = shadeMap(model.palette, uses)
   paletteProfiles[row + 1] = paletteProfiles[row + 1] or profile
@@ -408,6 +417,9 @@ function VoxAssets.revision()
       if type(list) == "table" then
         for _, t in ipairs(list) do add(t.vox); add(t.voxAlternate) end
       end
+    end
+    for _, list in pairs(prof.placedModels or {}) do
+      for _, p in ipairs(list) do add(p.vox) end
     end
     for _, entry in pairs(prof.tilesets or {}) do
       local fenceVox = entry and entry.fence_vox
@@ -556,6 +568,9 @@ function VoxAssets.preloadProfile()
           if t.voxAlternate then names[#names + 1] = t.voxAlternate end
         end
       end
+    end
+    for _, list in pairs(prof.placedModels or {}) do
+      for _, p in ipairs(list) do names[#names + 1] = p.vox end
     end
     for _, entry in pairs(prof.tilesets or {}) do
       local fenceVox = entry and entry.fence_vox

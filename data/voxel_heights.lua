@@ -393,8 +393,10 @@ return {
       -- unclassified and stood up as a wall stub
       prop = {},
       -- preview8q: 1/17 are walked on everywhere this tileset is used: floor, not furniture
-      ground = { 1, 17 },
+      -- 37 is the shaded floor at the foot of the battle room's wall
+      ground = { 1, 17, 37 },
       counter = { 6, 10, 11, 22, 26, 27, 53, 79, 95, 129 },
+      counter_side = { [6] = 26, [10] = 26, [11] = 26, [53] = 26, [79] = 26, [95] = 26, [129] = 26 },
       stool = { 14, 15, 30, 31 },
       heights = { stool = 7 },
     },
@@ -407,12 +409,21 @@ return {
     TILESET_ELITE_FOUR_ROOM = {
       ground = { 1, 2, 56, 91, 57, 17, 18, 19, 81, 82, 4, 20 },
       water = { 14, 36, 80, 90, 92, 93 },
+      -- the lawn in Azalea Gym and Koga's room: this is the overworld's tall grass drawing (Johto's
+      -- tile 4) on ordinary floor cells, so `tuft` stands it, not `grass`.
+      -- `tuft_lawn`: pixels per art row (Structures.buildGrass)
+      tuft = { 30 },
+      tuft_lawn = 0.65,
     },
     TILESET_CHAMPIONS_ROOM = {
       -- preview8t: nothing hung on a wall lies on top of it
       wall_top = { [2] = 1, [3] = 1, [43] = 1, [44] = 1 },
       wall_top_art = { [2] = 1, [3] = 1, [18] = 1, [19] = 1, [43] = 1, [44] = 1, [176] = 177, [193] = 177, [194] = 177, [195] = 177, [196] = 177, [221] = 177, [222] = 177, [180] = 177, [181] = 177, [182] = 177, [183] = 177 },
-      counter = { 23, 37, 38, 53 },
+      -- the Bike Shop's counter: 8/9/24/25 the register on it, 48/49 and 7
+      -- its front
+      counter = { 23, 37, 38, 39, 53, 8, 9, 24, 25, 48, 49, 7 },
+      wall_under = { [37] = { [1] = 33 }, [39] = { [1] = 33 } },
+      counter_side = { [53] = 7, [23] = 7, [38] = 7, [8] = 7, [9] = 7, [24] = 7, [25] = 7 },
       wall = { 64, 66, 80, 82, 83, 1, 33, 93 },
       -- preview8m: Lance's room statues on their pedestals were
       -- unclassified and stood up as plain wall stubs
@@ -491,9 +502,10 @@ return {
       -- 5/47/47/21 seat rows, 60/58/58/59 base) had half its tiles
       -- unclassified and poking up as bare wall boxes among the ones
       -- already at counter height
-      counter = { 39, 54, 57, 38, 41, 47, 5, 21, 58, 59, 60 },
+      -- 50/51 are its corners, and the corner of the Trainer House desk
+      counter = { 39, 54, 57, 38, 41, 47, 5, 21, 58, 59, 60, 50, 51 },
       cutout = { 70 },
-      table = { 50, 51, 66, 67 },
+      table = { 66, 67 },
       -- preview8l: the two stools either side of the couch (same tile ids
       -- TILESET_PLAYERS_HOUSE uses for its own stools) were unclassified
       -- and stood up as wall stubs instead of seats
@@ -600,12 +612,13 @@ return {
       tuft = { 3 },
       signpost = { 78, 79, 94, 95 },
       grass = { 4 },
-      -- round 32px planter trees (43-45, 59-61, 75-77) too. Gen 2 Edition
-      -- preview6: unlike TILESET_JOHTO, these ids are NOT the dirt bank in
-      -- this tileset (they are Goldenrod's and Azalea's orange trees), so
-      -- they stay hulls, and $2F (47) is the pink brick plaza under the
-      -- Route 35 gate, not a tree -- it stood there as raised blue slabs.
-      cylinder = { 19, 21, 30, 31, 46, 62, 63, 43, 44, 45, 59, 60, 61, 75, 76, 77 },
+      -- 43-45 / 59-61 / 75-77 are the dirt bank, as in TILESET_JOHTO, but a
+      -- whole 4x4 of them is one of Goldenrod's and Azalea's orange trees:
+      -- `gen2_modern_tree` (buildings) claims those before the bank pieces.
+      -- $2F (47) is the pink brick plaza under the Route 35 gate, not a
+      -- tree -- it stood there as raised blue slabs.
+      cylinder = { 19, 21, 30, 31, 46, 62, 63 },
+      ledge = { 43, 44, 45, 59, 60, 61, 75, 76, 77 },
       -- preview7: the same ids also draw Goldenrod's river bank (a run of
       -- 59 down the shore, 75/76 along it). Beside water they are the
       -- shore and stay on the water sheet -- as hulls they stood as a row
@@ -623,6 +636,9 @@ return {
         [76] = { { beside = { 20, 88 }, class = "water" } },
         [77] = { { beside = { 20, 88 }, class = "water" } },
       },
+      -- a side line beside open ground is flat unless it is a hop, as above
+      when_right = { [59] = { { right = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127 }, class = "ground", unlessHop = "left" } } },
+      when_left = { [61] = { { left = { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42, 46, 47, 48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 78, 79, 80, 81, 82, 83, 84, 85, 86, 87, 89, 90, 91, 92, 93, 94, 95, 96, 97, 98, 99, 100, 101, 102, 103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 121, 122, 123, 124, 125, 126, 127 }, class = "ground", unlessHop = "right" } } },
       -- outdoor fork: fences stand as posts
       post = { 74, 89, 90 },
     },
@@ -722,10 +738,20 @@ return {
     },
     TILESET_MART = {
       -- preview8t: nothing hung on a wall lies on top of it
-      wall_top_art = { [6] = 17, [7] = 17, [10] = 17, [14] = 17, [15] = 17, [28] = 17, [29] = 17, [44] = 17, [45] = 17, [60] = 17, [61] = 17, [73] = 17 },
+      wall_top_art = { [6] = 17, [7] = 17, [10] = 17, [14] = 17, [15] = 17, [28] = 17, [29] = 17, [44] = 17, [45] = 17, [60] = 17, [61] = 17, [73] = 17, [42] = 17, [43] = 17, [62] = 17, [63] = 17, [32] = 17, [33] = 17 },
       -- preview8i: the cream counter the clerk stands behind ($3e/$3f) is a
       -- counter, not a bookcase -- as one it rose 24px in steps
-      counter = { 62, 63, 30, 47, 26, 25, 34, 35, 36, 37, 157 },
+      -- 46/24 are the corner where the two arms of an L meet and 42/43/59 the
+      -- far end of an open one: left out, they stood as blocks on the counter
+      counter = { 62, 63, 30, 47, 26, 25, 46, 24, 42, 43, 59, 34, 35, 36, 37, 157 },
+      -- where an arm runs up to the back wall its end is drawn on the wall:
+      -- the wall carries on there and the counter stops at its foot
+      wall_under = { [42] = { [14] = 28, [17] = 73 }, [43] = { [15] = 29, [17] = 73 } },
+      -- every side wears the drawn wood panel, not the countertop on edge
+      counter_side = { [62] = 26, [63] = 26, [30] = 26, [47] = 26, [46] = 26,
+                       [42] = 26, [43] = 26, [59] = 26 },
+      -- 59 is a counter's far edge, 30 its near one
+      counter_back = { [59] = true },
       -- preview8m: Celadon Dept Store 4F's checked rug floor was
       -- unclassified and rose as a wall stub
       -- preview8q: 72 are walked on everywhere this tileset is used: floor, not furniture
@@ -892,6 +918,7 @@ return {
       -- and the arm that runs north from its east end ($0F, the cream bar
       -- with blue edges) -- it stood as a 16px wall, not a counter
       counter = { 52, 12, 36, 70, 71, 15 },
+      counter_side = { [52] = 36, [12] = 36, [15] = 36 },
       -- preview8c: where that arm crosses the back wall's row it is drawn
       -- on the wall -- a wall there, not a counter poking into it
       when_above = { [15] = { { above = { 2 }, class = "wall" } } },
@@ -3960,6 +3987,26 @@ return {
     TILESET_BATTLE_TOWER_OUTSIDE = { { 55, 56 }, { 57, 58 } },
   },
 
+  -- Models stood by position, in world pixels: x, height, z
+  -- (Buildings.placeModels). Side walls stand outside the room's edge.
+  placedModels = {
+    BATTLE_TOWER_BATTLE_ROOM = {
+      { vox = "tower_steel_side", -7, 0, 0 },
+      { vox = "tower_steel_side", -7, 0, 64 },
+      { vox = "tower_steel_side", 128, 0, 0, rotation = 2 },
+      { vox = "tower_steel_side", 128, 0, 64, rotation = 2 },
+      { vox = "tower_ball_floor", 32, -0.9, 32 },
+    },
+    BATTLE_TOWER_ELEVATOR = {
+      { vox = "tower_lift_side", -7, 0, 0 },
+      { vox = "tower_lift_side", 64, 0, 0, rotation = 2 },
+    },
+    BATTLE_TOWER_HALLWAY = {
+      { vox = "tower_wall_side", -7, 0, 0 },
+      { vox = "tower_wall_side", 352, 0, 0, rotation = 2 },
+    },
+  },
+
   -- Outdoor tilesets whose east/west entrances get a standing door where no
   -- template carries one (Buildings.sideEntrances).
   standingSideDoors = {
@@ -4100,6 +4147,14 @@ return {
     -- modelled like Gen 1's gabled houses: the roof rows as depth under a
     -- pitched roof, the wall rows standing up as the facade.
     TILESET_JOHTO_MODERN = {
+      -- Goldenrod's railroad behind its fences. The cells are blocked, so the
+      -- rails (54) and ballast (70) rose as 16px blocks. The ballast lies flat
+      -- and only the sleepers (1px) and rails (2px) stand on it; the crossings
+      -- stay flat, as they are walked on. 70 is a planter bed elsewhere.
+      { id = "rail_track", vox = "rail_track", ground = 70,
+        tiles = { { 54, 54 }, { 70, 70 }, { 54, 54 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       {
         -- the east half of the Ilex Forest gate, at Azalea's west edge
         id = "johto_gate_clipped_w",
@@ -4118,6 +4173,12 @@ return {
         roofRows = 32, roofBack = 7, roofFront = 8, roofCycle = { 5, 12 },
         slab = 4, frontEave = 4, ledge = nil,
       },
+      -- the brick flower beds outside Goldenrod's Flower Shop: unclassified,
+      -- the two of them stood as one tall block with flowers on its faces
+      { id = "flower_shop_bed", vox = "flower_shop_bed", ground = 47,
+        tiles = { { 212, 213 }, { 214, 215 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- preview7: Azalea's green Johto trees as the Crystal pines, as in
       -- TILESET_JOHTO (this tileset had no tree templates: they stood as
       -- square hulls)
@@ -4151,6 +4212,90 @@ return {
         },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0,
+      },
+      -- Route 33's and Azalea's dirt banks and the Union Cave mouth, drawn
+      -- as in TILESET_JOHTO with the mouth under other tile ids. After the
+      -- whole 4x4 trees above, which share the bank's tiles.
+      {
+        id = "gen2_cave_entrance_modern", vox = "crystal_cave_entrance",
+        voxOffset = { -16, 0, -16 }, voxUnder = "crystal_cave_floor",
+        blockIds = { [0x73] = true }, blockOffset = { 2, 2 },
+        tiles = { { 69, 34 }, { 39, 40 } },
+      },
+      {
+        -- Slowpoke Well: the outcrop on open ground. The rock either side of
+        -- its steps, a row further south, is the bank pieces below.
+        id = "gen2_slowpoke_well", vox = "slowpoke_well",
+        voxUnder = "crystal_cave_floor", voxUnderAt = { 16, 16 },
+        tiles = {
+          { 41, 42, 41, 42, 41, 42 },
+          { 75, 72, 75, 72, 71, 72 },
+          { 41, 42, 85, 87, 41, 42 },
+          { 75, 72, 53, 53, 71, 72 },
+        },
+      },
+      {
+        id = "gen2_ledge_nw_modern", vox = "crystal_ledge_nw",
+        requireClass = "ledge", support = 7,
+        tiles = { { 43 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_n_modern", vox = "crystal_ledge_n",
+        requireClass = "ledge", support = 7,
+        tiles = { { 44 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_ne_modern", vox = "crystal_ledge_ne",
+        requireClass = "ledge", support = 7,
+        tiles = { { 45 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_w_modern", vox = "crystal_ledge_w",
+        requireClass = "ledge", support = 7,
+        tiles = { { 59 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_c_modern", vox = "crystal_ledge_c",
+        requireClass = "ledge", support = 7,
+        tiles = { { 60 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_e_modern", vox = "crystal_ledge_e",
+        requireClass = "ledge", support = 7,
+        tiles = { { 61 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_sw_modern", vox = "crystal_ledge_sw",
+        requireClass = "ledge", support = 7,
+        tiles = { { 75 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_s_modern", vox = "crystal_ledge_s",
+        requireClass = "ledge", support = 7,
+        tiles = { { 76 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
+      },
+      {
+        id = "gen2_ledge_se_modern", vox = "crystal_ledge_se",
+        requireClass = "ledge", support = 7,
+        tiles = { { 77 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0, ledge = nil,
       },
       -- Gen 2 Edition preview6: the facade half of the ROUTE_35 gate at
       -- the top of Goldenrod (see johto_gate_seam_front under
@@ -4922,7 +5067,10 @@ return {
         -- Johto cave mouths are the lower-left 2x2 drawing in block $73:
         -- 70/71 over 86/87.  The block guard matters because those four
         -- tiles are reused by unrelated indoor props in other tilesets.
+        -- The outcrop is three cells wide and reaches a cell back over the
+        -- bank (tools/cave_mouth.py); nobody can walk up there.
         id = "gen2_cave_entrance", vox = "crystal_cave_entrance",
+        voxOffset = { -16, 0, -16 }, voxUnder = "crystal_cave_floor",
         blockIds = { [0x73] = true }, blockOffset = { 0, 2 },
         tiles = { { 70, 71 }, { 86, 87 } },
       },
@@ -6090,6 +6238,81 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- 1.20.1: the back walls (tools: voxgen/battle_tower.py). The faces are
+      -- two tile rows tall; the row over a face is the top of the wall. The
+      -- deep ones stand half a cell forward and must match first. The doors
+      -- are walkable cells, so unclaimed they lay flat between the walls.
+      { id = "tower_wall_sign", vox = "tower_wall_sign",
+        tiles = { { 68, 69, 68, 69 }, { 72, 73, 74, 85 }, { 80, 81, 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_wall_deep", vox = "tower_wall_deep",
+        tiles = { { 68, 69 }, { 84, 85 }, { 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_wall_deep_2", vox = "tower_wall_deep",
+        tiles = { { 67, 69 }, { 84, 85 }, { 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_doorway_deep", vox = "tower_doorway_deep",
+        tiles = { { 69, 69 }, { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_steel_deep", vox = "tower_steel_deep",
+        tiles = { { 7, 23 }, { 4, 5 }, { 20, 21 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift_deep", vox = "tower_lift_deep",
+        tiles = { { 91, 91 }, { 91, 91 }, { 92, 78 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift_board", vox = "tower_lift_board",
+        tiles = { { 91, 91 }, { 77, 93 }, { 94, 92 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_wall", vox = "tower_wall",
+        tiles = { { 84, 85 }, { 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- behind the end of the counter
+      { id = "tower_wall_2", vox = "tower_wall",
+        tiles = { { 84, 85 }, { 79, 95 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- past the front desk the doors are open frames; lib/TowerDoors.lua
+      -- draws the panel that slides in them
+      { id = "tower_doorway_steel", vox = "tower_doorway_steel", maps = { "BATTLE_TOWER_BATTLE_ROOM" },
+        tiles = { { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_doorway", vox = "tower_doorway", maps = { "BATTLE_TOWER_HALLWAY" },
+        tiles = { { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_steel_post", vox = "tower_steel_post", maps = { "BATTLE_TOWER_BATTLE_ROOM" },
+        tiles = { { 88, 88 } },   -- the black row under them reads as void
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_ledge", vox = "tower_ledge",
+        tiles = { { 89, 90, 75, 76 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_pad", vox = "tower_pad",
+        tiles = { { 70, 71 }, { 86, 87 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift_door", vox = "tower_lift_door",
+        tiles = { { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_steel", vox = "tower_steel",
+        tiles = { { 4, 5 }, { 20, 21 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift", vox = "tower_lift",
+        tiles = { { 91, 91 }, { 92, 92 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
     },
     TILESET_GAME_CORNER = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
@@ -6315,8 +6538,13 @@ return {
     },
     TILESET_TRAIN_STATION = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
-      { id = "magnet_train", vox = "magnet_train",
+      { id = "magnet_train", vox = "magnet_train", ground = 49,
         tiles = { { 31, 5, 6, 10, 10, 10, 9, 10, 10, 10, 10, 10, 10, 9, 10, 10, 10, 11, 12, 31 }, { 20, 21, 22, 26, 26, 26, 25, 26, 26, 26, 26, 26, 26, 25, 26, 26, 26, 27, 28, 29 }, { 36, 37, 38, 39, 7, 47, 41, 39, 40, 40, 40, 40, 42, 41, 7, 47, 42, 43, 44, 45 }, { 32, 31, 46, 31, 23, 0, 46, 31, 31, 31, 31, 31, 31, 46, 23, 0, 31, 46, 31, 15 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the line either side of the train: the same flat track on a dark bed
+      { id = "station_track", vox = "station_track", ground = 49,
+        tiles = { { 31, 31, 31, 31 }, { false, false, false, false }, { 17, 17, 17, 17 }, { 17, 17, 17, 17 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       { id = "statue_gym_b_wall", vox = "statue_gym_b", atEdge = "north", backWall = 2,
@@ -6345,6 +6573,10 @@ return {
         slab = 0, frontEave = 0 },
       { id = "station_seat", vox = "station_seat",
         tiles = { { 64, 65 }, { 66, 67 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "station_planter_mid", vox = "station_planter_mid",
+        tiles = { { 80, 81 }, { 82, 83 }, { 84, 85 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       { id = "gym_planter_blue", vox = "gym_planter_blue",
@@ -6398,6 +6630,11 @@ return {
       -- </furniture>
     },
     TILESET_CHAMPIONS_ROOM = {
+      -- the Bike Shop's cash register, standing on its counter
+      { id = "bike_register", vox = "bike_register",
+        tiles = { { 8, 9 }, { 24, 25 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- <furniture> preview8s: models folded from the tile art (furn.py)
       { id = "bike_shelf_wall", vox = "bike_shelf", atEdge = "north", backWall = 2,
         tiles = { { 37, 38, 38, 39 }, { 54, 55, 55, 58 }, { 34, 35, 35, 36 }, { 50, 51, 51, 52 } },
@@ -6469,6 +6706,10 @@ return {
         slab = 0, frontEave = 0 },
       { id = "gym_planter_green_p1", vox = "gym_planter_green_p1", maps = { "GOLDENROD_UNDERGROUND_SWITCH_ROOM_ENTRANCES" },
         tiles = { { 7, 8 }, { 23, 24 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "gym_stone_wall", vox = "gym_stone_wall", maps = { "VIOLET_GYM" },
+        tiles = { { 16, 16 }, { 16, 16 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       { id = "stone_guardian", vox = "stone_guardian",
@@ -6736,6 +6977,16 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the planters on 1F and 6F, and the ones along the roof's railing:
+      -- a box with leaves in it, a little lower than a character
+      { id = "mart_planter", vox = "mart_planter",
+        tiles = { { 74, 75 }, { 8, 9 }, { 137, 138 }, { 167, 168 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "roof_planter", vox = "roof_planter",
+        tiles = { { 131, 132, 133, 134 }, { 147, 148, 148, 149 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- the glass case along the front of the 5F counters (Celadon, Goldenrod)
       { id = "mart_glass_case", vox = "mart_glass_case",
         tiles = { { 12, 13 }, { 14, 15 }, { 28, 29 } },
@@ -7568,6 +7819,7 @@ return {
     TILESET_BATTLE_TOWER_OUTSIDE = {
       {
         id = "tower_tree_tall",
+        ground = 5,  -- drawn on grass, also beside the path
         vox = "crystal_pine_tall", voxSpread = 1.1,
         voxOffset = { 0, 0, 16 },
         tiles = { { 30, 31 }, { 19, 21 }, { 19, 21 }, { 62, 63 } },
@@ -7576,6 +7828,7 @@ return {
       },
       {
         id = "tower_tree_short",
+        ground = 5,  -- drawn on grass, also beside the path
         vox = "crystal_pine_short", voxSpread = 1.1,
         tiles = { { 30, 31 }, { 62, 63 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
@@ -7586,6 +7839,7 @@ return {
       -- own tiles (VoxelScene VOX_SAMPLE).
       {
         id = "tower_round_tree",
+        ground = 5,  -- drawn on grass, also beside the path
         vox = "tree_large_kanto_day",
         voxPitch = -1,
         tiles = {
@@ -7601,6 +7855,10 @@ return {
       {
         frontEave = 4,
         id = "gen2c_battle_tower",
+        ground = 6,  -- the path its own last row is drawn on
+        -- one missing outline pixel at each lower corner: the left one let
+        -- the silhouette flood into the whole pink side wall
+        plug = { { 8, 141 }, { 151, 141 } },
         roofBack = 2,
         roofCycle = { 2, 23 },
         roofFront = 8,

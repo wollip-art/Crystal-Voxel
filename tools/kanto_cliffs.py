@@ -85,9 +85,9 @@ class Around:
             return (k - b) * room // max(1, h - b - 1)
         south = CELL - inset(s)
         if self.cells[d][1] == "m":
-            # the arch stands four deep at the back, with the wall over it
-            # and the crest running on across the notch
-            south = 1 if k < 2 else 4 if k == 2 else south
+            # the entrance model (tools/cave_mouth.py) fills the two lowest
+            # layers, and the wall runs on over it
+            south = 0 if k < 2 else south
         return inset(w, narrow), CELL - inset(e, narrow), 0, south
 
     def inside(self, x, y, k):
@@ -112,8 +112,6 @@ class Around:
     def step(self, d, k):
         """How much of layer k shows past the layer above it."""
         a, b = self.footprint(d, k), self.footprint(d, k + 1)
-        if b is not None and self.cells[d][1] == "m":
-            return 4
         if b is None:
             # the crest ends inside its own cell, which is all a neighbour
             # two cells off can count on
@@ -232,4 +230,5 @@ def main():
     sys.stderr.write("%d cells, %d models, %d faces\n" % (len(cells), len(models), faces))
 
 
-main()
+if __name__ == "__main__":
+    main()

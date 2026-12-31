@@ -383,6 +383,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
   -- the map draws.
   local wallTop = TileShape.wallTop(tileset.id)
   local wallTopArt = TileShape.wallTopArt(tileset.id)
+  local counterSide, counterBack = TileShape.counterSide(tileset.id)
   local function plainTop(s, top)     -- preview8t, see TileShape.wallTopArt
     return wallTopArt and s.class == "wall" and wallTopArt[top] or top
   end
@@ -545,6 +546,18 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     end
     local u0, u1, v0, v1 = uvRect(tile, vTop, vBot)
     push(c, { { u0, v1 }, { u1, v1 }, { u1, v0 }, { u0, v0 } }, shade)
+  end
+
+  -- The edge of a platform over a pit (Structures' `pit`): its drawn front,
+  -- course by course, sinking into black.
+  local pit = S.pit
+  local function pitSide(d, tx, ty)
+    for band = 1, pit.depth / 8 do
+      local top, bottom = 1 - (band - 1) * 8 / pit.depth, 1 - band * 8 / pit.depth
+      local f = Voxel3D.FACE_SHADE[d]
+      sideQuad(d, tx * 8, ty * 8, -8 * band, 8 - 8 * band, pit.face[band], 0, 8,
+               { f * bottom, f * bottom, f * top, f * top })
+    end
   end
 
   -- An upright piece of a tier: the `d` face at pixel columns [p0, p1) of a
@@ -788,7 +801,9 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           -- ground's own art
           for _, side in ipairs(SIDES) do
             local nh = heightAt(tx + side[1], ty + side[2])
-            if nh < 0 then
+            if pit and nh == -pit.depth then
+              pitSide(side[3], tx, ty)
+            elseif nh < 0 then
               if reef and inBody then shore(tx,ty,side) end
               local d = side[3]
               local lat = LATERAL[d]
@@ -807,6 +822,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
             end
           end
         end
+      elseif s and s.pit then
+        topQuad(tx * 8, ty * 8, s.h, tile, 0)       -- nothing to see down there
       elseif s and s.slope then
         tierTile(tx, ty, s)
       elseif s then
@@ -930,6 +947,22 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
               local k = ty - north
               row = north
               vTop, vBot = k * 4, k * 4 + 4
+              -- a far edge keeps its full width, level with the arms' ends
+              if k == 0 and counterSide and counterBack[S.tileAt[keyOf(tx, row)]] then
+                vTop, vBot = nil, nil
+              end
+            end
+            -- A counter that names its side panel (TileShape.counterSide) says
+            -- which of its tiles are top and which are front, so an arm of
+            -- any length lies as drawn: only the front row has no top of its
+            -- own, and it shares the row above in halves, exactly like the
+            -- one-cell run it meets at the corner.
+            if counterSide and s.class == "counter" and front > north + 1 then
+              row, vTop, vBot = ty, nil, nil
+              if not counterSide[S.tileAt[keyOf(tx, front)]] and ty >= front - 1 then
+                local k = ty - (front - 1)
+                row, vTop, vBot = front - 1, k * 4, k * 4 + 4
+              end
             end
             if row < north then
               -- the whole run folded onto the face: top with the drawn
@@ -971,6 +1004,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           if s.plateauFace and slopeAt(tx + side[1], ty + side[2]) then
             tierSide(side[3], tx, ty, tx + side[1], ty + side[2],
                      s.plateauFace[tile] or tile)
+          elseif pit and nh == -pit.depth and h == 0 then
+            pitSide(side[3], tx, ty)
           elseif nh < h then
             if reef and inBody and h==0 and nh==-2 then shore(tx,ty,side) end
             local d = side[3]
@@ -1040,6 +1075,9 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
                   end
                   -- a cliff top's own rock lies flat; its sides wear the face
                   src = s.plateauFace and s.plateauFace[src] or src
+                  if counterSide and s.class == "counter" and (d ~= 5 or src == tile) then
+                    src = counterSide[tile] or src
+                  end
                 end
                 sideQuad(d, x0, z0, y0, y1, src,
                          (band * 8 + 8) - y1, (band * 8 + 8) - y0,

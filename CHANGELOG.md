@@ -2,6 +2,27 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.1
+
+- Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.
+- Counters are one level surface with clean corners. In the Dept. Stores the corner stood up as a block, and countertop was drawn up the counter's sides and across the top of the wall behind it. The sides now show the counter's own panel.
+- The Goldenrod Bike Shop's counter is counter height, with a 3D cash register on it.
+- Counter corners in the Pokémon Centers, the Battle Tower and Viridian's Trainer House are fixed too.
+- Goldenrod's railroad lies level with the ground, with wooden sleepers and steel rails, instead of standing up as big blocks. The Magnet Train's track in both stations does too.
+- The Magnet Train is a new 3D model in both stations: a rounded body on the rails, a pointed nose with a wrap-round windscreen at each end, sunken doors and a big lit window.
+- Unown no longer stands in a white square in 3D battles, yours or the wild one, from the front or the back. The gaps inside the letters, such as the O's ring, show the map behind them too.
+- Falkner's gym in Violet City stands over a real drop: its brick walkways have edges that fall away into the dark. The twelve stone blocks are carved bird faces with a hooded brow, sunken eyes and a beak, and the back wall is stone with a plain top.
+- The Poké Ball statues in Johto's gyms and the Elite Four rooms sit in their pale cradle, with the shine on top.
+- The lawns in Azalea Town's gym and in Koga's room have 3D tufts of grass that sway and part around you, instead of flat drawings.
+- Waterfalls in Gold, Silver and Crystal have white rapids. Foam runs over every tier, drops down each step and churns into the pool below. When you climb with WATERFALL, or ride back down, the water parts around you and closes behind.
+- The flower beds outside Goldenrod's Flower Shop are 3D: low brick planters full of small red, pink and white flowers, instead of one tall block. Inside, the planters hold round orange and yellow blooms and leaves shaped like their tiles.
+- The left side wall of the Battle Tower is solid. A one-pixel gap in its outline used to hollow it out into black slots. The ground at its foot is path again, and the trees around it stand on grass.
+- The back walls inside the Battle Tower are whole. The doors stand up in the wall instead of lying flat in a gap, every wall is one height, and the lamps, beams, score boards, steel panels and lift controls are carved in 3D.
+- Past the front desk, the Battle Tower's doors slide open for the trainers who walk in and close behind them. The elevator, hallway and battle room have side walls, the hallway has a low ledge along its open side, and the battle floor and its Poké Ball pads are raised tiles.
+- Cave entrances grow out of the cliffs. Each one in Johto and Kanto is a rocky outcrop in the same stone as the bank or cliff round it, with a dark tunnel, worn earth at the way in and a few fallen rocks, instead of a small arch in a square notch. Slowpoke Well matches.
+- The dirt banks on Route 33 and in Azalea Town are solid 3D banks like the rest of Johto's, not rows of striped logs, and Route 33's Union Cave entrance is 3D.
+- In Gold, Silver and Crystal, stairs leading down sink into the floor instead of being flat tiles: real steps in a stairwell in Pokémon Centers, the lighthouse, the Fast Ship, the Team Rocket base, ports and underground passages, and a dark doorway where a flight leaves through a room's back wall. Characters step down as they walk in and climb back out.
+
 ## 1.20.0
 
 - Every outdoor east and west entrance in Gen 2 now has a door, including gates that sit across a map edge.

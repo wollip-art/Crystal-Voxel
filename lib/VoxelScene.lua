@@ -180,6 +180,8 @@ end
 local ROCKS = { strength_boulder = true, smash_rock = true }
 local RockSmash = V.require("RockSmash")
 local TreeDance = V.require("TreeDance")
+local Waterfall = V.require("Waterfall")
+local TowerDoors = V.require("TowerDoors")
 local ODD_TREE = TreeDance.MODEL
 
 local function mixColor(a, b, t)
@@ -408,6 +410,10 @@ local function groundAt(map, cellX, cellY, entity)
   if isGen2Map(map) then
     local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
     if lift and lift > 0 then return lift end
+    if entity and entity.px and entity.py then
+      local sink = TileShape.wellSink(map, entity.px, entity.py)
+      if sink > 0 then return -sink end
+    end
     -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
     -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
     -- in most Johto tilesets -- so every character stood one full cell up
@@ -943,6 +949,7 @@ local function posesOf(state, spriteColors)
   local dy = spriteYOffset()
   RockSmash.step(state.map)
   TreeDance.step(state)
+  TowerDoors.step(state)
   for _, g in ipairs(state.ghosts or {}) do
     local sprite, vx, vy, facing, phase, flip = g.npc:pose()
     posed[#posed + 1] = {
@@ -964,7 +971,8 @@ local function posesOf(state, spriteColors)
       local rock = spriteVox(sprite.def)
       local still = true
       if ROCKS[rock] then still = RockSmash.pose(e, rock, p)
-      elseif rock == ODD_TREE then still = TreeDance.pose(e, p) end
+      elseif rock == ODD_TREE then still = TreeDance.pose(e, p)
+      else still = e == state.player or TowerDoors.shows(p) end
       if still then posed[#posed + 1] = p end
       if e == state.player then
         me = p
@@ -1059,6 +1067,9 @@ local function drawCast(state, posed, atlasFor)
   end)
   TreeDance.each(function(mesh, model, d)
     Voxel3D.draw(mesh, spriteVoxTexture(ODD_TREE, d.sprite, d.colors), model)
+  end)
+  TowerDoors.each(function(mesh, model)
+    Voxel3D.draw(mesh, voxTexture(), model)
   end)
   -- back on for everything textured from the atlas again -- figures, grass
   -- and flowers all sample it, where the mask's coordinates are honest
@@ -1234,6 +1245,7 @@ local function shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
   end
   put(RockSmash.signature())
   put(TreeDance.signature())
+  put(TowerDoors.signature())
   for i = n + 1, #sigBuf do sigBuf[i] = nil end
   return table.concat(sigBuf, ",")
 end
@@ -1348,6 +1360,9 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
     ShadowMap.draw(mesh, voxTexture(), model)
   end)
   TreeDance.each(function(mesh, model)
+    ShadowMap.draw(mesh, voxTexture(), model)
+  end)
+  TowerDoors.each(function(mesh, model)
     ShadowMap.draw(mesh, voxTexture(), model)
   end)
   -- a staged fight's mons (VR frames only): the same cards the eye pass
@@ -1473,6 +1488,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
 
   local posed, me = posesOf(state, spriteColors)
   followStorey(state.map, me)
+  Waterfall.step(state.map, me)
 
   -- The first-person rig, built (or blended) for this frame and handed to
   -- Voxel3D BEFORE either pass runs: the sun's box is fitted around this
@@ -1637,7 +1653,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
       drawCast(state, posed, atlasFor)
     end)
   end
-
+  Waterfall.draw(state.map)
 
   -- Sprite sheets from here to the figure pass: their texture coordinates
   -- mean nothing to the tileset-shaped glass mask, so the glass is off or
