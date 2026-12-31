@@ -6332,6 +6332,15 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0,
       },
+      -- Ilex Forest's small firs, which line its paths: they had no class or
+      -- model and stood as solid blocks with the drawing on top.
+      {
+        id = "gen2_forest_sapling",
+        vox = "forest_sapling",
+        tiles = { { 38, 39 }, { 54, 55 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0,
+      },
     },
     -- Gen 2 Edition preview4: from PotatoVoxel 1.9.6
     -- preview8: the Pokemon Center's terminal on the counter's east end
