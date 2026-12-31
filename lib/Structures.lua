@@ -416,6 +416,25 @@ function Structures.forMap(map)
   local tower = def.tileset == "TILESET_TOWER" and
     (map.id:match("^TIN_TOWER_%d+F$") or map.id:match("^SPROUT_TOWER_%d+F$"))
   local lighthouse = def.tileset == "TILESET_LIGHTHOUSE" and map.id:match("^OLIVINE_LIGHTHOUSE_%d+F$")
+  -- The black around a tower floor is outside the building, not a floor of
+  -- its own: leave it unbuilt, as the border beyond it is.  Reached from the
+  -- map's edge only; black tiles inside a drawing (the pillar) stay.
+  if tower then
+    local queue = {}
+    local function reach(x, y)
+      if x < 0 or y < 0 or x >= tw or y >= th then return end
+      local k = keyOf(x, y)
+      if tileAt[k] ~= 1 or not shapeAt[k] then return end
+      shapeAt[k], tileAt[k] = nil, nil
+      queue[#queue + 1] = { x, y }
+    end
+    for y = 0, th - 1 do reach(0, y); reach(tw - 1, y) end
+    for x = 0, tw - 1 do reach(x, 0); reach(x, th - 1) end
+    while #queue > 0 do
+      local c = table.remove(queue)
+      for _, d in ipairs(DIRS4) do reach(c[1] + d[1], c[2] + d[2]) end
+    end
+  end
   if tower or lighthouse then
     local deck = {class="ground",art="flat",h=0,authored=true}
     local shaft = {class="ground",art="flat",h=-9,authored=true}
@@ -2464,6 +2483,7 @@ local function stairCell(S, map, data, cx, cy, s)
   -- outline and surrounding floor never repeat across the treads.
   if s.solidFlight then
     local light, mid, bestL, bestM = nil, nil, math.huge, math.huge
+    local pale, dark, most, least = nil, nil, -1, math.huge
     for py = 1, 14 do
       for px = 1, 14 do
         local u,v = uv(px + 0.5, py + 0.5)
@@ -2473,10 +2493,13 @@ local function stairCell(S, map, data, cx, cy, s)
           local dl,dm = math.abs(shade-0.68), math.abs(shade-0.35)
           if dl < bestL then light,bestL = {u,v},dl end
           if dm < bestM then mid,bestM = {u,v},dm end
+          if shade > most then pale,most = {u,v},shade end
+          if shade < least then dark,least = {u,v},shade end
         end
       end
     end
     light = light or {uv(4.5,4.5)}
+    pale, dark = pale or light, dark or light
     mid = mid or light
     local base = s.base or 0
     rise = (h - base) / STAIR_STEPS
@@ -2488,6 +2511,40 @@ local function stairCell(S, map, data, cx, cy, s)
     local function surface(a,b,c,d,color,shade)
       quads[#quads+1]={a,b,c,d,u=color[1],v=color[2],shade=shade}
     end
+    -- `nosing`: a pale lip on every step over a dark line, so a flight of
+    -- the floor's own wood reads as steps
+    local function nosing(y, front)
+      if not s.nosing then return end
+      surface(vertex(0,y+.05,front-1),vertex(16,y+.05,front-1),
+              vertex(16,y+.05,front+.05),vertex(0,y+.05,front+.05),pale,1)
+      surface(vertex(0,y-1.4,front+.05),vertex(16,y-1.4,front+.05),
+              vertex(16,y+.05,front+.05),vertex(0,y+.05,front+.05),dark,1)
+    end
+    -- ... between two dark stringers, the drawing's own outline; `x0`..`x1`
+    -- of a flat strip at height y
+    local function strip(x0, x1, y, back, front)
+      if not s.nosing then return end
+      surface(vertex(x0,y+.08,back),vertex(x1,y+.08,back),
+              vertex(x1,y+.08,front),vertex(x0,y+.08,front),dark,1)
+    end
+    local flank = s.nosing and dark or mid
+    if s.well then
+      strip(-1,17,0,-1,0); strip(-1,0,0,0,16); strip(16,17,0,0,16)
+      -- steps down towards the viewer; every quad faces into the hole
+      local drop = s.well / STAIR_STEPS
+      for i=0,3 do
+        local back,front=i*4,i*4+4
+        local y,above=-(i+1)*drop,-i*drop
+        local fade=1-i*0.13
+        surface(vertex(0,y,back),vertex(16,y,back),vertex(16,y,front),vertex(0,y,front),light,fade)
+        if i<3 then nosing(y,front) end
+        surface(vertex(0,y,back),vertex(16,y,back),vertex(16,above,back),vertex(0,above,back),mid,fade)
+        surface(vertex(0,y,front),vertex(0,y,back),vertex(0,0,back),vertex(0,0,front),mid,0.6*fade)
+        surface(vertex(16,y,back),vertex(16,y,front),vertex(16,0,front),vertex(16,0,back),mid,0.6*fade)
+        if i==3 then surface(vertex(16,y,16),vertex(0,y,16),vertex(0,0,16),vertex(16,0,16),mid,0.3) end
+      end
+      return
+    end
     for i=0,3 do
       local back,front=12-i*4,16-i*4
       local y,low=(i+1)*rise,i*rise
@@ -2495,8 +2552,10 @@ local function stairCell(S, map, data, cx, cy, s)
       local c,d=vertex(16,y,front),vertex(0,y,front)
       surface(a,b,c,d,light,1)
       surface(vertex(0,low,front),vertex(16,low,front),c,d,mid,0.85)
-      surface(vertex(0,0,back),vertex(0,0,front),d,a,mid,0.74)
-      surface(vertex(16,0,front),vertex(16,0,back),b,c,mid,0.74)
+      nosing(y,front)
+      strip(0,1,y,back,front+.05); strip(15,16,y,back,front+.05)
+      surface(vertex(0,0,back),vertex(0,0,front),d,a,flank,0.74)
+      surface(vertex(16,0,front),vertex(16,0,back),b,c,flank,0.74)
       if i==3 then surface(vertex(16,0,back),vertex(0,0,back),a,b,mid,0.68) end
     end
     return

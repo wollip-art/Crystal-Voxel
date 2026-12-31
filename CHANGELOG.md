@@ -11,6 +11,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - National Park's tall grass stands up in 3D and sways, and its side fence is as low as the rest of the fence.
 - The boulders you push with STRENGTH are solid 3D rocks in every game, coloured from the palette the game gives them. They cast shadows and slide with the push.
 - The rocks you break with ROCK SMASH are 3D too. A smashed rock shakes, bursts into chunks along its cracks, and the pieces tumble away.
+- The weird tree on Route 36 is a 3D model, and it dances. Press A on it, walk into it or water it, and it sways, swings its arms, hops and spins, then goes back to pretending to be a tree.
 - On every map, grass behind a character no longer cuts through their face.
 - Trees, ledges and bushes are stored once and drawn wherever they stand, instead of copied for every placement. Outdoor maps use far less memory and finish loading sooner.
 - PERF HUD: a new line shows 3D model memory and how many placed models share their geometry.
@@ -45,6 +46,11 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The block of rock standing in the sea beside Lavender Town, seen from Route 12, is gone.
 - Kanto's cliffs and cave entrances are built from the same rock as Johto's: rounded boulders in stepped courses, level brown tops and a 3D arch set back into the wall, instead of flat tile art.
 - 3D battles are no longer staged on top of a Kanto cliff.
+- Sprout Tower's stairs are 3D: the ones going up are a real flight of steps, the ones going down step into an opening in the floor. Tin Tower and its entrance use the same stairs.
+- Sprout Tower's log walls join cleanly where they meet, every log has a cut end, the scroll hangs on the wall, the pillar has bark all round and growth rings on top, and the grey slabs outside the walls are gone.
+- Sprout Tower's Bellsprout statues are sculpted closer to their drawing: dithered highlight, small wide-set eyes, leaves held out to the sides, knotted roots.
+- The Ruins of Alph's stone guardians are real 3D statues on their plinths instead of tall blocks, and the items in the hidden rooms lie on low broken plinths.
+- Every ladder in the Gen 2 caves and Ice Path is one shared 3D ladder: it stands up where you climb, and pokes out of a dark shaft where you go down.
 
 ## 1.19.0
 

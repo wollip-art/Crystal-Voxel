@@ -538,7 +538,9 @@ local function sideHop(map, tile, tx, ty, rule)
 end
 
 -- Only upward flights override the original tile profiles. Descending
--- cells follow the same resolution path as preview8x.
+-- cells follow the same resolution path as preview8x, except the towers',
+-- whose drawing (light at the back, dark in front) is a well stepping down
+-- towards the viewer.
 local crystalFlights = {
   TILESET_PLAYERS_HOUSE = { {76,77,92,93,"stair_n"} },
   TILESET_GATE = { {12,13,28,29,"stair_n"} },
@@ -548,11 +550,15 @@ local crystalFlights = {
   TILESET_POKECENTER = { {68,69,84,85,"stair_w",0x72} },
   TILESET_POKECOM_CENTER = { {34,35,50,51,"stair_n"} },
   TILESET_RADIO_TOWER = { {12,13,28,29,"stair_n"} },
+  TILESET_TOWER = { {12,13,28,29,"stair_n_tall",0x72}, {14,15,30,31,"well_s",0x72} },
 }
 local crystalFlightTiles = {}
 local crystalFlightShapes = {
   stair_n = {class="stair_n", h=6, art="stair", flat=false, authored=true, solidFlight=true},
   stair_w = {class="stair_w", h=6, art="stair", flat=false, authored=true, solidFlight=true},
+  stair_n_tall = {class="stair_n", h=12, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
+  -- a hole in the floor: level with it for its neighbours, `well` px deep
+  well_s = {class="stair_down_n", h=0, well=10, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
 }
 for id, flights in pairs(crystalFlights) do
   local tiles = {}
@@ -916,10 +922,15 @@ local function storeyShape(kind, v, top, own)
   return s
 end
 
--- what stands upstairs under a boulder
+-- what stands upstairs under a boulder or a ladder
 function TileShape.storeyFloor(map, tx, ty)
   local v, _, top = storeyAt(map, tx, ty)
-  local rock = TileShape.forMap(map).rockTop
+  local shapes = TileShape.forMap(map)
+  local rock = shapes.rockTop
+  -- a two-storey cave says it with the drawing: this tile is on the rock
+  if not v and rock and rock.floor and rock.tiles[map:tileAt(tx, ty)] then
+    return shapes[rock.floor], rock.floor
+  end
   if not (v and v > 0 and rock and rock.floor) then return nil end
   return storeyShape("wall", v, top, true), rock.floor
 end

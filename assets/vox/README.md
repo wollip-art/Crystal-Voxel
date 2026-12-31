@@ -66,6 +66,9 @@ Shipped models (from PotatoVoxel 1.9.6):
 - `smash_rock.vox` — the Gen 2 ROCK SMASH rock (`sprites/rock.png`), coloured the
   same way. `lib/RockSmash.lua` cuts it into chunks when it is broken; its
   drawn cracks follow the `SEEDS` table there.
+- `odd_tree.vox` — the weird tree on Route 36 (`sprites/sudowoodo.png`), coloured
+  from the object palette (`oddTreeRamp` in `lib/VoxelScene.lua`).
+  `lib/TreeDance.lua` cuts it at its joints (`PARTS`) to make it dance.
 - `tree_large_kanto_day.vox` — Ilex Forest's 32px tree (tiles 12–15 /
   28–31 / 44–47 / 60–63). Authored lying down, so its template sets
   `voxPitch = -1`; recoloured from the forest's own palette.
