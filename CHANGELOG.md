@@ -17,6 +17,8 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Waterfalls in Gold, Silver and Crystal have white rapids. Foam runs over every tier, drops down each step and churns into the pool below. When you climb with WATERFALL, or ride back down, the water parts around you and closes behind.
 - The flower beds outside Goldenrod's Flower Shop are 3D: low brick planters full of small red, pink and white flowers, instead of one tall block. Inside, the planters hold round orange and yellow blooms and leaves shaped like their tiles.
 - The left side wall of the Battle Tower is solid. A one-pixel gap in its outline used to hollow it out into black slots. The ground at its foot is path again, and the trees around it stand on grass.
+- The back walls inside the Battle Tower are whole. The doors stand up in the wall instead of lying flat in a gap, every wall is one height, and the lamps, beams, score boards, steel panels and lift controls are carved in 3D.
+- Past the front desk, the Battle Tower's doors slide open for the trainers who walk in and close behind them. The elevator, hallway and battle room have side walls, the hallway has a low ledge along its open side, and the battle floor and its Poké Ball pads are raised tiles.
 
 ## 1.20.0
 

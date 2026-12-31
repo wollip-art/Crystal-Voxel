@@ -411,6 +411,9 @@ local function drawScenery(host, neighbors, draw)
     if texture then draw(mesh, texture, transform) end
   end
   place(host, nil)
+  V.require("TowerDoors").shut(host, function(mesh, transform)
+    draw(mesh, VoxelScene.voxTexture(host), transform)
+  end)
   for _, nb in ipairs(neighbors) do
     place(nb.map, Mat4.translate(nb.ox, 0, nb.oy))
   end

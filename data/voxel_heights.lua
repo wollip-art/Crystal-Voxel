@@ -393,7 +393,8 @@ return {
       -- unclassified and stood up as a wall stub
       prop = {},
       -- preview8q: 1/17 are walked on everywhere this tileset is used: floor, not furniture
-      ground = { 1, 17 },
+      -- 37 is the shaded floor at the foot of the battle room's wall
+      ground = { 1, 17, 37 },
       counter = { 6, 10, 11, 22, 26, 27, 53, 79, 95, 129 },
       counter_side = { [6] = 26, [10] = 26, [11] = 26, [53] = 26, [79] = 26, [95] = 26, [129] = 26 },
       stool = { 14, 15, 30, 31 },
@@ -3982,6 +3983,26 @@ return {
     TILESET_BATTLE_TOWER_OUTSIDE = { { 55, 56 }, { 57, 58 } },
   },
 
+  -- Models stood by position, in world pixels: x, height, z
+  -- (Buildings.placeModels). Side walls stand outside the room's edge.
+  placedModels = {
+    BATTLE_TOWER_BATTLE_ROOM = {
+      { vox = "tower_steel_side", -7, 0, 0 },
+      { vox = "tower_steel_side", -7, 0, 64 },
+      { vox = "tower_steel_side", 128, 0, 0, rotation = 2 },
+      { vox = "tower_steel_side", 128, 0, 64, rotation = 2 },
+      { vox = "tower_ball_floor", 32, -0.9, 32 },
+    },
+    BATTLE_TOWER_ELEVATOR = {
+      { vox = "tower_lift_side", -7, 0, 0 },
+      { vox = "tower_lift_side", 64, 0, 0, rotation = 2 },
+    },
+    BATTLE_TOWER_HALLWAY = {
+      { vox = "tower_wall_side", -7, 0, 0 },
+      { vox = "tower_wall_side", 352, 0, 0, rotation = 2 },
+    },
+  },
+
   -- Outdoor tilesets whose east/west entrances get a standing door where no
   -- template carries one (Buildings.sideEntrances).
   standingSideDoors = {
@@ -6126,6 +6147,81 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- 1.20.1: the back walls (tools: voxgen/battle_tower.py). The faces are
+      -- two tile rows tall; the row over a face is the top of the wall. The
+      -- deep ones stand half a cell forward and must match first. The doors
+      -- are walkable cells, so unclaimed they lay flat between the walls.
+      { id = "tower_wall_sign", vox = "tower_wall_sign",
+        tiles = { { 68, 69, 68, 69 }, { 72, 73, 74, 85 }, { 80, 81, 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_wall_deep", vox = "tower_wall_deep",
+        tiles = { { 68, 69 }, { 84, 85 }, { 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_wall_deep_2", vox = "tower_wall_deep",
+        tiles = { { 67, 69 }, { 84, 85 }, { 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_doorway_deep", vox = "tower_doorway_deep",
+        tiles = { { 69, 69 }, { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_steel_deep", vox = "tower_steel_deep",
+        tiles = { { 7, 23 }, { 4, 5 }, { 20, 21 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift_deep", vox = "tower_lift_deep",
+        tiles = { { 91, 91 }, { 91, 91 }, { 92, 78 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift_board", vox = "tower_lift_board",
+        tiles = { { 91, 91 }, { 77, 93 }, { 94, 92 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_wall", vox = "tower_wall",
+        tiles = { { 84, 85 }, { 80, 81 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- behind the end of the counter
+      { id = "tower_wall_2", vox = "tower_wall",
+        tiles = { { 84, 85 }, { 79, 95 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- past the front desk the doors are open frames; lib/TowerDoors.lua
+      -- draws the panel that slides in them
+      { id = "tower_doorway_steel", vox = "tower_doorway_steel", maps = { "BATTLE_TOWER_BATTLE_ROOM" },
+        tiles = { { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_doorway", vox = "tower_doorway", maps = { "BATTLE_TOWER_HALLWAY" },
+        tiles = { { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_steel_post", vox = "tower_steel_post", maps = { "BATTLE_TOWER_BATTLE_ROOM" },
+        tiles = { { 88, 88 } },   -- the black row under them reads as void
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_ledge", vox = "tower_ledge",
+        tiles = { { 89, 90, 75, 76 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_pad", vox = "tower_pad",
+        tiles = { { 70, 71 }, { 86, 87 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift_door", vox = "tower_lift_door",
+        tiles = { { 2, 3 }, { 18, 19 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_steel", vox = "tower_steel",
+        tiles = { { 4, 5 }, { 20, 21 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "tower_lift", vox = "tower_lift",
+        tiles = { { 91, 91 }, { 92, 92 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
     },
     TILESET_GAME_CORNER = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)
