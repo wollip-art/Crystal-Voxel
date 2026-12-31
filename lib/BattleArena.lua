@@ -199,7 +199,7 @@ end
 -- A fight met on a flight of stairs is staged on the floor below it.
 local function levelOf(map, fromX, fromY)
   local lift = levelAt(map, fromX, fromY)
-  return lift and (lift >= 16 and 16 or 0) or nil
+  return lift and lift - lift % 16 or nil
 end
 
 local function openCell(map, cx, cy, surfing, level)

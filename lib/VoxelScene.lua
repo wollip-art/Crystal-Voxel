@@ -78,6 +78,7 @@ local VOX_SAMPLE = {
   -- the boulders, in the drawing's own four colours: their speckle is the rock
   TILESET_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
   TILESET_DARK_CAVE = { [1] = { 12, 13, 28, 29, exact = true } },
+  TILESET_ICE_PATH = { [1] = { 196, 197, 212, 213, exact = true } },
 }
 local rampCache = setmetatable({}, { __mode = "k" })  -- atlas -> bundle|false
 
@@ -847,7 +848,7 @@ function VoxelScene.emoteHead(map, entity)
   if not (map and entity and entity.px and entity.py) then return nil end
   local cx = entity.cellX or math.floor(entity.px / 16)
   local cy = entity.cellY or math.floor(entity.py / 16)
-  local gh = groundAt(map, cx, cy)
+  local gh = groundAt(map, cx, cy, entity)
   local lift, px = 0, entity.px
   if entity.pose then
     local ok, _, vx, vy = pcall(entity.pose, entity)
@@ -860,6 +861,17 @@ function VoxelScene.emoteHead(map, entity)
   return Voxel3D.project(m[1]*8 + m[2]*16 + m[4],
                          m[5]*8 + m[6]*16 + m[8],
                          m[9]*8 + m[10]*16 + m[12])
+end
+
+-- The camera climbs a cave's storeys with the player, easing over a step
+-- that is not a staircase (a boat shoved off a bank).
+local storeyMap = nil
+local function followStorey(map, me)
+  local goal = me and isGen2Map(map) and TileShape.rockLift(map, 0, 0) and me.gh or 0
+  local lift = Voxel3D.lift
+  if map ~= storeyMap or math.abs(goal - lift) < 0.25 then lift = goal
+  else lift = lift + (goal - lift) * 0.25 end
+  storeyMap, Voxel3D.lift = map, lift
 end
 
 local function posesOf(state, spriteColors)
@@ -1377,6 +1389,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   end
 
   local posed, me = posesOf(state, spriteColors)
+  followStorey(state.map, me)
 
   -- The first-person rig, built (or blended) for this frame and handed to
   -- Voxel3D BEFORE either pass runs: the sun's box is fitted around this

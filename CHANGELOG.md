@@ -5,7 +5,9 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 ## Unreleased
 
 - Mt. Moon and Rock Tunnel in Gold, Silver and Crystal are carved out of solid rock: the rock around the rooms stands up, every wall is one height, exits open through the rock, and boulders are round 3D rocks.
-- Upper floors in those caves are really higher, with 3D stairs you climb. The same goes for Union Cave, Victory Road, Dark Cave, Whirl Islands and most other Gen 2 caves. Six floors with three levels (Burned Tower's basement, both halves of Mt. Mortar 1F, Silver Cave rooms 2 and 3, Whirl Islands B2F) get the even walls and boulders, but keep their floors flat.
+- Upper floors in those caves are really higher, with 3D stairs you climb. The same goes for Union Cave, Victory Road, Dark Cave, Whirl Islands and most other Gen 2 caves.
+- The tall caves have all their levels: Silver Cave rooms 2 and 3, Mt. Mortar 1F, Burned Tower's basement, Tohjo Falls and Whirl Islands B2F. Their upper lakes sit higher too, with waterfalls dropping in steps, and the camera climbs with you.
+- Ice Path is rebuilt: raised snow floors with stairs, round ice rocks and low hop ledges, instead of tall broken-looking towers.
 - 3D battles in caves are staged on the level you are standing on.
 
 ## 1.20.0

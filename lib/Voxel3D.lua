@@ -725,6 +725,10 @@ end
 -- way either way.
 Voxel3D.camera = nil
 
+-- How high the orbit's focus rides: 0 but upstairs in a cave, where the
+-- player would otherwise climb out of the top of the frame (VoxelScene).
+Voxel3D.lift = 0
+
 -- This frame's camera RAY FAN, set by viewProjection alongside vp: the
 -- world direction a canvas point looks along (see Sky.paint's `ray`).
 -- Present for every free-pitch camera -- the VR eyes bring theirs
@@ -849,8 +853,9 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
   local fov = 2 * math.atan(1 / (2 * focal))
   Voxel3D.fovY = fov
 
-  local focus = { cx, 0, cy }
-  local eye = { cx, dist * math.cos(a), cy + dist * math.sin(a) }
+  local lift = Voxel3D.lift
+  local focus = { cx, lift, cy }
+  local eye = { cx, lift + dist * math.cos(a), cy + dist * math.sin(a) }
   -- exposed for camera-facing billboards (VoxelScene yaws sprites at it)
   Voxel3D.eye = eye
   Voxel3D.focus = focus
