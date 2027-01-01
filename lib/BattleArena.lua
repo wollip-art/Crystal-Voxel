@@ -189,9 +189,14 @@ end
 --
 -- `level` is the storey the encounter happened on, in a cave with two (see
 -- TileShape.rockLift): a stage across both would leave one mon in the air.
+-- Gen 1's caves have raised floors too, without storeys: there it is the
+-- height of the ground underfoot.
 local function levelAt(map, cx, cy)
   local ok, lift = pcall(function()
-    return V.require("TileShape").rockLift(map, cx, cy)
+    if V.require("Gen2").active() then
+      return V.require("TileShape").rockLift(map, cx, cy)
+    end
+    return V.require("VoxelScene").groundAt(map, cx, cy)
   end)
   return ok and lift or nil
 end
@@ -199,7 +204,28 @@ end
 -- A fight met on a flight of stairs is staged on the floor below it.
 local function levelOf(map, fromX, fromY)
   local lift = levelAt(map, fromX, fromY)
-  return lift and lift - lift % 16 or nil
+  if not (lift and V.require("Gen2").active()) then return lift end
+  return lift - lift % 16
+end
+
+-- `level`, then every other storey somebody can stand on, the closest in
+-- height first.
+local function levelsOf(map, surfing, level)
+  local seen, out = { [level] = true }, { level }
+  for cy = 0, map.heightCells - 1 do
+    for cx = 0, map.widthCells - 1 do
+      if map:isWalkableCell(cx, cy) or (surfing and map:isWaterCell(cx, cy)) then
+        local l = levelAt(map, cx, cy)
+        if l and not seen[l] then seen[l] = true; out[#out + 1] = l end
+      end
+    end
+  end
+  table.sort(out, function(a, b)
+    local da, db = math.abs(a - level), math.abs(b - level)
+    if da ~= db then return da < db end
+    return a < b
+  end)
+  return out
 end
 
 local function openCell(map, cx, cy, surfing, level)
@@ -330,18 +356,37 @@ local function lineClear(map, eye, tx, ty, tz, heights)
   return true
 end
 
+-- Whether the lens has air round it. A line can slip past a cliff the
+-- camera is pressed against, and the cliff still fills the frame.
+BattleArena.EYE_ROOM = 12        -- world pixels
+
+local function eyeRoom(map, eye, heights)
+  local r = BattleArena.EYE_ROOM
+  for i = -1, 1 do
+    for j = -1, 1 do
+      local wx, wz = eye[1] + i * r, eye[3] + j * r
+      if map:inBounds(math.floor(wx / CELL), math.floor(wz / CELL))
+         and heightAt(map, wx, wz, heights) > eye[2] then return false end
+    end
+  end
+  return true
+end
+
 -- Whether both mons would be in plain view from the battle camera.
 function BattleArena.clearance(map, arena, heights)
   heights = heights or {}
   local BattleCam = V.require("BattleCam")
-  -- the storey the stage stands on: 0 everywhere but upstairs in a cave
-  local base = levelAt(map, arena.playerCell[1], arena.playerCell[2]) or 0
+  -- the ground the pair is drawn on (see BattleScene.groundY)
+  local okBase, base = pcall(V.require("VoxelScene").groundAt, map,
+                             arena.playerCell[1], arena.playerCell[2])
+  base = okBase and base or 0
   -- the CANONICAL shot: whether a fight fits somewhere is a fact about the
   -- ground, so it must not depend on the drift's phase or on where the
   -- player last swung the camera (see BattleCam.rig's third argument)
   local ok, rig = pcall(BattleCam.rig, arena, base, true)
   if not (ok and rig and rig.eye) then return true end
   local eye = rig.eye
+  if not eyeRoom(map, eye, heights) then return false end
   local H = BattleArena.MON_H
   for _, mark in ipairs({ arena.player, arena.enemy }) do
     for _, hy in ipairs({ 1, H * 0.5, H }) do
@@ -373,9 +418,16 @@ function BattleArena.find(map, fromX, fromY, surfing)
   -- find one of the bad spots that were already rejected by eye.
   if pick == false then return nil end
   if overrides[map.id] == nil then
-    local nearby = BattleArena.nearby(map, fromX, fromY, surfing)
-    if nearby then nearby.map = map; return nearby end
+    -- Open ground close by, then open ground anywhere on this storey, and
+    -- only then the gap the fight was met in.
+    local here = BattleArena.nearby(map, fromX, fromY, surfing, "wide")
+      or BattleArena.search(map, fromX, fromY, surfing, true, nil, "wide")
+      or BattleArena.nearby(map, fromX, fromY, surfing, "narrow")
+    if here then here.map = map; return here end
   end
+  -- an authored spot that is not in plain view: written for another
+  -- version's layout of the same map, so only used when nothing better is
+  local spot, host = nil, nil
   if pick then
     local shape = nil
     for _, s in ipairs(BattleArena.SHAPES) do
@@ -383,7 +435,7 @@ function BattleArena.find(map, fromX, fromY, surfing)
     end
     -- an entry may point at another floor of the same cave or building; the
     -- arena is then measured against THAT map, and carries it
-    local host = map
+    host = map
     if shape and pick.map and pick.map ~= map.id then
       local ok, other = pcall(function()
         local Game = require("src.core.Game")
@@ -410,13 +462,30 @@ function BattleArena.find(map, fromX, fromY, surfing)
         -- which camera rig this spot is framed for; nil is the default long
         -- lens, "close" the short one small rooms need (see BattleCam)
         arena.cam = pick.cam
-        return arena
+        if overrides[map.id] ~= nil
+           or BattleArena.clearance(host, arena) then return arena end
+        spot = arena
       end
     end
   end
 
-  local found = BattleArena.search(map, fromX, fromY, surfing)
-  if found then found.map = map end
+  -- Somewhere on this storey the pair can be seen; then on another storey
+  -- (a landing, or one tier of a waterfall, has no room at all); then on the
+  -- floor the author borrowed.
+  local level = levelOf(map, fromX, fromY)
+  local levels = level and levelsOf(map, surfing, level) or { false }
+  local function search(on, x, y, afloat, storeys, wantClear)
+    for _, l in ipairs(storeys) do
+      local a = BattleArena.search(on, x, y, afloat, wantClear, l or nil)
+      if a then a.map = on; return a end
+    end
+  end
+  local found = search(map, fromX, fromY, surfing, levels, true)
+  if not found and pick and host and host ~= map then
+    found = search(host, pick.x, pick.y, false, levelsOf(host, false, 0), true)
+  end
+  found = found or spot
+          or search(map, fromX, fromY, surfing, levels, false)
   return found
 end
 
@@ -434,11 +503,19 @@ end
 
 -- Look around the encounter first, rather than jumping to a curated
 -- location elsewhere. Keep camera checks bounded even on very large maps.
--- Score from the actual player's stage cell, with midpoint as a tiebreak.
+--
+-- OPEN ground beats near ground: a fight squeezed into the gap it was met in
+-- is mostly a picture of the wall beside it. So a spot is scored in cells
+-- walked from the player, and everything that closes it in costs some:
+BattleArena.COST_BLOCKED = 12    -- the ground around it, if all of it is rock
+BattleArena.COST_ASHORE = 2      -- per mon left standing on land by a surfer
+BattleArena.AROUND = 2           -- how many cells round the stage count
 BattleArena.LOCAL_RADIUS = 10
 BattleArena.LOCAL_CHECKS = 64
 
-function BattleArena.nearby(map, fromX, fromY, surfing)
+-- One shape at a time: the caller looks for a wide stage everywhere it can
+-- before it settles for a narrow one.
+function BattleArena.nearby(map, fromX, fromY, surfing, shapeId)
   if type(fromX) ~= "number" or type(fromY) ~= "number" then return nil end
   local w, h = map.widthCells, map.heightCells
   local r = BattleArena.LOCAL_RADIUS
@@ -449,37 +526,58 @@ function BattleArena.nearby(map, fromX, fromY, surfing)
     if grid[k] == nil then grid[k] = openCell(map, x, y, surfing, level) end
     return grid[k]
   end
-  for _, shape in ipairs(BattleArena.SHAPES) do
-    for turn = 0, 270, 90 do
-      local fw, fh = BattleArena.extent(shape, turn)
-      local px, py = spin(shape, turn, shape.player[1], shape.player[2])
-      for y = math.max(0, fromY-r-py), math.min(h-fh, fromY+r-py) do
-        for x = math.max(0, fromX-r-px), math.min(w-fw, fromX+r-px) do
-          local dx, dy = x+px-fromX, y+py-fromY
-          local d = dx*dx + dy*dy
-          if d <= r*r then
-            local fitsHere = true
-            for yy = y, y+fh-1 do
-              for xx = x, x+fw-1 do
-                if not open(xx, yy) then fitsHere = false; break end
-              end
-              if not fitsHere then break end
+  local function crowding(x, y, fw, fh)
+    local blocked, n, m = 0, 0, BattleArena.AROUND
+    for yy = y - m, y + fh - 1 + m do
+      for xx = x - m, x + fw - 1 + m do
+        n = n + 1
+        if xx < 0 or yy < 0 or xx >= w or yy >= h or not open(xx, yy) then
+          blocked = blocked + 1
+        end
+      end
+    end
+    return blocked / n
+  end
+  local function ashore(cell)
+    return surfing and not map:isWaterCell(cell[1], cell[2]) and 1 or 0
+  end
+  local shape = nil
+  for _, s in ipairs(BattleArena.SHAPES) do
+    if s.id == shapeId then shape = s end
+  end
+  for turn = 0, 270, 90 do
+    local fw, fh = BattleArena.extent(shape, turn)
+    local px, py = spin(shape, turn, shape.player[1], shape.player[2])
+    for y = math.max(0, fromY-r-py), math.min(h-fh, fromY+r-py) do
+      for x = math.max(0, fromX-r-px), math.min(w-fw, fromX+r-px) do
+        local dx, dy = x+px-fromX, y+py-fromY
+        local d = dx*dx + dy*dy
+        if d <= r*r then
+          local fitsHere = true
+          for yy = y, y+fh-1 do
+            for xx = x, x+fw-1 do
+              if not open(xx, yy) then fitsHere = false; break end
             end
-            if fitsHere then
-              local a = place(shape, x, y, turn)
-              local mx = a.mid[1]/CELL - 0.5 - fromX
-              local my = a.mid[2]/CELL - 0.5 - fromY
-              -- Within a similar distance, prefer the broad stage.
-              local score = d + 0.15*(mx*mx+my*my)
-                            + (shape.id == "narrow" and 1 or 0)
-              candidates[#candidates+1] = { arena = a, score = score }
-            end
+            if not fitsHere then break end
+          end
+          if fitsHere then
+            local a = place(shape, x, y, turn)
+            local score = math.sqrt(d)
+              + BattleArena.COST_BLOCKED * crowding(x, y, fw, fh)
+              + BattleArena.COST_ASHORE
+                * (ashore(a.playerCell) + ashore(a.enemyCell))
+            candidates[#candidates+1] = { arena = a, score = score }
           end
         end
       end
     end
   end
-  table.sort(candidates, function(a,b) return a.score < b.score end)
+  table.sort(candidates, function(a,b)
+    if a.score ~= b.score then return a.score < b.score end
+    if a.arena.y ~= b.arena.y then return a.arena.y < b.arena.y end
+    if a.arena.x ~= b.arena.x then return a.arena.x < b.arena.x end
+    return a.arena.turn < b.arena.turn
+  end)
   for i = 1, math.min(#candidates, BattleArena.LOCAL_CHECKS) do
     local a = candidates[i].arena
     if BattleArena.clearance(map, a, heights) then return a end
@@ -495,11 +593,14 @@ end
 -- in. Two passes rather than one score: a clear arena on the far side of a
 -- route beats an obstructed one underfoot, because being able to see the
 -- fight is the point, but an obstructed one still beats no battle at all.
-function BattleArena.search(map, fromX, fromY, surfing, wantClear)
-  local grid, gw, gh = openGrid(map, surfing, levelOf(map, fromX, fromY))
+function BattleArena.search(map, fromX, fromY, surfing, wantClear, level, only)
+  local grid, gw, gh = openGrid(map, surfing,
+                                level or levelOf(map, fromX, fromY))
   local heights = {}
+  -- true or false asks for that pass alone; nil for both
+  local passes = wantClear == nil and { true, false } or { wantClear }
   for _, shape in ipairs(BattleArena.SHAPES) do
-    for _, needClear in ipairs({ true, false }) do
+    for _, needClear in ipairs((not only or only == shape.id) and passes or {}) do
       local best, bestD = nil, nil
       for y = 0, gh - shape.h do
         for x = 0, gw - shape.w do
@@ -510,15 +611,17 @@ function BattleArena.search(map, fromX, fromY, surfing, wantClear)
             local d = dx * dx + dy * dy
             if not bestD or d < bestD then
               local cand = place(shape, x, y)
-              if not needClear or BattleArena.clearance(map, cand, heights) then
-                best, bestD = cand, d
+              local ok = not needClear or BattleArena.clearance(map, cand, heights)
+              if not ok then
+                cand.cam = "wide"
+                ok = BattleArena.clearance(map, cand, heights)
               end
+              if ok then best, bestD = cand, d end
             end
           end
         end
       end
       if best then return best end
-      if wantClear and needClear then return nil end
     end
   end
   return nil

@@ -237,13 +237,25 @@ end
 -- same answer a moment later. Cache by encounter position so repeated
 -- battler queries do not rerun the search.
 local staged = {}
+
+-- Whether the player is afloat. Gen 2's player has no `surfing` field (the
+-- World keeps a player state instead), but nobody stands on a water cell in
+-- any other way, so the cell answers for both generations.
+local function afloat(ow)
+  local p = ow.player
+  if p.surfing then return true end
+  local ok, water = pcall(ow.map.isWaterCell, ow.map, p.cellX, p.cellY)
+  return (ok and water) and true or false
+end
+
 local function mapStage(ow)
   local p = ow.player
+  local surfing = afloat(ow)
   if staged.map ~= ow.map or staged.x ~= p.cellX or staged.y ~= p.cellY
-      or staged.surfing ~= p.surfing then
-    local ok, arena = pcall(BattleArena.find, ow.map, p.cellX, p.cellY, p.surfing)
+      or staged.surfing ~= surfing then
+    local ok, arena = pcall(BattleArena.find, ow.map, p.cellX, p.cellY, surfing)
     staged = { map = ow.map, x = p.cellX, y = p.cellY,
-               surfing = p.surfing, arena = ok and arena or nil }
+               surfing = surfing, arena = ok and arena or nil }
   end
   return staged.arena
 end
