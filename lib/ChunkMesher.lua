@@ -566,7 +566,9 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
       local top, bottom = 1 - (band - 1) * 8 / pit.depth, 1 - band * 8 / pit.depth
       top, bottom = foot + (1 - foot) * top, foot + (1 - foot) * bottom
       local f = Voxel3D.FACE_SHADE[d]
-      sideQuad(d, tx * 8, ty * 8, -8 * band, 8 - 8 * band, pit.face[band], 0, 8,
+      -- `checker`: the floor's own two-tile brickwork carries on down
+      local face = pit.checker and pit.checker + (tx + ty + band) % 2 or pit.face[band]
+      sideQuad(d, tx * 8, ty * 8, -8 * band, 8 - 8 * band, face, 0, 8,
                { f * bottom, f * bottom, f * top, f * top })
     end
   end
@@ -992,8 +994,6 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
              and (topTile == 86 or topTile == 87) and tile ~= topTile then
             topTile = 2
           end
-          -- Keep the window and moss bands on the vertical wall faces.
-          if s.lighthouse then topTile = 74 + tx % 2 end
           if s.gateRail and topTile == 7 then
             if tile == 7 then vTop, vBot = 0, 4 else vTop, vBot = 4, 8 end
           end
@@ -1032,10 +1032,12 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
               if y1 > y0 then
                 local src, shade = tile, Voxel3D.FACE_SHADE[d]
                 if s.lighthouse then
-                  src = tile
-                  if band > 0 then
-                    local prev = S.tileAt[keyOf(tx,ty-1)]
-                    src = (prev == 78 or prev == 90 or prev == 91) and prev or (74 + tx % 2)
+                  -- each block of the wall is drawn 2x2 tiles: that drawing
+                  -- stands on its sides too, unless a window is set in it
+                  local col = ((d == 5 or d == 6) and tx or ty) % 2
+                  src = (band % 2 == 0 and 74 or 94) + col
+                  if d == 5 and band > 0 and S.tileAt[keyOf(tx, ty + 1)] == 78 then
+                    src = 78
                   end
                 elseif s.gateRail then
                   src = 36 + ((d == 5 or d == 6) and tx or ty) % 2

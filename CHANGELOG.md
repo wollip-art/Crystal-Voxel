@@ -2,6 +2,14 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.21.6
+
+- The inside of Olivine Lighthouse matches its tiles. The greenery along the walls is real planters, with leaves piled up from a stone trough, and low ones under the windows. It used to be painted flat on the walls.
+- Its walls are the dark framed stone blocks the tiles draw, on top and down the sides, instead of stretched stripes.
+- The shaft up the middle of the Lighthouse and the holes you fall through are real drops with stone sides.
+- In Jasmine's room the table has its own light blue cloth and the bed its brown headboard.
+- Terrain meshes rebuild once after upgrading.
+
 ## 1.21.5
 
 - The big Snorlax, Onix and Lapras dolls show whole. Only their top left quarter was drawn. The Snorlax asleep outside Vermilion had the same fault.

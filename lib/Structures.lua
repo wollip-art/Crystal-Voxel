@@ -427,7 +427,7 @@ function Structures.forMap(map)
   -- The black around a tower floor is outside the building, not a floor of
   -- its own: leave it unbuilt, as the border beyond it is.  Reached from the
   -- map's edge only; black tiles inside a drawing (the pillar) stay.
-  if tower or map.id == "BURNED_TOWER_1F" then
+  if tower or lighthouse or map.id == "BURNED_TOWER_1F" then
     local queue = {}
     local function reach(x, y)
       if x < 0 or y < 0 or x >= tw or y >= th then return end
@@ -446,8 +446,8 @@ function Structures.forMap(map)
   if tower or lighthouse then
     local deck = {class="ground",art="flat",h=0,authored=true}
     local stone = {class="wall",art="top",h=16,authored=true,lighthouse=true}
-    local masonry = {[74]=true,[75]=true,[76]=true,[77]=true,[78]=true,
-                     [90]=true,[91]=true,[94]=true,[95]=true}
+    -- 76-78 and 90/91, the planters, are models (data/voxel_heights.lua)
+    local masonry = {[74]=true,[75]=true,[94]=true,[95]=true}
     for y=0,th-1 do
       for x=0,tw-1 do
         local k=keyOf(x,y)
@@ -487,6 +487,19 @@ function Structures.forMap(map)
           shapeAt[k], tileAt[k] = hole, 27
           if tileAt[b] == 1 then shapeAt[b], tileAt[b] = hole, 27 end
         end
+      end
+    end
+  elseif lighthouse then
+    -- What is black inside the walls is a drop: the shaft up the middle of
+    -- the building and the holes you fall through. Their sides are the
+    -- floor's own stones, sinking into the dark.
+    pit = { depth = 32, checker = 46 }
+    local drop = { class="void", art="flat", flat=true, h=-pit.depth,
+                   authored=true, pit=true }
+    for y = 0, th - 1 do
+      for x = 0, tw - 1 do
+        local k = keyOf(x, y)
+        if tileAt[k] == 1 then shapeAt[k] = drop end
       end
     end
   elseif (map.id == "VIOLET_GYM" or map.id == "KARENS_ROOM") and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
