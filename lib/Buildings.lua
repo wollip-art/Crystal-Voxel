@@ -1330,6 +1330,68 @@ local function sideDoors(at, sp, doors, W)
   end
 end
 
+-- Reuse a template's door-free, interior facade strip on its two flanks.
+-- The strip is sampled at the original height, not stretched vertically:
+-- masonry, window frames and floor courses line up with the front.
+-- Work only on opted-in rectangular buildings, before the real side-door
+-- pass. Keep the front/back corners, silhouette, roof and warp positions.
+local function sideFacade(at, sp, pr, t, doors)
+  local strip = t.sideFacade
+  if not strip or pr.D < 4 or t.seal then return at end
+  local W, D = sp.W, pr.D
+  local first = (strip[1] - 1) * 8
+  local span = (strip[2] - strip[1] + 1) * 8
+  if first < 0 or span <= 0 or first + span > W then return at end
+
+  -- Each wall row can have a different silhouette. Sample the original
+  -- extrusion well inside the footprint, once, not for every voxel.
+  local bounds = {}
+  for y = 0, pr.ground - t.roofRows - 1 do
+    local l, r
+    for x = 0, W - 1 do
+      if at(x, y, 1) then l = l or x; r = x end
+    end
+    if l and r - l >= 3 then bounds[y] = { l, r } end
+  end
+  local function atDoor(side, y, z)
+    if not doors or y >= DOOR then return false end
+    for _, door in ipairs(doors) do
+      if door.side == side and z >= door.at and z < door.at + DOOR then
+        return true
+      end
+    end
+    return false
+  end
+
+  return function(x, y, z)
+    local v = at(x, y, z)
+    local b = bounds[y]
+    if not v or not b or z <= 0 or z >= D - 1 then return v end
+    local side, outer, inner, offset
+    if x == b[1] or x == b[1] + 1 then
+      side, outer, inner, offset = "w", b[1], b[1] + 1, z
+    elseif x == b[2] or x == b[2] - 1 then
+      side, outer, inner, offset = "e", b[2], b[2] - 1, D - 1 - z
+    else
+      return v
+    end
+    if atDoor(side, y, z) then return v end
+
+    -- A door-free two-tile strip gives repeating windows instead of
+    -- vertical stripes. Use the same window recess mask as the front.
+    local sy = pr.ground - 1 - y
+    local src = sy * W + first + offset % span
+    if not sp.inside[src] and y == 0 then src = src - W end
+    if not sp.inside[src] then return v end
+    if x == outer then
+      if pr.recess[src] and at(inner, y, z) then return nil end
+      return src
+    end
+    if pr.recess[src] and at(outer, y, z) then return src end
+    return v
+  end
+end
+
 -- The voxel model as a lookup: `at(x, y, z)` is the index of the sprite
 -- pixel that voxel wears, or nil. Build ORDER is expressed as lookup
 -- order -- roof first, so it overwrites the walls it intersects, and walls
@@ -1463,9 +1525,10 @@ local function model(sp, pr, t, doors)
     return pr.interior[i]
   end
 
+  at = sideFacade(at, sp, pr, t, doors)
   at = sideDoors(at, sp, doors, W)
 
-  return { at = at, W = W, ytop = ytop,
+  return { at = at, W = W, ytop = ytop, sideFacade = t.sideFacade,
            zmin = ledge0 and -2 or 0,
            zmax = math.max(rz1, ledge0 and (D + 1) or 0) }
 end
@@ -1630,12 +1693,26 @@ local function emit(m, sp, atlasW, atlasH)
           local i = ci(x, y, z)
           if i and not ci(x + d, y, z) then
             local n, cap = 1, runCap(z)
+            local strip = nil
             while n < cap and z + n <= zmax do
               local j = ci(x, y, z + n)
-              if j ~= i or ci(x + d, y, z + n) then break end
+              if not j or ci(x + d, y, z + n) then break end
+              local prev = ci(x, y, z + n - 1)
+              if j == prev and strip ~= true then
+                strip = false
+              elseif m.sideFacade and strip ~= false and sp.ay[j] == sp.ay[prev]
+                  and sp.ax[j] - sp.ax[prev] == -d then
+                strip = true
+              else
+                break
+              end
               n = n + 1
             end
-            local u0, u1, v0, v1 = uvOf(i, false, n)
+            -- The east face runs right-to-left when seen from outside.
+            -- Start its UV strip at the last atlas texel; flat runs and
+            -- all non-opted-in models keep their previous behavior.
+            local start = strip and d == 1 and ci(x, y, z + n - 1) or i
+            local u0, u1, v0, v1 = uvOf(start, strip == true, n)
             local xf = d == 1 and (x + 1) or x
             if d == 1 then
               put({ xf, y, z + n }, { xf, y, z },

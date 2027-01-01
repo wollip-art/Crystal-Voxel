@@ -1651,6 +1651,7 @@ return {
       {
         frontEave = 4,
         id = "gen2_goldenrod_dept_store",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4323,6 +4324,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_silph",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4358,6 +4360,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_dept_store",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4385,6 +4388,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_office_6x6",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4408,6 +4412,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_office_8x4",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4427,6 +4432,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_office_4x6",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4450,6 +4456,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_office_4x4_door",
+        sideFacade = { 5, 6 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4469,6 +4476,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_office_4x4",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
@@ -4823,6 +4831,7 @@ return {
       {
         frontEave = 2,
         id = "gen2_kanto_radio_tower",
+        sideFacade = { 2, 3 },
         roofBack = 2,
         roofCycle = { 2, 27 },
         roofFront = 4,
