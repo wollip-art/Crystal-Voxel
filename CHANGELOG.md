@@ -55,6 +55,10 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 
 - Victory Road (Gold, Silver and Crystal) follows its map. Cliffs are sculpted in two courses of stones and fall away exactly where you stop being able to walk, where they used to look like more floor you bumped into. The gully between the two upper floors, the tall lone rocks, the ledges you hop, the hole to the floor below and the way out are all 3D.
 
+## 1.20.2
+
+- Beaten trainers come back whole. When a trainer slides back in at the end of a 3D battle to speak, the right edge of their picture is no longer cut off.
+
 ## 1.20.1
 
 - Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.

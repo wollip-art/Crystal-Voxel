@@ -258,6 +258,14 @@ local function unownCopy(image, size)
   return (ok and out) or image
 end
 
+-- A beaten (or winning) trainer slides back in to speak and stops two tiles
+-- RIGHT of the pic box (BattleWinSlideInEnemyTrainerFrontpic), which pushes
+-- the picture's last column past the edge of the 160px screen. On the cart
+-- that edge is the edge of the TV; on the map it is nothing at all, so the
+-- trainer stood there with a slice missing. Taking the rest offset back out
+-- lands the whole picture on the anchor, where it stood before the fight.
+local WIN_SLIDE_REST = 16
+
 -- One side's pic, alone, in its own canvas; anchored on the middle of its
 -- pic box and the box's bottom row (where drawPic stands the feet).
 local function sideTexture(battle, side)
@@ -283,6 +291,7 @@ local function sideTexture(battle, side)
     G.setScissor()
     G.clear(0, 0, 0, 0)
     G.setColor(1, 1, 1, 1)
+    if etrainer and battle.winSlide then G.translate(-WIN_SLIDE_REST, 0) end
     local bgp = battle.exitFadeBgp and battle:exitFadeBgp() or nil
     local had = GbcPalette.setBgp(bgp or GbcPalette.bgp)
     texturing = true
