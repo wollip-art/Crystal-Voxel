@@ -27,7 +27,8 @@
 -- SHADOWS are the shear the light throws: direction opposite the body's
 -- bearing, length its elevation's cotangent (clamped -- a rising sun throws
 -- a long shadow, not an infinite one), strength fading to nothing over the
--- last twelve degrees before the horizon so the handoff between sun and
+-- last twelve degrees before the horizon (see lightTime for what LIGHTING
+-- makes of that) so the handoff between sun and
 -- moon is a soft gap rather than a snap. Face shading (Voxel3D.FACE_SHADE)
 -- deliberately stays the noon bake: it is a subtle angle term baked into
 -- every mesh, and rebaking the world's geometry per phase buys less than
@@ -141,6 +142,41 @@ function DayNight.shearAt(t)
   if el < 0.5 then el = 0.5 end
   local k = math.min(DayNight.K_MAX, 1 / math.tan(math.rad(el)))
   return -math.cos(math.rad(th)) * k, -math.sin(math.rad(th)) * k, moon
+end
+
+-- ------- the light the DRAMATIC and SOFT rungs of LIGHTING throw
+--
+-- The arc above takes a body's shadows away over its last twelve degrees,
+-- which left DUSK and DAWN -- pinned exactly on the horizon -- with none.
+-- Here the sun keeps its full weight to the horizon, where the shear clamp
+-- already holds its shadows at their longest, and fades over the HANDOFF
+-- seconds past it, while the sky is violet. The moon comes up after.
+DayNight.HANDOFF = 36
+
+local function dramatic()
+  return V.require("Lighting").strength() > 0
+end
+
+-- The clock the shadows are thrown from: held at the horizon the sun has
+-- just left (or is about to clear) for the length of the handoff.
+function DayNight.lightTime(t)
+  t = t % DayNight.CYCLE
+  if not dramatic() then return t end
+  if t > DayNight.DAY_LEN and t < DayNight.DAY_LEN + DayNight.HANDOFF then
+    return DayNight.DAY_LEN
+  end
+  if t > DayNight.CYCLE - DayNight.HANDOFF then return 0 end
+  return t
+end
+
+-- How much of its weight that light has, 0..1.
+function DayNight.lightStrength(t)
+  t = t % DayNight.CYCLE
+  if not dramatic() then return DayNight.strengthAt(t) end
+  if t <= DayNight.DAY_LEN then return 1 end
+  local past = math.min(t - DayNight.DAY_LEN, DayNight.CYCLE - t)
+  if past < DayNight.HANDOFF then return 1 - past / DayNight.HANDOFF end
+  return math.min(1, (past - DayNight.HANDOFF) / DayNight.HANDOFF)
 end
 
 -- How much shadow the light can press right now, 0..1 of the body's own
@@ -392,11 +428,12 @@ function DayNight.applyRig(outdoor)
   local ShadowMap = V.require("ShadowMap")
   local Voxel3D = V.require("Voxel3D")
   local t = outdoor and DayNight.rigTime() or DayNight.T.day
-  local kx, kz, moon = DayNight.shearAt(t)
+  local kx, kz, moon = DayNight.shearAt(DayNight.lightTime(t))
   ShadowMap.KX, ShadowMap.KZ = kx, kz
   Voxel3D.SHADOW_KX, Voxel3D.SHADOW_KZ = kx, kz
   local base = moon and DayNight.ALPHA_MOON or DayNight.ALPHA_SUN
-  Voxel3D.SHADOW_ALPHA = base * DayNight.strengthAt(t)
+  base = V.require("Lighting").shadowAlpha(base, outdoor, t)
+  Voxel3D.SHADOW_ALPHA = base * DayNight.lightStrength(t)
   return t
 end
 
@@ -406,8 +443,8 @@ end
 function DayNight.shadowScale(outdoor, t)
   if not outdoor then return 1 end
   t = t or DayNight.rigTime()
-  local _, _, moon = DayNight.bodyAt(t)
-  local s = DayNight.strengthAt(t)
+  local _, _, moon = DayNight.bodyAt(DayNight.lightTime(t))
+  local s = DayNight.lightStrength(t)
   return moon and s * (DayNight.ALPHA_MOON / DayNight.ALPHA_SUN) or s
 end
 

@@ -423,7 +423,10 @@ local function castShadows(state, arena, terrain, nbMesh, cx, cy, vw, vh,
                            atlasFor, cards, token, host, neighbors,
                            water, nbWater, groundY, externalActors)
   if not ShadowMap.available() then return end
+  -- the zoom is the sun box's size, and scenery can finish building mid-fight
   local sig = shadowSignature(state, arena, terrain, nbMesh, token)
+              .. "," .. vw .. "," .. vh
+              .. ShadowMap.sceneSignature(host, neighbors)
   if not ShadowMap.stale(sig) then return end
   if not ShadowMap.begin(cx, cy, vw, vh) then return end
   if not arena.discs then
@@ -657,6 +660,7 @@ function BattleScene.render(state, arena, textures, token, drawActors)
   cam.fov = BattleScene.letterboxFov(cam.fov, ph, s)
 
   local cx, cy = arena.mid[1], arena.mid[2]
+  Voxel3D.light = V.require("Lighting").frame(host, outdoor, cx, groundY + 12, cy)
   -- the world extents the sun frustum is fitted to; the camera itself is
   -- framed by cam.fov, so these only have to describe the ground in shot
   -- the player's zoom is part of this: the sun's box is fitted to what the
