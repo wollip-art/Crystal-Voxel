@@ -13,7 +13,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Sunrise and sunset are warm towards the sun and violet on the other side of the sky, clouds catch the colour of the hour, and the sun sinks behind the treetops instead of blinking out.
 - The moon is round, with craters, and the same moon shows in the water.
 - The far pine ridges turn at the same speed as the sky.
-- Weather outdoors: rain with splashes, fog with drifting mist, and leaves on the wind (red in Ecruteak, petals in Cherrygrove). In rain and fog the whole sky clouds over, the sun and moon go behind it and the light turns flat. On AUTO it changes every eight minutes and differs by area: the Lake of Rage is mostly rainy, Lavender Town often foggy, and forest routes see the most leaves. Rooms, caves and battles have none.
+- Weather outdoors: rain with splashes, fog with drifting mist, and leaves on the wind (red in Ecruteak, petals in Cherrygrove). In rain and fog the whole sky clouds over, the sun and moon fade behind it and the light turns flat. On AUTO it changes every eight minutes and differs by area: the Lake of Rage is mostly rainy, Lavender Town often foggy, and forest routes see the most leaves. Rooms, caves and battles have none.
 - Gusts of wind pass over the land now and then: trees lean, tall grass bends and flowers dance, then it goes still again.
 - The new WEATHER row picks one: AUTO, RAIN, FOG, LEAVES, WIND (a breeze under a clear sky) or OFF. With OFF the sky is clear and the air is still.
 - The light is more dramatic. Sunlit ground is warm and shadows are deep and blue, and walls, roofs, trees and cliffs are darker on the side turned away from the sun, wherever the sun is and however you turn the camera.
