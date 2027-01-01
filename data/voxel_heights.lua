@@ -908,9 +908,14 @@ return {
       -- the wall band and what hangs on it (the window and poster pairs,
       -- 64/65 over 80/81 and 68/69 over 84/85), capped with the plain
       -- course so their art does not also lie across the wall top
-      wall = { 2, 64, 65, 80, 81, 68, 69, 84, 85 },
+      wall = { 2, 64, 65, 80, 81, 68, 69, 84, 85,
+               -- the PIKACHU, CLEFAIRY and JIGGLYPUFF posters
+               78, 79, 94, 95, 14, 15, 30, 31, 46, 47, 62, 63 },
       wall_top = { [64] = 2, [65] = 2, [80] = 2, [81] = 2,
-                   [68] = 2, [69] = 2, [84] = 2, [85] = 2 },
+                   [68] = 2, [69] = 2, [84] = 2, [85] = 2,
+                   [78] = 2, [79] = 2, [94] = 2, [95] = 2,
+                   [14] = 2, [15] = 2, [30] = 2, [31] = 2,
+                   [46] = 2, [47] = 2, [62] = 2, [63] = 2 },
       -- the bookshelf (5/6 down to 53/54)
       bookcase = { 5, 6, 21, 22, 37, 38, 53, 54 },
       -- the PC (11/12 over 27/28), the radio (66/67) and the TV (59/60
@@ -924,7 +929,11 @@ return {
       table = { 43, 44, 82, 83, 91, 92, 16, 17, 18, 32, 33, 34 },
       -- the bed in the bottom-left corner: a mattress seen from above,
       -- half a block high (3/4 down to 51/52)
-      bed = { 3, 4, 19, 20, 35, 36, 51, 52 },
+      -- and the pink, polka dot and Pikachu beds' own middles
+      bed = { 3, 4, 19, 20, 35, 36, 51, 52,
+              9, 10, 25, 26, 41, 42, 57, 58, 73, 74, 89, 90 },
+      -- the three plants and their tub
+      prop = { 39, 40, 55, 56, 71, 72, 87, 88, 7, 8, 23, 24, 70, 86 },
       -- the PC stands on the front of its desk, the wall behind it
       props_forward = true,
       heights = { table = 8 },
@@ -3093,6 +3102,31 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- what the PC can set up instead (tools/decorations.py)
+      { id = "room_bed_pink", vox = "room_bed_pink",
+        tiles = { { 3, 4 }, { 9, 10 }, { 25, 26 }, { 51, 52 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "room_bed_polkadot", vox = "room_bed_polkadot",
+        tiles = { { 3, 4 }, { 41, 42 }, { 57, 58 }, { 51, 52 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "room_bed_pikachu", vox = "room_bed_pikachu",
+        tiles = { { 3, 4 }, { 73, 74 }, { 89, 90 }, { 51, 52 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "room_jumboplant", vox = "room_jumboplant",
+        tiles = { { 7, 8 }, { 23, 24 }, { 23, 24 }, { 70, 86 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "room_magnaplant", vox = "room_magnaplant",
+        tiles = { { 39, 40 }, { 55, 56 }, { 70, 86 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "room_tropicplant", vox = "room_tropicplant",
+        tiles = { { 71, 72 }, { 87, 88 }, { 70, 86 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
     },
     TILESET_FACILITY = {
       -- <furniture> preview8s: models folded from the tile art (furn.py)

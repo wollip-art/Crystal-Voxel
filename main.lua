@@ -1076,6 +1076,27 @@ mod.events:on("world.block_replaced", function(payload)
   if mapId then ChunkMesher.refresh(mapId) end
 end)
 
+-- Gen 2 takes its edits BACK on the next map load (World:restoreBlocks: the
+-- cut tree stands again, the bedroom is emptied before its decorations are
+-- set up) and announces none of it, so a room whose carpet had been put away
+-- kept the mesh of a carpet the atlas no longer draws: black holes in the
+-- floor. Rebuild whatever it puts back.
+do
+  local ok, World = pcall(require, "src.world.gen2.World")
+  if ok and type(World) == "table" and World.restoreBlocks
+     and not World.crystalVoxelRestoreHook then
+    local restore = World.restoreBlocks
+    World.restoreBlocks = function(self, ...)
+      local edited = {}
+      for mapId in pairs(self.blockEdits or {}) do edited[#edited + 1] = mapId end
+      local any = restore(self, ...)
+      for _, mapId in ipairs(edited) do ChunkMesher.refresh(mapId) end
+      return any
+    end
+    World.crystalVoxelRestoreHook = true
+  end
+end
+
 -- The event above is the ANNOUNCED edit -- OverworldState:replaceBlock
 -- emits it, which is the path Victory Road's barriers and a script's
 -- replaceBlock take. Several edits do not go through it:
