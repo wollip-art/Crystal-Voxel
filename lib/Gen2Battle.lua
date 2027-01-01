@@ -266,6 +266,37 @@ end
 -- lands the whole picture on the anchor, where it stood before the fight.
 local WIN_SLIDE_REST = 16
 
+-- drawPic handles the individual pic, but G1R applies scroll, scanline
+-- distortion and palette bands afterwards, in BattleAnimView:present.
+-- Keep the original 160x144 coordinates until that pass has finished.
+-- Both sides can reuse one scratch view because their outputs are separate.
+local picView
+local function transparentBackground() end
+local function drawAnimatedPic(battle, mon, back, side, palette)
+  local anim, view = battle.anim, battle.animView
+  if not (anim and anim.bg and view and view.present and view.new)
+     or (battle.slideFrame and battle.slideFrame < (view.SLIDE_FRAMES or 0)) then
+    return battle:drawPic(mon, back)
+  end
+  if not picView then
+    picView = view.new(view.data, view.palettes)
+    picView.fillBackground = transparentBackground
+  end
+  -- Only the pic belongs in this texture. The screen still presents the
+  -- HUD and draws the move's particle objects once, over the finished shot.
+  picView:present(anim, function() battle:drawPic(mon, back) end, battle.battle)
+
+  -- Some moves lift a strip out of the scrolling background. drawPic
+  -- omits that strip above and clips to just those rows in the lifted pass.
+  local lifted = anim.bg.liftedRows
+  if lifted and lifted[side] then
+    -- The caller restores both the pass flag and BGP even on a draw error.
+    battle.liftedPass = true
+    palette.setBgp(anim.bg.bgp)
+    battle:drawPic(mon, back)
+  end
+end
+
 -- One side's pic, alone, in its own canvas; anchored on the middle of its
 -- pic box and the box's bottom row (where drawPic stands the feet).
 local function sideTexture(battle, side)
@@ -289,6 +320,8 @@ local function sideTexture(battle, side)
     G.setCanvas(canvas)
     G.origin()
     G.setScissor()
+    G.setShader()
+    G.setBlendMode("alpha")
     G.clear(0, 0, 0, 0)
     G.setColor(1, 1, 1, 1)
     if etrainer and battle.winSlide then G.translate(-WIN_SLIDE_REST, 0) end
@@ -299,7 +332,21 @@ local function sideTexture(battle, side)
     local original = rawget(battle, swapKey)
     local swapped = (trainer or etrainer) and keyedCopy(original) or nil
     if swapped then battle[swapKey] = swapped end
-    local ok2, e2 = pcall(battle.drawPic, battle, mon, back)
+    local previousLifted = battle.liftedPass
+    local ok2, e2 = pcall(drawAnimatedPic, battle, mon, back, side, GbcPalette)
+    battle.liftedPass = previousLifted
+    if not ok2 then
+      -- A host with an incompatible animation view can still draw the
+      -- ordinary sprite. Never leave a partial effect over the fallback.
+      G.setCanvas(canvas)
+      G.clear(0, 0, 0, 0)
+      GbcPalette.setBgp(bgp or had)
+      if V.dlog and not Gen2Battle.warned then
+        Gen2Battle.warned = true
+        V.dlog("Battle animation fallback: " .. tostring(e2))
+      end
+      ok2, e2 = pcall(battle.drawPic, battle, mon, back)
+    end
     if swapped then battle[swapKey] = original end
     texturing = false
     GbcPalette.setBgp(had)

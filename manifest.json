@@ -1,7 +1,7 @@
 {
   "id": "CRYSTAL_VOXEL",
   "name": "Crystal Voxel",
-  "version": "1.21.0",
+  "version": "1.21.2",
   "api": 2,
   "github": "wollip-art/Crystal-Voxel",
   "entry": "main.lua",
@@ -22,7 +22,7 @@
     "engine_internals"
   ],
   "affects_link": false,
-  "description": "Sprout Tower beams gently sway on all three floors. Crystal Voxel, a derivative fork with dynamic daylight, window rays and nighttime entrance lights. Draws the overworld as a 3D diorama. Optional PCVR via VoxelVR. Optional Stadium ROM (baseroms/) for 3D-BTL STADIUM models. iPad Edition by Wollip + AI (vibe coded together): Gold/Silver/Crystal support (Johto trees, houses, signs, tall grass, colours from the game; 3D MagicaVoxel pines, hop ledges, CUT trees, cave mouths and berry trees plus extra Johto/Kanto buildings merged from PotatoVoxel 1.9.6), black void and flush bookcases indoors, round 3D trash cans, crisp stairs everywhere, pulled-out bookshelves, door frames on room exits, healing balls in the machine tray, a 3D title logo, sunbeams and day-night windows indoors, a glowing healing machine, a Slowpoke poster in the Game Corner, Metal shader fixes, iPad-tuned 3D building, black void border with an adjustable 3D BORDER band, distance haze and vignette in T-SHIFT. Based on Dramatic Shape 1.9.2 by DramaticShape. 3D models and Gen 2 building templates from PotatoVoxel by ShaneMcGovernIE.",
+  "description": "Gold, Silver and Crystal only. 3D voxel overworld and battles in Johto and Kanto, with dynamic lighting, G1R palettes, camera controls and optional Stadium models. Based on Dramatic Shape 1.9.2 by DramaticShape. Models and building templates from PotatoVoxel by ShaneMcGovernIE.",
   "optional_imports": [
     {
       "id": "stadium1_rom",
@@ -34,9 +34,6 @@
     }
   ],
   "games": [
-    "red",
-    "blue",
-    "yellow",
     "gold",
     "silver",
     "crystal"

@@ -780,32 +780,7 @@ function OverworldBattle.update(dt)
     -- so a panel over a blurred far field is frosted from what is actually
     -- behind it
     pcall(BattleHud.build, shot.canvas)
-    -- and then the HUDs go ON that backdrop, snapped out to the window's own
-    -- edges (snapHUDs). Here rather than in the battle's draw for the same
-    -- reason the scene is: it binds a canvas of its own. After the frost, so
-    -- the glass is frosted from the world alone and never from the glyphs
-    -- about to sit on it.
-    -- (Gen 2 Edition: Gold's HUDs stay in its own battle frame, drawn over
-    -- the shot by lib/Gen2Battle -- there is no Gen 1 HUD layer to snap)
-    local okG2, G2B = pcall(V.require, "Gen2Battle")
-    local okA, G2 = pcall(V.require, "Gen2")
-    local gen2 = okA and G2 and G2.active and G2.active()
-    if gen2 or (okG2 and G2B and G2B.screen(session.battle)) then
-      session.shot = shot
-      return
-    end
-    local okHud, up = pcall(OverworldBattle.snapHUDs, session.battle, shot)
-    session.snapped = (okHud and up) and true or false
-    -- once per battle, not once per frame: a driver that cannot do this cannot
-    -- do it sixty times a second either, and the fallback is silent and fine
-    if not okHud and not session.hudWarned then
-      session.hudWarned = true
-      local msg = ("overworld battle HUD snap failed: %s -- the HUDs draw "
-                   .. "in the battle frame this battle"):format(tostring(up))
-      if V.log then V.log:warn("%s", msg)
-      elseif V.dlog then V.dlog(msg)
-      elseif V.mod and V.mod.log then V.mod.log:warn("%s", msg) end
-    end
+    -- Gen2Battle draws the HUD over this shot in the game frame.
   end
   session.shot = shot
 end

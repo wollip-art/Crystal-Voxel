@@ -11,10 +11,6 @@
 -- Tohjo Falls was straightened by hand since: keep it if regenerating.
 -- Read by TileShape.storeyAt.
 return {
-  -- Gen 1, in a table of its own because its map ids can match Gen 2's: the
-  -- caves whose rock nobody climbs, and how many courses of stones their
-  -- walls are drawn with. Read by TileShape's tierAt.
-  CAVERN = { DIGLETTS_CAVE = 2, MT_MOON_1F = 1, ROCK_TUNNEL_1F = 1, ROCK_TUNNEL_B1F = 1 },
   BURNED_TOWER_B1F = {
     top = 4,
     "2222222222222222222222222222222222222222",
