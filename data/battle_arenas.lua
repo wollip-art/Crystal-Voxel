@@ -205,6 +205,8 @@ return {
   -- ground puts the camera inside the far wall
   ["LANCES_ROOM"] = { x = 3, y = 6, shape = "wide", cam = "wide", first = true },
   ["LORELEIS_ROOM"] = { x = 4, y = 2, shape = "narrow" },
+  -- up the runner, the steps and the raised sand behind the foe
+  ["OLIVINE_GYM"] = { x = 4, y = 6, shape = "narrow", cam = "wide", first = true },
   ["MT_MOON_1F"] = { x = 25, y = 16, shape = "wide" },
   ["MT_MOON_B1F"] = { x = 4, y = 11, shape = "wide" },
   ["MT_MOON_B2F"] = { x = 8, y = 20, shape = "wide" },
