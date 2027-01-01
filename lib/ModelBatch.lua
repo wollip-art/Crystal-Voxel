@@ -28,7 +28,7 @@ ModelBatch.MIN_SAVED_FACES = 1000
 local PLACE, SCALE = "InstancePlace", "InstanceScale"
 local INSTANCE_FORMAT = {
   { PLACE, "float", 4 },   -- world x, y, z; shade multiplier (< 0 = sways)
-  { SCALE, "float", 4 },   -- size along x, y, z; unused
+  { SCALE, "float", 4 },   -- size along x, y, z; 1 = leans in the wind
 }
 local INSTANCE_BYTES = 32
 local VERTEX_BYTES = 24    -- Voxel3D.FORMAT: six floats
@@ -110,7 +110,10 @@ function ModelBatch.split(placements)
   end
   local shared, loose = {}, {}
   for _, group in ipairs(order) do
-    if (#group - 1) * #group[1].quads >= ModelBatch.MIN_SAVED_FACES then
+    -- a tree is shared even when it stands alone: the wind moves a whole
+    -- copy at a time, which a baked mesh has no way to tell apart
+    if group[1].windy
+       or (#group - 1) * #group[1].quads >= ModelBatch.MIN_SAVED_FACES then
       shared[#shared + 1] = group
     else
       for _, p in ipairs(group) do loose[#loose + 1] = p end
@@ -128,7 +131,8 @@ local function instanceRow(p)
   if turnKey(p) ~= 0 then oy = oy * rise end
   local tint = p.tint or 1
   if p.swayingPillar then tint = -tint end
-  return { ox, oy, oz, tint, scale * spread, scale * rise, scale, 0 }
+  return { ox, oy, oz, tint, scale * spread, scale * rise, scale,
+           p.windy and 1 or 0 }
 end
 
 -- A drawable for `groups` (from split) plus an already baked `loose` mesh.

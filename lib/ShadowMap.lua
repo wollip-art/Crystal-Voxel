@@ -251,23 +251,24 @@ function ShadowMap.wanted()
   return (not ok) or on
 end
 
+local function mapped()
+  local ok, on = pcall(function() return V.require("Shadows").mapped() end)
+  return (not ok) or on
+end
+
 -- Whether the sun pass can run at all. False headless, without shaders, or
 -- where the canvas cannot be made -- VoxelScene then keeps the flat decal
 -- shadows, which need nothing but a quad -- and false with the row off,
 -- where nothing stands in (see lib/Shadows).
 function ShadowMap.available()
   if not ShadowMap.wanted() then return false end
-  -- love.system is sandboxed away from mods; probe via pcall. On iOS the
-  -- depth/canvas path is known-bad, so stay off. Unknown platform continues.
-  do
-    local ok, os = pcall(function() return love.system.getOS() end)
-    if ok and os == "iOS" then
-      if V.log and not V._shadowIos then
-        V._shadowIos = true
-        V.log:event("shadowmap", "unavailable", { reason = "ios" })
-      end
-      return false
+  -- known-bad on iOS so far, so it stays off there unless asked for
+  if not mapped() then
+    if V.log and not V._shadowIos then
+      V._shadowIos = true
+      V.log:event("shadowmap", "unavailable", { reason = "ios" })
     end
+    return false
   end
   if not (love.graphics and love.graphics.newCanvas
           and love.graphics.setDepthMode) then
@@ -278,8 +279,12 @@ function ShadowMap.available()
     return false
   end
   -- the smallest rung is enough to answer the question; fit() picks the
-  -- one this frame actually wants
-  local ok = getShader() ~= nil and getCanvas(ShadowMap.SIZES[1]) ~= nil
+  -- one this frame actually wants. Only asked while there is no map yet:
+  -- asking again threw away a bigger one every frame, so the map was
+  -- reallocated and redrawn even with nothing moving.
+  local ok = getShader() ~= nil
+             and (canvas or getCanvas(ShadowMap.SIZES[1])) ~= nil
+             and canvas ~= false
   if not ok and V.log and not V._shadowRes then
     V._shadowRes = true
     V.log:event("shadowmap", "unavailable", { reason = "shader-or-canvas" })
@@ -301,6 +306,7 @@ end
 -- the forest's beams) hangs off this one answer.
 function ShadowMap.active()
   return ready and canvas ~= nil and canvas ~= false and ShadowMap.wanted()
+         and mapped()
 end
 
 -- The direction the light TRAVELS, normalized. The shear is the shadow a
@@ -354,6 +360,13 @@ end
 --
 -- `turned` is the overworld's orbit asking for the box to go round with
 -- ROTATE CAM; a staged battle shares this fit and its camera never turns.
+local function mirrored()
+  local ok, m = pcall(function()
+    return require("src.render.Renderer").mirrorsWorldOverride()
+  end)
+  return ok and m == true
+end
+
 local function fit(cx, cy, vw, vh, turned)
   local f = sunDir()
   local view = Mat4.lookAt({ 0, 0, 0 }, f, { 0, 0, -1 })
@@ -370,9 +383,13 @@ local function fit(cx, cy, vw, vh, turned)
   if turned then
     x0, x1, z0, z1 = V.require("SpinCam").bounds(north, vh / 2, side)
   end
-  local xs = { cx + x0, cx + x1 + reach }
+  -- the casters stand on whichever side the light comes FROM: south and
+  -- east at noon, but north and west at sunset and under the moon
+  local xs = { cx + x0 - (ShadowMap.KX > 0 and reach or 0),
+               cx + x1 + (ShadowMap.KX > 0 and 0 or reach) }
   local ys = { -32, ShadowMap.HEIGHT }         -- -32 covers recessed water
-  local zs = { cy + z0, cy + z1 + reach }
+  local zs = { cy + z0 - (ShadowMap.KZ > 0 and reach or 0),
+               cy + z1 + (ShadowMap.KZ > 0 and 0 or reach) }
 
   local l, r, b, t, zn, zf
   for _, x in ipairs(xs) do
@@ -395,8 +412,12 @@ local function fit(cx, cy, vw, vh, turned)
 
   -- pick the resolution rung: the smallest that resolves TARGET world
   -- pixels per texel across the wider side, else the largest there is
-  local res = ShadowMap.SIZES[#ShadowMap.SIZES]
-  for _, size in ipairs(ShadowMap.SIZES) do
+  -- one rung short on iOS: 9 MB of colour instead of 16, and memory is what
+  -- ends a session there
+  local top = #ShadowMap.SIZES - (V.require("Shadows").onIOS() and 1 or 0)
+  local res = ShadowMap.SIZES[top]
+  for i = 1, top do
+    local size = ShadowMap.SIZES[i]
     if math.max(w, h) / size <= ShadowMap.TARGET then
       res = size
       break
@@ -424,6 +445,11 @@ local function fit(cx, cy, vw, vh, turned)
 
   ShadowMap.clipVP = Mat4.mul(proj, view)
   ShadowMap.uvVP = Mat4.mul(TO_UNIT, ShadowMap.clipVP)
+  -- a canvas LOVE 12 left upside down is read upside down
+  if mirrored() then
+    ShadowMap.uvVP = Mat4.mul({ 1, 0, 0, 0, 0, -1, 0, 1,
+                                0, 0, 1, 0, 0, 0, 0, 1 }, ShadowMap.uvVP)
+  end
   -- what the frustum ended up covering, for probes: the lateral extent in
   -- world pixels divided by RES is how fine a shadow edge can land
   ShadowMap.extent = { r - l, t - b, far - near }
@@ -479,6 +505,24 @@ function ShadowMap.snug(model)
   local s = -ShadowMap.slack * ShadowMap.SNUG
   return Mat4.mul(Mat4.translate(f[1] * s, f[2] * s, f[3] * s),
                   model or IDENTITY)
+end
+
+-- The casters a caller's own stamp does not hold: the models and flowers,
+-- which finish building after the terrain they stand on, and Sprout Tower's
+-- pillar, whose shadow sways with it.
+function ShadowMap.sceneSignature(map, neighbors)
+  local ChunkMesher = V.require("ChunkMesher")
+  local parts = { "" }
+  local function put(m)
+    parts[#parts + 1] = tostring(ChunkMesher.vox and ChunkMesher.vox(m))
+    parts[#parts + 1] = tostring(ChunkMesher.flowers(m))
+  end
+  put(map)
+  for _, nb in ipairs(neighbors or {}) do put(nb.map) end
+  if tostring(map.id):find("SPROUT_TOWER", 1, true) then
+    parts[#parts + 1] = math.floor(love.timer.getTime() * 30)
+  end
+  return table.concat(parts, ",")
 end
 
 -- Whether the map has to be redrawn for `sig` -- a caller-built stamp of

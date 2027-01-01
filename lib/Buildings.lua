@@ -2025,6 +2025,15 @@ function Buildings.connectedSides(map)
   return out
 end
 
+-- Models that lean in the wind (see Voxel3D.breeze). How far is a matter of
+-- height, so a low hedge only stirs.
+local WINDY = {
+  crystal_pine_tall = true, crystal_pine_short = true,
+  crystal_cut_tree = true, crystal_berry_tree = true, forest_sapling = true,
+  tree_large_kanto_day = true, kanto_tree_round = true,
+  hedge_a = true, hedge_b = true,
+}
+
 local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
   if t.requireClass then
     for r = 0, bh - 1 do
@@ -2114,6 +2123,7 @@ local function placeVox(S, map, t, voxName, tx, ty, bw, bh, lod)
   end
   S.voxPlacements[#S.voxPlacements + 1] = {
     quads = voxQuads, rise = rise, tint = tint,
+    windy = WINDY[voxName],
     -- Only the existing central Sprout Tower pillar is animated.
     swayingPillar = voxName == "tower_pillar" and
                    type(map.id) == "string" and map.id:match("^SPROUT_TOWER_[123]F$") ~= nil,

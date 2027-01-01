@@ -20,7 +20,7 @@
 --   the sun,     hung by ANGLE rather than by screen position, because a
 --   the moon     reflected body is usually off the top of the frame and a
 --                projected point is meaningless out there. The angular
---                radius is Sky.discRadius converted through the camera's own
+--                radius is Sky.discAngle, the sky's own
 --                field of view, so the disc on the water is exactly as big
 --                as the disc in the sky -- craters, dithered rim, the
 --                sunset's loom and all. This is also the specular: a low sun
@@ -456,6 +456,8 @@ precision highp float;
 #endif
 uniform mat4 vp;
 uniform vec3 eye;
+uniform vec4 seaFog;         // distance haze: its colour, and its density
+uniform float seaFogStart;   // and how far from the eye it begins
 uniform vec2 screen;         // the canvas, in pixels
 uniform float cell;          // one diorama pixel, in canvas pixels
 uniform float pxAngle;       // radians of view one screen pixel subtends
@@ -502,6 +504,7 @@ uniform float sunDark;
 uniform float sunBias;
 uniform vec2 sunTexel;
 uniform vec3 dayTint;
+@LIGHTING@
 
 // the frame as it stood before the water went down, and its depth. The
 // depth sampler is qualified because GLSL ES defaults samplers to LOWP no
@@ -683,8 +686,8 @@ float crater(vec2 p, vec2 c, float r) {
 //
 // By ANGLE, not by screen position: the reflected direction usually
 // projects off the top of the frame entirely, where screen distances stop
-// meaning anything. bodyAng is Sky.discRadius run back through the camera's
-// field of view, so this disc is the same size as the painted one.
+// meaning anything. bodyAng is Sky.discAngle, so this disc is the same size
+// as the painted one.
 vec3 bodyAt(vec3 d, vec3 c, float parity) {
   if (bodyOn <= 0.0) return c;
   float ang = acos(clamp(dot(d, bodyDir), -1.0, 1.0));
@@ -703,8 +706,8 @@ vec3 bodyAt(vec3 d, vec3 c, float parity) {
   if (bodyMoon > 0.5) {
     // disc-local coordinates: a frame built off world up, so the craters
     // sit on the moon the same way round every night
-    vec3 t1 = normalize(cross(vec3(0.0, 1.0, 0.0), bodyDir));
-    vec2 dc = vec2(dot(d, t1), dot(d, cross(bodyDir, t1))) / bodyAng;
+    vec3 t1 = normalize(cross(bodyDir, vec3(0.0, 1.0, 0.0)));
+    vec2 dc = vec2(dot(d, t1), dot(d, cross(t1, bodyDir))) / bodyAng;
     float k = 0.0;
 //@CRATERS
     if (k > 0.0) { disc = bodyDark; }
@@ -1049,7 +1052,8 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
   if (p.a < 0.5) discard;
   // `face` is the column's own side shading, which is what makes a crest
   // read as a solid thing with a lit flank rather than as a bright patch
-  vec3 base = p.rgb * vShade * face * sunlight(vSun) * dayTint;
+  vec3 light = gradeLight(1.0 - sunlight(vSun), 0.0, surf - eye) * dayTint;
+  vec3 base = p.rgb * vShade * face * light;
 
   // the reflection follows the WAVES' own shape -- the tilt this column
   // takes from the neighbours it stands beside -- rather than an invented
@@ -1119,13 +1123,13 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
     // The water mesh already interpolates contact occlusion from land.
     // Use it for a shallow, lighter band without another texture lookup.
     float bank = smoothstep(0.03, 0.40, 1.0 - vShade);
-    vec3 shallows = vec3(0.23, 0.69, 0.79) * dayTint * face;
+    vec3 shallows = vec3(0.23, 0.69, 0.79) * light * face;
     rgb = mix(rgb, shallows, 0.54 * bank);
     // Broken highlights on a world-space pixel grid. The engine tile
     // clock freezes these along with waves when animation is paused.
     float pulse = fract(dot(col,vec2(0.019,0.089)) + waveT*0.21);
     float sparkle = step(0.946,pulse) * step(0.73,fract(col.y*0.382));
-    rgb += dayTint * vec3(0.12,0.16,0.16) * sparkle * (0.4 + bank);
+    rgb += light * vec3(0.12,0.16,0.16) * sparkle * (0.4 + bank);
   }
 
 #ifdef VOXEL_GRID
@@ -1138,10 +1142,18 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
   float cull = dioramaCull(vec3(vBent.x, vBent.y + bendDrop(vBent.xz),
                                 vBent.z));
   if (cull <= 0.0) discard;
+  // the same haze the scene shader lays over the land (see Voxel3D.fog)
+  if (seaFog.w > 0.0) {
+    float run = max(0.0, length(vBent - eye) - seaFogStart);
+    rgb = mix(rgb, seaFog.rgb, 1.0 - exp(-seaFog.w * run));
+  }
   return vec4(rgb, cull) * color;
 }
 #endif
 ]]
+SHADER_SRC = SHADER_SRC:gsub("@LIGHTING@", function()
+  return V.require("Lighting").GLSL
+end)
 
 -- The crater list is Sky's (Sky.MOON_CRATERS), pasted in as source rather
 -- than sent as a uniform array: GLSL ES has no array constructors worth
@@ -1152,7 +1164,7 @@ local function craterSource()
   local out = {}
   for _, c in ipairs(Sky.MOON_CRATERS) do
     out[#out + 1] = ("    k += crater(dc, vec2(%.4f, %.4f), %.4f);")
-      :format(c[1], c[2], Sky.CRATER_FRAC)
+      :format(c[1], c[2], c[3])
   end
   return table.concat(out, "\n")
 end
@@ -1307,6 +1319,11 @@ function Water.begin(ctx)
                     or { 0, 0, 0 })
   send("cullRect", cull and { cull.rx or cull.r, cull.rz or cull.r }
                    or { 0, 0 })
+  local fog = V.require("Voxel3D").fog
+  local haze = fog and (fog.sky or fog.sea) and fog.color
+  send("seaFog", haze and { haze[1], haze[2], haze[3], fog.density }
+                 or { 0, 0, 0, 0 })
+  send("seaFogStart", haze and fog.start or 0)
   send("screen", { ctx.screen[1], ctx.screen[2] })
   send("cell", math.max(1, ctx.cell or 1))
   -- how much of the view one screen pixel is worth: what sets the relief
@@ -1328,6 +1345,7 @@ function Water.begin(ctx)
   local texel = 1 / ShadowMap.res
   send("sunTexel", { texel, texel })
   send("dayTint", Voxel3D.tint or { 1, 1, 1 })
+  V.require("Lighting").send(sh, Voxel3D.light, Voxel3D.eye)
 
   send("rays", level >= 2 and 1 or 0)
   -- the horizon lean, and the direction it leans toward (see Water.lean)
@@ -1397,16 +1415,17 @@ function Water.sendSky(sh, ctx)
     send("glowAmt", 0)
     return
   end
+  -- the cloud that hides it in the sky (see Sky.overcast) hides it here
+  local clear = 1 - math.max(0, math.min(1, Sky.overcast or 0))
+  if clear < 0.5 then
+    send("bodyOn", 0)
+    send("glowAmt", 0)
+    return
+  end
   local amt, glowColor = DayNight.glow()
   local h = ctx.screen[2]
-  local cell = math.max(1, ctx.cell or 1)
-  -- Sky sizes the disc in canvas pixels; out here the reflected body is
-  -- usually off the top of the frame, where a pixel is not a unit any more
-  -- -- so it is converted to the ANGLE it subtends through this camera's
-  -- own field of view, which is the same number wherever it is looked at.
+  -- this camera's canvas pixels per radian, for the glow's reach
   local perRadian = h / math.max(1e-4, ctx.fov or 1)
-  local rpx = Sky.discRadius(h, cell,
-                             { moon = body.moon, glowAmt = amt })
   local shades = Sky.discShades(body.moon)
   local function shade(i)
     local c = shades[i] or shades[#shades] or { 255, 255, 255 }
@@ -1416,11 +1435,11 @@ function Water.sendSky(sh, ctx)
   send("bodyOn", 1)
   send("bodyMoon", body.moon and 1 or 0)
   send("bodyDir", { body.dx, body.dy, body.dz })
-  send("bodyAng", rpx / perRadian)
+  send("bodyAng", Sky.discAngle(body.moon, amt))
   send("bodyCore", shade(1))
   send("bodyMain", shade(twilight and 3 or 2))
   send("bodyDark", shade(3))
-  send("glowAmt", (not body.moon) and (amt or 0) or 0)
+  send("glowAmt", (not body.moon) and (amt or 0) * clear or 0)
   send("glowColor", glowColor
        and { glowColor[1] / 255, glowColor[2] / 255, glowColor[3] / 255 }
        or { 1, 0.88, 0.66 })
@@ -1430,8 +1449,14 @@ end
 -- Draw one water mesh with `model` applied. Mirrors Voxel3D.draw, minus the
 -- camera-ward pull (a flat sheet has nothing to lean over) and the separate
 -- sun transform (water is terrain: the sun saw the same matrix).
-function Water.draw(mesh, texture, model)
+-- `whole`: RENDER DIST does not cut this sheet (lib/Horizon's sea).
+function Water.draw(mesh, texture, model, whole)
   if not (active and mesh) then return end
+  local cut = V.require("Voxel3D").cull
+  if cut then
+    pcall(active.send, active, "cullShape",
+          whole and { 0, 0, 0 } or { cut.r, cut.invFade, cut.kind })
+  end
   if texture then mesh:setTexture(texture) end
   pcall(active.send, active, "model", "row", model or Mat4.identity())
   -- Per draw rather than per pass, and read off the TEXTURE rather than

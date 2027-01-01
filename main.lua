@@ -113,6 +113,7 @@ local DayNight = V.require("DayNight")
 local DayTint = V.require("DayTint")
 local Water = V.require("Water")
 local ForestAtmos = V.require("ForestAtmos")
+local Weather = V.require("Weather")
 local Shadows = V.require("Shadows")
 local AntiAlias = V.require("AntiAlias")
 local FirstPerson = V.require("FirstPerson")
@@ -307,6 +308,7 @@ mod.content.render_pipelines:register("voxel", {
     -- the atmosphere's own clock (shaft shimmer, drifting motes), on the
     -- same tick so the beams keep breathing through a dialog box
     ForestAtmos.update(dt)
+    Weather.update(dt)
     -- LET'S GO rides the same always-running tick, and BEFORE the battle's
     -- own update on purpose: the capture session poses the Poke Ball here,
     -- and OverworldBattle.update renders the arena a moment later -- so
@@ -541,6 +543,7 @@ mod.content.render_pipelines:register("voxel", {
     AntiAlias.invalidate()
     ChunkMesher.invalidate()   -- no map id = every cached mesh
     ForestAtmos.invalidate()   -- shaft/particle meshes and shader sentinels
+    Weather.invalidate()
     pcall(function() V.require("RoomLight").invalidate() end)
     pcall(function() V.require("Waterfall").invalidate() end)
     Pokeball.invalidate()      -- the ball's meshes and palette texture
@@ -710,7 +713,8 @@ local SETTINGS = {
     .. "own little planet." },
   { SpinCam.setting,
     "The right stick turns the map around you, and clicking it swings back "
-    .. "to north. Up always walks away from the camera." },
+    .. "to north. Up always walks away from the camera. A control you have "
+    .. "bound to the right stick keeps working instead." },
   { Water.setting,
     "Reflections on water: SKY is the sun, moon and sky alone, and FULL "
     .. "adds the shoreline and trees behind it." },
@@ -723,6 +727,10 @@ local SETTINGS = {
   { DayNight.setting,
     "What time it is outdoors -- pinned to an hour, running on a ten-minute "
     .. "cycle, or synced to the clock on your wall." },
+  { Weather.setting,
+    "Rain, fog, drifting leaves and gusts of wind outdoors. AUTO changes "
+    .. "with the time and the area, or pick one to keep. WIND is a clear sky "
+    .. "with a breeze. OFF is clear and still." },
 
   { OverworldBattle.setting,
     "Fights staged in 3D over your shoulder, on the map or on discs against "
@@ -740,6 +748,10 @@ local SETTINGS = {
   { Shadows.setting,
     "Real cast shadows from the sun, and the first thing to switch off on a "
     .. "phone or an old machine." },
+  { V.require("Lighting").setting,
+    "How hard the light falls. DRAMATIC has deep blue shadows, a low gold sun "
+    .. "at dawn and dusk, pools of lamplight in caves and brighter doorways at "
+    .. "night. SOFT is half of that, and CLASSIC is the even light from before." },
   { ViewBox.setting,
     "How far the outdoor world is built and drawn. SHORT and MEDIUM use less "
     .. "memory, so pick one if the game closes when you walk between areas. "

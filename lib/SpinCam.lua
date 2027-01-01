@@ -29,8 +29,9 @@ local SpinCam = {}
 
 SpinCam.KEY = "rotatecam"
 SpinCam.LABEL = "ROTATE CAM"
+-- ON first: the first rung is the default, for a player who never chose
 SpinCam.setting = ModSetting.new(SpinCam.KEY, SpinCam.LABEL,
-                                 { 0, 1 }, { "OFF", "ON" })
+                                 { 1, 0 }, { "ON", "OFF" })
 
 SpinCam.RATE = 2.4            -- radians per second at full throw
 SpinCam.DEAD = 0.18
@@ -72,6 +73,22 @@ local function driving()
   return ok and free or false
 end
 SpinCam.driving = driving
+
+-- Whether the player has put a control of their own on `button` (CONTROLS can
+-- bind the right stick's click and its four directions). Theirs wins: this is
+-- on without being asked for, so it only takes what nothing else is using.
+local function bound(button)
+  local ok, Input = pcall(require, "src.core.Input")
+  if not ok or type(Input) ~= "table" then return false end
+  return (Input.padBindings and Input.padBindings[button]
+          or Input.padActions and Input.padActions[button]) and true or false
+end
+
+-- Whether the right stick's throw is the camera's to read.
+function SpinCam.stickFree()
+  return not (bound("rightstick_left") or bound("rightstick_right")
+              or bound("rightstick_up") or bound("rightstick_down"))
+end
 
 -- The orbit's bearing in radians.
 function SpinCam.angle()
@@ -124,7 +141,7 @@ function SpinCam.update(dt)
   if not SpinCam.enabled() or (Voxel.level or 0) == 0
      or Voxel.isFreeCam(Voxel.level) then
     homing = true
-  elseif drive then
+  elseif drive and SpinCam.stickFree() then
     local x = V.require("FirstPerson").stickX()
     local a = math.abs(x)
     if a > SpinCam.DEAD then
@@ -182,7 +199,7 @@ function SpinCam.install()
   local Game = require("src.core.Game")
   local pressed = Game.gamepadpressed
   function Game:gamepadpressed(joystick, button)
-    if button == "rightstick" and driving() then
+    if button == "rightstick" and driving() and not bound(button) then
       SpinCam.north()
       return
     end

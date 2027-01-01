@@ -27,6 +27,7 @@ local VoxelGrid = V.require("VoxelGrid")
 local DayNight = V.require("DayNight")
 local FirstPerson = V.require("FirstPerson")
 local SpinCam = V.require("SpinCam")
+local Weather = V.require("Weather")
 local BattleBillboard = V.require("BattleBillboard")
 -- Optional: supplied by the VOXEL_VR companion mod when installed.
 -- Resolved lazily so a companion loaded after this file still works.
@@ -73,7 +74,7 @@ local VOX_SAMPLE = {
   -- slot 9 is the big tree model alone (VoxAssets profileForName): the
   -- forest's green giants, Goldenrod's and Azalea's orange ones
   TILESET_JOHTO_MODERN = { [3] = { 30, 31, 62, 63 }, [6] = { 60, 44, 76 },
-                           [9] = { 44, 60, 61, 76 } },
+                           [9] = { 30, 31, 62, 63 } },
   TILESET_KANTO = { [3] = { 45, 46, 61, 62 }, [6] = { 17, 55 },
                     [9] = { 64, 65, 80, 81 } },
   TILESET_FOREST = { [3] = { 13, 14, 29, 30 }, [9] = { 13, 14, 29, 30 } },
@@ -83,6 +84,10 @@ local VOX_SAMPLE = {
                    [2] = { 22, 23, 36, 38, exact = true } },
   TILESET_DARK_CAVE = { [1] = { 12, 13, 28, 29, exact = true },
                         [2] = { 22, 23, 36, 38, exact = true } },
+  TILESET_BATTLE_TOWER_OUTSIDE = { [3] = { 30, 31, 62, 63 }, [6] = { 60, 44, 76 } },
+  -- the mooring posts; the Ruins of Alph's ladder
+  TILESET_PORT = { [1] = { 1, 2, 17, 18, exact = true } },
+  TILESET_RUINS_OF_ALPH = { [1] = { 38, 39, 40, 41, exact = true } },
   TILESET_ICE_PATH = { [1] = { 196, 197, 212, 213, exact = true } },
 }
 local rampCache = setmetatable({}, { __mode = "k" })  -- atlas -> bundle|false
@@ -343,6 +348,7 @@ function VoxelScene.skyColor(map, t)
   if not t or t <= 0 then return nil end
   local sky = VoxelScene.skyShade(SKY_SHADE, t)
   sky.pines = V.require("Gen2").active()
+  sky.outdoor = true            -- Voxel3D.beginScene paints the whole sky
   -- outdoors the flat fill follows the CLOCK: it becomes the hour's haze --
   -- gold at dusk, navy at night -- so a battle staged on the map at
   -- midnight is under a midnight void, not a noon one. Free-roam is
@@ -404,7 +410,7 @@ local function groundAt(map, cellX, cellY, entity)
   if lift and lift > 0 then return lift end
   if entity and entity.px and entity.py then
     local sink = TileShape.wellSink(map, entity.px, entity.py)
-    if sink > 0 then return -sink end
+    if sink ~= 0 then return -sink end
   end
   -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
   -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
@@ -868,6 +874,7 @@ function VoxelScene.prefetch(state)
       end
     end
   end
+  V.require("Horizon").update(state, wanted)
   Voxel.ready = terrain ~= nil
   return terrain, nbMesh, water, nbWater
 end
@@ -1201,7 +1208,7 @@ function VoxelScene.drawWater(draws, cast)
     })
     if ok then
       for _, d in ipairs(draws) do
-        Water.draw(d[1], d[2], d[3])
+        Water.draw(d[1], d[2], d[3], d[4])
       end
       Water.finish()
       plain = false
@@ -1283,6 +1290,7 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
                            atlasFor, water, nbWater, battleCards, battleToken)
   if not ShadowMap.available() then return end
   local sig = shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
+              .. ShadowMap.sceneSignature(state.map, state.neighbors)
   -- a staged fight's pics move every frame the animation does, and the sun
   -- has to follow them (VR frames only; see render)
   if battleToken then sig = sig .. "|btl" .. tostring(battleToken) end
@@ -1464,7 +1472,22 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- nil for every map without an entry -- a clear day, exactly as before.
   local ForestAtmos = V.require("ForestAtmos")
   local atmos = ForestAtmos.frame(state.map)
-  Voxel3D.fog = atmos and atmos.fog or nil
+  -- outdoors, distance fades the country round the maps into the sky. Not in
+  -- a headset's diorama, which is a cut piece of map on a table.
+  local horizon = outdoor and not (eyes and Diorama() and Diorama().on)
+                  and V.require("Horizon") or nil
+  local distance = horizon and horizon.fog(state.map) or nil
+  Voxel3D.fog = atmos and atmos.fog or distance
+  -- and the WEATHER (lib/Weather): nil when it is OFF and indoors, and then
+  -- nothing below runs
+  local weather = Weather.frame(state)
+  if weather then
+    Weather.applyLight(weather, Voxel3D)
+    Voxel3D.breeze = Weather.breeze(weather)
+    if not (atmos and atmos.fog) then
+      Voxel3D.fog = Weather.haze(weather, Voxel.FOCAL * vh, distance)
+    end
+  end
   -- and the DIORAMA modes' viewport and chroma key (lib/Diorama, driven by
   -- the headset -- lib/VR sets them for the length of one frame). Both are
   -- put back to nil at the end of this function, so no other pass in the
@@ -1505,9 +1528,15 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
     return colorsFor(map)
   end
 
+  if horizon then horizon.prepare(state.map, atlasFor) end
+
   local posed, me = posesOf(state, spriteColors)
   followStorey(state.map, me)
   Waterfall.step(state.map, me)
+  -- how hard that light falls (see Lighting), its lamp over the player
+  Voxel3D.light = V.require("Lighting").frame(state.map, outdoor,
+      me and me.px + 8 or cx, (me and me.gh or 0) + 12, me and me.py + 8 or cy)
+  if weather then Weather.softenLight(weather, Voxel3D.light) end
 
   -- The first-person rig, built (or blended) for this frame and handed to
   -- Voxel3D BEFORE either pass runs: the sun's box is fitted around this
@@ -1576,20 +1605,12 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- about anything but their viewpoint.
   local function drawScene()
 
+  if weather and not Voxel3D.keyColor then
+    Weather.cover(weather, skyStrength(Voxel.angle))
+  end
+  -- the country past the maps goes down first (see lib/Horizon)
+  if horizon then horizon.draw(state.map) end
   Voxel3D.draw(terrain, atlasFor(state.map), nil)
-  -- iPad patch: fill the void past the border ring (portrait mode sees past
-  -- it) with water, trees or the map's own border, by context. See
-  -- lib/VoidBackdrop. Only over the FULL build, which carries the ring.
-  -- iPad patch: a black floor past the 3D border, for the portrait /
-  -- zoomed-out views that see past it (lib/VoidBackdrop)
-  pcall(function()
-    local floor = V.require("VoidBackdrop").get(state)
-    if floor then
-      Voxel3D.glass(false)   -- no window glow on a plain black floor
-      Voxel3D.draw(floor, atlasFor(state.map), nil)
-      Voxel3D.glass(true)
-    end
-  end)
   -- the view's coarse cut, exactly as the sun pass took it: the same
   -- test on the same maps, so the light and the eye can never disagree
   -- about which neighbours are in this frame (see ViewBox.showsMap)
@@ -1653,6 +1674,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- which is the same answer the shadow map's own pass gives (see
   -- ShadowMap.sprites) -- people do not shadow water either way.
   local waterDraws = {}
+  if horizon then horizon.addSea(state.map, waterDraws) end
   if water then
     waterDraws[#waterDraws + 1] = { water, atlasFor(state.map), nil }
   end
@@ -1814,6 +1836,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   local fpull = math.max(0, pull - 8 * math.sin(lean))
   -- flowers are snugged casters too, so they read their own shadowing
   -- through the same snugged transform the sun stored them with
+  Voxel3D.flowerSway(true)
   Voxel3D.draw(ChunkMesher.flowers(state.map), atlasFor(state.map), nil,
                fpull, ShadowMap.snug(nil))
   for _, nb in ipairs(state.neighbors or {}) do
@@ -1823,6 +1846,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
                    ShadowMap.snug(Mat4.translate(nb.ox, 0, nb.oy)))
     end
   end
+  Voxel3D.flowerSway(false)
 
   -- The map's atmosphere -- god rays down from the invisible canopy, and
   -- whatever drifts through them (see ForestAtmos). Additive over the
@@ -1831,6 +1855,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- should fall across and inside drawScene so VR gets them per eye. On
   -- the one map that has any, today.
   ForestAtmos.draw(state.map)
+  if weather then Weather.draw(weather, vw, vh) end
   -- iPad Edition 1.05: sunbeams, window glass by the clock, the healing
   -- glow (see RoomLight) -- indoors only, same slot and same rules
   pcall(function() V.require("RoomLight").draw(state) end)
@@ -1872,7 +1897,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- the viewport fields are this function's for the length of this
   -- function, whichever way it leaves (see where they are set)
   local function done(result)
-    Voxel3D.cull, Voxel3D.keyColor = nil, nil
+    Voxel3D.cull, Voxel3D.keyColor, Voxel3D.breeze = nil, nil, nil
     ViewBox.stop()
     return result
   end

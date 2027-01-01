@@ -554,7 +554,8 @@ function FirstPerson.update(dt)
 
   -- the right stick is a rate: radians per second, squared response so
   -- the first half of the throw aims and the rest turns
-  if driving or (engagedNow and V.require("SpinCam").driving()) then
+  local SpinCam = V.require("SpinCam")
+  if driving or (engagedNow and SpinCam.driving() and SpinCam.stickFree()) then
     local rx, ry = stick.x, stick.y
     local function curve(v)
       local a = math.abs(v)
