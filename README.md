@@ -6,7 +6,7 @@ voxel diorama. It supports Gold, Silver and Crystal in both Johto and Kanto, and
 tuned to run on M1 chip iPads.
 
 It is an independent derivative fork of Dramatic Shape 1.9.2. Its mod identifier
-is `CRYSTAL_VOXEL`; up to 1.20.1 it was `DRAMATIC_SHAPE`.
+is `CRYSTAL_VOXEL`.
 
 Download it from [Releases](https://github.com/wollip-art/crystal-voxel/releases).
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
@@ -14,15 +14,15 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 ## Features
 
 - 3D buildings, trees, ledges and furniture, with camera angles from 15 to 75
-  degrees and experimental first- and third-person views
+  degrees, 1st, 3rd person views with a rotating camera.
 - 3D battles staged on the map
 - Daylight that follows the clock, window rays, and warm entrance lights at
-  night. Rooms without matching windows receive no rays
+  night.
 - Water reflections, distance haze and an adjustable tree border past the map edge
 
 ## Why Crystal Voxel is focusing on Gen 2
 
-Starting with **1.21.0**, Crystal Voxel supports **Gold, Silver and Crystal**.
+Crystal Voxel supports **Gold, Silver and Crystal**.
 Both **Johto and Kanto** are still here. When you take the S.S. Aqua to
 Vermilion City, you’re exploring Gen 2’s version of Kanto, with its own maps,
 buildings and tile art.
@@ -44,13 +44,14 @@ Both versions use the same mod ID, so install only one at a time and keep
 the previous ZIP if you plan to switch back.
 
 ## Install or update
-
+This was intended for play on iOS, specifically the iPad M1 or newer models.
 > **iOS users must fully close G1R after installing or updating this mod.** Open the App Switcher, swipe the G1R preview up to close it, then launch G1R again. Returning to the Home Screen alone leaves G1R running.
+> *Unfortunately, I haven't found a way around this yet. I don't believe there will be a way either.*
 
-1. Back up your saves and keep your previous mod ZIP. Use a compatible host with mod API 2 and your own game data.
-2. Import this ZIP through the Mods manager. If installing manually, place manifest.json directly inside mods/CRYSTAL_VOXEL/ in a clean folder.
+1. **Back up your saves and keep your previous mod ZIP.** Use a compatible host with mod API 2 and your own game data.
+2. **Import this ZIP through the Mods manager.** If installing manually, place manifest.json directly inside mods/CRYSTAL_VOXEL/ in a clean folder.
    - Coming from 1.20.1 or earlier, or from Dramatic Shape: leave the old copy where it is and start the game once. Crystal Voxel takes over its settings and save data and switches it off for Gold, Silver and Crystal. Keep the old copy if you still use it for other games.
-3. Fully close and restart the game. Enable the 3D overworld. For a quick lighting check, compare Day and Night in the Goldenrod Flower Shop using DAYTIME. Sync follows your local clock.
+3. **Fully close and restart the game.** Enable the 3D overworld. For a quick lighting check, compare Day and Night in the Goldenrod Flower Shop using DAYTIME. Sync follows your local clock.
 4. To roll back, disable this build, enable the previous copy (or import its ZIP) and restart.
 
 ## Color and shaders
