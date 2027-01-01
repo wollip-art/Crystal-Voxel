@@ -417,8 +417,6 @@ function Structures.forMap(map)
     end
   end
 
-  -- Tower shafts are drawn looking down. Keep the lips at deck height
-  -- and recess the dark courses so they cannot hide the crossing paths.
   local tower = def.tileset == "TILESET_TOWER" and
     (map.id:match("^TIN_TOWER_%d+F$") or map.id:match("^SPROUT_TOWER_%d+F$"))
   local lighthouse = def.tileset == "TILESET_LIGHTHOUSE" and map.id:match("^OLIVINE_LIGHTHOUSE_%d+F$")
@@ -443,7 +441,6 @@ function Structures.forMap(map)
   end
   if tower or lighthouse then
     local deck = {class="ground",art="flat",h=0,authored=true}
-    local shaft = {class="ground",art="flat",h=-9,authored=true}
     local stone = {class="wall",art="top",h=16,authored=true,lighthouse=true}
     local masonry = {[74]=true,[75]=true,[76]=true,[77]=true,[78]=true,
                      [90]=true,[91]=true,[94]=true,[95]=true}
@@ -452,8 +449,7 @@ function Structures.forMap(map)
         local k=keyOf(x,y)
         local id=tileAt[k]
         if tower then
-          if id==27 then shapeAt[k]=shaft
-          elseif id==10 or id==11 or id==26 or id==3 or id==70 or id==71 or id==86 or id==87 then
+          if id==3 or id==70 or id==71 or id==86 or id==87 then
             shapeAt[k]=deck
           end
         elseif masonry[id] then
@@ -466,8 +462,29 @@ function Structures.forMap(map)
   -- Falkner's gym is a brick platform over a black pit. The two dark brick
   -- rows below each walkway are the platform's own front edge, so sink them
   -- and the black around it, and let the mesher hang that edge on every side.
+  -- Sprout and Tin Tower's floors are open round the pillar: the checkered
+  -- strip (10, 11) is the deck's front edge fading into the hole and 26 its
+  -- shaded left side, so all of it drops to the timbers (27) with the deck's
+  -- edge above.  Below Tin Tower 6F's logs (33) that strip is 94 over black.
   local pit
-  if map.id == "VIOLET_GYM" and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
+  if tower then
+    pit = { depth = 16, face = { 2, 11 }, foot = 0.35 }
+    local hole = { class="ground", art="flat", flat=true, h=-pit.depth,
+                   authored=true, pit=true, topShade=0.9 }
+    for y = 0, th - 1 do
+      for x = 0, tw - 1 do
+        local k = keyOf(x, y)
+        local id = tileAt[k]
+        if id == 10 or id == 11 or id == 26 or id == 27 then
+          shapeAt[k], tileAt[k] = hole, 27
+        elseif id == 94 and tileAt[keyOf(x, y - 1)] == 33 then
+          local b = keyOf(x, y + 1)
+          shapeAt[k], tileAt[k] = hole, 27
+          if tileAt[b] == 1 then shapeAt[b], tileAt[b] = hole, 27 end
+        end
+      end
+    end
+  elseif map.id == "VIOLET_GYM" and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
     pit = { depth = 32, face = { 19, 18, 0, 0 } }
     local drop = { class="void", art="flat", flat=true, h=-pit.depth,
                    authored=true, pit=true }
