@@ -4062,6 +4062,12 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the elevator door on every floor (tools/mart_lift.py). Its lower
+      -- cell is walked into, so unclaimed it lay flat in a gap in the wall
+      { id = "mart_lift_door", vox = "mart_lift_door",
+        tiles = { { 6, 7 }, { 22, 23 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- the planters on 1F and 6F, and the ones along the roof's railing:
       -- a box with leaves in it, a little lower than a character
       { id = "mart_planter", vox = "mart_planter",
