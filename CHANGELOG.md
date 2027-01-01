@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- ROTATE CAM is now on by default: the right stick turns the map around you, and clicking it swings back to north. If you already chose ON or OFF, your choice is kept. A control you have bound to the right stick or its click keeps working instead of the camera.
+
 ## 1.21.3
 
 - The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.

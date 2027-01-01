@@ -710,7 +710,8 @@ local SETTINGS = {
     .. "own little planet." },
   { SpinCam.setting,
     "The right stick turns the map around you, and clicking it swings back "
-    .. "to north. Up always walks away from the camera." },
+    .. "to north. Up always walks away from the camera. A control you have "
+    .. "bound to the right stick keeps working instead." },
   { Water.setting,
     "Reflections on water: SKY is the sun, moon and sky alone, and FULL "
     .. "adds the shoreline and trees behind it." },
