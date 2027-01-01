@@ -110,8 +110,15 @@ DayNight.FADE_DEG = 12        -- shadows fade out over the last degrees of a ris
 
 -- disc PLACEMENT only: the true elevation would put the noon sun far above
 -- any frame, so the arc the discs ride is squashed toward the horizon. The
--- shadows always use the true elevation.
-DayNight.ELEV_SQUASH = 0.14
+-- shadows always use the true elevation. Voxel3D sets it per camera: one that
+-- can look up gets a taller arc.
+DayNight.ELEV_SQUASH = 0.06
+-- and the degrees added to it, which put the pinned DUSK and DAWN suns on the
+-- tops of the far pines instead of behind them
+DayNight.ELEV_LIFT = 5.2
+-- seconds the sun takes to sink out of sight past DUSK (and to come up before
+-- DAWN); the moon has the night in between
+DayNight.SINK = 50
 
 -- three-point arc: a at s=0, b at s=0.5, c at s=1
 local function arc(a, b, c, s)
@@ -205,8 +212,8 @@ end
 -- the night bend through a violet civil twilight (rose horizon under a
 -- violet sky -- the real colour of that half hour).
 DayNight.PALETTES = {
-  day = { { 184, 216, 248 }, { 144, 192, 248 }, { 104, 160, 240 },
-          { 72, 128, 224 }, { 48, 96, 200 }, { 40, 72, 168 } },
+  day = { { 208, 232, 248 }, { 160, 208, 248 }, { 112, 176, 248 },
+          { 72, 136, 232 }, { 48, 104, 208 }, { 32, 72, 176 } },
   golden = { { 248, 216, 144 }, { 232, 184, 136 }, { 176, 152, 168 },
              { 120, 128, 192 }, { 80, 104, 184 }, { 56, 80, 152 } },
   dawn = { { 248, 216, 152 }, { 248, 176, 136 }, { 232, 136, 144 },
@@ -215,8 +222,37 @@ DayNight.PALETTES = {
            { 184, 80, 136 }, { 120, 64, 152 }, { 56, 48, 120 } },
   violet = { { 200, 136, 160 }, { 152, 104, 160 }, { 112, 80, 152 },
              { 72, 56, 128 }, { 40, 40, 96 }, { 16, 24, 64 } },
-  night = { { 88, 104, 160 }, { 64, 80, 136 }, { 48, 56, 112 },
-            { 32, 40, 88 }, { 16, 24, 64 }, { 8, 8, 40 } },
+  night = { { 80, 112, 168 }, { 56, 80, 144 }, { 40, 56, 112 },
+            { 24, 40, 88 }, { 16, 24, 64 }, { 8, 8, 40 } },
+}
+
+-- The same hours on the side of the sky AWAY from the sun: the ground's own
+-- blue shadow along the horizon, a band of rose over it, violet above. Sky
+-- blends to these as the camera turns its back on the sun. A phase with no
+-- entry looks the same all round.
+DayNight.AWAY = {
+  golden = { { 208, 200, 216 }, { 200, 176, 208 }, { 152, 152, 208 },
+             { 104, 128, 208 }, { 72, 104, 192 }, { 48, 80, 160 } },
+  dawn = { { 168, 160, 208 }, { 216, 160, 192 }, { 200, 144, 192 },
+           { 144, 120, 192 }, { 96, 96, 176 }, { 56, 64, 144 } },
+  dusk = { { 128, 112, 176 }, { 192, 120, 168 }, { 168, 96, 168 },
+           { 112, 72, 152 }, { 72, 56, 136 }, { 40, 40, 104 } },
+}
+
+-- the clouds, lightest first: sunlit top down to the shade underneath
+DayNight.CLOUDS = {
+  day = { { 248, 248, 248 }, { 224, 240, 248 }, { 184, 208, 240 },
+          { 144, 176, 224 } },
+  golden = { { 248, 240, 208 }, { 248, 216, 176 }, { 216, 176, 176 },
+             { 152, 144, 184 } },
+  dawn = { { 248, 224, 200 }, { 248, 184, 168 }, { 208, 136, 168 },
+           { 136, 104, 168 } },
+  dusk = { { 248, 208, 144 }, { 248, 152, 112 }, { 200, 96, 128 },
+           { 112, 64, 136 } },
+  violet = { { 184, 136, 176 }, { 136, 96, 160 }, { 88, 72, 136 },
+             { 56, 48, 104 } },
+  night = { { 104, 120, 176 }, { 72, 88, 144 }, { 48, 64, 112 },
+            { 32, 40, 88 } },
 }
 
 -- what the world's own colours are multiplied by, per phase (0..255)
@@ -295,24 +331,61 @@ end
 -- moves as the cycle runs, and the cycle moves it slowly.
 local palCache = { key = nil, pal = nil }
 
+local function blendList(tables, fallback, mix)
+  local out = {}
+  for i = 1, #tables[next(tables)] do
+    local r, g, b = 0, 0, 0
+    for name, w in pairs(mix) do
+      local c = (tables[name] or fallback[name])[i]
+      r = r + c[1] * w
+      g = g + c[2] * w
+      b = b + c[3] * w
+    end
+    out[i] = { q8(r), q8(g), q8(b) }
+  end
+  return out
+end
+
 function DayNight.palette(t)
   t = t or DayNight.time()
   local key = math.floor(t % DayNight.CYCLE)
   if palCache.key == key then return palCache.pal end
   local mix = DayNight.mix(t)
-  local pal = {}
-  for i = 1, #DayNight.PALETTES.day do
-    local r, g, b = 0, 0, 0
-    for name, w in pairs(mix) do
-      local c = DayNight.PALETTES[name][i]
-      r = r + c[1] * w
-      g = g + c[2] * w
-      b = b + c[3] * w
+  local pal = blendList(DayNight.PALETTES, DayNight.PALETTES, mix)
+  palCache.key, palCache.pal, palCache.away = key, pal, nil
+  for name in pairs(mix) do
+    if DayNight.AWAY[name] then
+      palCache.away = blendList(DayNight.AWAY, DayNight.PALETTES, mix)
+      break
     end
-    pal[i] = { q8(r), q8(g), q8(b) }
   end
-  palCache.key, palCache.pal = key, pal
   return pal
+end
+
+-- The far side of the sky that goes with `pal`, or nil when it is the same
+-- all round. Only for a palette straight from the function above: one that
+-- something else has recoloured (Horde's gloom) has no far side.
+function DayNight.awayPalette(pal)
+  return pal == palCache.pal and palCache.away or nil
+end
+
+local cloudCache = { key = nil, pal = nil }
+
+-- The clouds' four shades for clock `t`, lightest first.
+function DayNight.clouds(t)
+  t = t or DayNight.time()
+  local key = math.floor(t % DayNight.CYCLE)
+  if cloudCache.key ~= key then
+    cloudCache.key = key
+    cloudCache.pal = blendList(DayNight.CLOUDS, DayNight.CLOUDS, DayNight.mix(t))
+  end
+  return cloudCache.pal
+end
+
+-- How much of the stars is out, 0..1.
+function DayNight.starlight(t)
+  local mix = DayNight.mix(t or DayNight.time())
+  return (mix.night or 0) + 0.55 * (mix.violet or 0) + 0.12 * (mix.dusk or 0)
 end
 
 -- The world tint for clock `t`, {r, g, b} in 0..1. Neutral indoors -- the
@@ -343,11 +416,12 @@ function DayNight.tint(outdoor, t)
 end
 
 -- The twilight glow: how strongly (0..1) and in what colour the sky warms
--- around the low sun. Only the SUN glows -- a moonrise is silver, not gold.
+-- around the low sun. Only the SUN glows -- a moonrise is silver, not gold --
+-- and it goes on glowing while the disc sinks out of sight.
 function DayNight.glow(t)
-  t = t or DayNight.time()
-  local _, _, moon = DayNight.bodyAt(t)
-  if moon then return 0, nil end
+  t = (t or DayNight.time()) % DayNight.CYCLE
+  if t > DayNight.DAY_LEN + DayNight.SINK
+     and t < DayNight.CYCLE - DayNight.SINK then return 0, nil end
   local mix = DayNight.mix(t)
   local amt = (mix.dawn or 0) + (mix.dusk or 0)
   if amt <= 0 then return 0, nil end
@@ -448,15 +522,32 @@ function DayNight.shadowScale(outdoor, t)
   return moon and s * (DayNight.ALPHA_MOON / DayNight.ALPHA_SUN) or s
 end
 
--- The disc to hang in the sky, or nil when the body is set or behind the
--- camera's half of the sky. Returns a direction for the PLACEMENT arc --
--- true bearing, squashed elevation (see ELEV_SQUASH) -- plus which body it
--- is; the caller projects it through its own camera.
+-- The disc to hang in the sky. Returns a direction for the PLACEMENT arc --
+-- true bearing, squashed and lifted elevation (see ELEV_SQUASH) -- plus which
+-- body it is.
+--
+-- The light changes hands the moment the sun reaches DUSK, but a disc that
+-- did would blink out on the treetops. So the sun it was goes on down for
+-- SINK seconds more, the moon comes up after it, and both again at DAWN.
+local BELOW = -4              -- degrees: wholly under the horizon
+
 function DayNight.body(t)
-  t = t or DayNight.time()
+  t = (t or DayNight.time()) % DayNight.CYCLE
+  local D, C, S = DayNight.DAY_LEN, DayNight.CYCLE, DayNight.SINK
+  local lift = DayNight.ELEV_LIFT
   local th, el, moon = DayNight.bodyAt(t)
-  if el < -2 then return nil end
-  local e = math.rad(el * DayNight.ELEV_SQUASH)
+  local e
+  if moon and (t < D + S or t > C - S) then
+    local u = (t < D + S and t - D or C - t) / S
+    th, moon = t < D + S and TH_SET or TH_RISE, false
+    e = lift + (BELOW - lift) * u
+  elseif moon then
+    local u = math.min(1, math.min(t - D - S, C - S - t) / S)
+    e = BELOW + (el * DayNight.ELEV_SQUASH + lift - BELOW) * u
+  else
+    e = el * DayNight.ELEV_SQUASH + lift
+  end
+  e = math.rad(e)
   local b = math.rad(th)
   return {
     dx = math.cos(b) * math.cos(e),

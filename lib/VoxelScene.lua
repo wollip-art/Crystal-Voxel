@@ -348,6 +348,7 @@ function VoxelScene.skyColor(map, t)
   if not t or t <= 0 then return nil end
   local sky = VoxelScene.skyShade(SKY_SHADE, t)
   sky.pines = V.require("Gen2").active()
+  sky.outdoor = true            -- Voxel3D.beginScene paints the whole sky
   -- outdoors the flat fill follows the CLOCK: it becomes the hour's haze --
   -- gold at dusk, navy at night -- so a battle staged on the map at
   -- midnight is under a midnight void, not a noon one. Free-roam is

@@ -1,51 +1,39 @@
--- The sky, generated rather than shipped.
+-- The sky: a dome round the camera, painted by one shader.
 --
--- The overworld's, on every VOXEL rung. Wherever the diorama is drawn the void
--- behind it is sky rather than a black plate: at 75 degrees the horizon is
--- genuinely in frame and the bands run down to meet it, and at the steeper rungs
--- the void that shows is the ground running out past the map edge, which gets
--- the same sky above the same haze. A battle's placed camera keeps the flat fill
--- it has always had -- its horizon is above the frame and its look is not this
--- rung's to change.
+-- EVERY PIXEL ASKS WHICH WAY IT LOOKS. The camera hands over its ray fan
+-- (Voxel3D.skyFan), so a pixel knows its own bearing and elevation, and all
+-- that hangs up there -- gradient, sun, moon, stars, clouds -- is placed by
+-- those two angles. Turning the map (ROTATE CAM) or the head (1ST, 3RD)
+-- therefore looks round a sky that stays where it is.
 --
--- THE RECIPE is the 8-bit skybox one: a short palette of blues painted as flat
--- horizontal bands, deepest overhead, with a CHECKERBOARD of the next band
--- dithered into the bottom of each one. Alternating two colours on a pixel grid
--- is how a machine with four colours to a palette got a fifth, sixth and seventh
--- out of them, and it is what keeps four bands reading as a gradient rather than
--- as four stripes. No clouds, nothing moving.
+-- THE PIXEL GRID is the sky's own: GRID radians a cell, 2048 cells to a full
+-- turn, about half a diorama pixel at the default zoom. Each cell is one flat
+-- colour and every blend is an ordered 4x4 checker between neighbours, which
+-- is how the handhelds got more colours out of a palette than it held.
 --
--- NOTHING IS RESAMPLED, which is the whole of why it is drawn this way. There is
--- no baked 160x144 picture scaled up to the window and no downsized buffer blown
--- back up: one full-region rectangle through a shader that answers every pixel
--- from its own canvas coordinate. A pixel of sky is computed at the size it is
--- displayed at, so there is nothing for a filter to soften and nothing to go
--- stale when the window or the zoom changes. The shader does bind one texture,
--- but it is a palette rather than an image -- the bands, one texel each, sampled
--- nearest (see rampFor, and why it is not a uniform array).
+-- WHAT IT COSTS: one rectangle, two palettes a few texels wide and one
+-- 1024x256 picture (assets/sky/atlas.png, drawn by tools/sky_atlas.py) with
+-- the shapes of the clouds and stars. No canvases, nothing rebuilt per frame
+-- but the palettes, and those only when their colours move.
 --
--- THE PIXEL GRID follows the zoom for the same reason. Bands and dither cells
--- are measured in DIORAMA pixels -- the pass's own pixels-per-world-pixel, handed
--- in fresh every frame -- so a chunky sky at 4x is a chunky sky at 12x, band
--- edges land on the same grid the world's own texels do, and a ZOOM keypress is
--- reflected in the frame that follows it rather than whenever something else
--- happened to rebuild.
+-- WHAT TIME IT IS decides the colours: the palettes live in DayNight. Around
+-- sunrise and sunset there are two, one towards the sun and one away from
+-- it, and the sky blends between them by the way the camera FACES -- one
+-- answer for the whole frame, so Sky.haze() is exactly the colour along the
+-- horizon and far ground can fade into it without a seam.
 --
--- PALETTE ORDER, which is easy to get wrong. Stored LIGHTEST FIRST, because that
--- is shade order: a display mode transforms a four-colour palette by replacing it
--- outright (PaletteFX.effectiveColors hands back GRAYS or CLASSIC), and those are
--- written light to dark. So the sky reads the list backwards -- deepest shade
--- overhead, shade 1 at the horizon -- and GRAY gets greys the right way up for
--- nothing.
+-- PALETTE ORDER, which is easy to get wrong. Stored LIGHTEST FIRST, because
+-- that is shade order: a display mode transforms a palette by replacing it
+-- outright (PaletteFX.effectiveColors hands back GRAYS or CLASSIC), and those
+-- are written light to dark. So the sky reads the list backwards, deepest
+-- shade overhead. A mode that answers with its own four colours gets exactly
+-- those four and no in-between ones.
 --
--- WHAT TIME IT IS decides the colours. The palette itself lives in DayNight
--- (four phase palettes, blended along the clock and re-quantised to the
--- lattice), and this file paints whatever the clock says: blue at noon, gold
--- and violet through the twilights -- warmed further around the low sun by a
--- dithered GLOW -- and deep navy under the moon. The sun and moon themselves
--- hang here too: cell-art discs on the same grid as the dither, scissored to
--- the sky's own region so a setting body slips below the horizon point and is
--- gone, never wandering under the map.
+-- FOR OTHER MODULES, read every frame:
+--   Sky.cover      nil for the sky's own slow coming and going of clouds, or
+--                  0 (clear) .. 1 (every cloud there is)
+--   Sky.overcast   0 .. 1: greys the gradient and the clouds and hides the
+--                  sun, the moon and the stars
 
 -- the mod namespace (see main.lua): V.require loads a sibling module
 local V = ...
@@ -55,94 +43,129 @@ local PaletteFX = require("src.render.PaletteFX")
 
 local Sky = {}
 
--- The most bands a phase palette may paint with. Eight leaves headroom over
--- DayNight's six-band ones without paying for more; the ramp the shader reads
--- them from is built at the width actually used, so the cap costs nothing.
-Sky.MAX_BANDS = 8
+Sky.cover = nil
+Sky.overcast = 0
 
--- The checkerboard between bands. DITHER_START is how far down a band it begins,
--- as a fraction of that band: lower is a wider blend, and 1 switches it off. 0.6
--- leaves the top of each band flat -- a band dithered all the way through reads
--- as one averaged colour instead of as a step with a soft bottom edge.
+-- one cell of the sky, in radians; the atlas is 1024 of them across
+Sky.GRID = 2 * math.pi / 2048
+
+-- How finely the gradient is stepped: in-between bands per pair of palette
+-- colours, in the modes that show the palette itself.
+Sky.STEPS = 3
+Sky.MAX_BANDS = 8             -- palette colours read, at most
+
+-- Where the checker begins inside a band, for the water's reflection of it.
 Sky.DITHER = true
-Sky.DITHER_START = 0.6
+Sky.DITHER_START = 0.4
 
--- How much of the frame the bands cover when the horizon is NOT in it, as a
--- fraction of the canvas height.
---
--- At the steeper rungs the camera looks down far enough that the ground plane's
--- vanishing line is above the top edge -- there is no horizon to hang the pale
--- end on, but there is still void up there where the map runs out, and it should
--- read as sky. So the bands take the same slice of the frame the top rung's own
--- horizon gives them, which keeps the sky looking like one sky across the whole
--- ladder instead of changing character rung by rung.
+-- How much of the frame counts as sky when the horizon is above it, for the
+-- water (see Sky.region).
 Sky.SPAN = 0.23
 
--- How much ELEVATION the gradient spans above the horizon, in radians, for
--- a caller that anchors the sky IN SPACE rather than to the frame (the VR
--- eyes -- see Voxel3D.beginScene). On the flat screen the bands run from
--- the top edge of the frame down to the horizon, which is right for a
--- camera whose pitch is the rung's: the frame IS the window on the sky.
--- A headset's frame is wherever the head points, so glueing the zenith
--- band to its top edge drags the whole gradient around with the head. An
--- anchored caller instead hangs the gradient over a fixed slice of sky --
--- horizon to ELEV_SPAN up -- and hands paint() the canvas row that span's
--- top lands on this frame (the `top` argument), so tilting the head slides
--- the frame across a sky that stays put.
-Sky.ELEV_SPAN = math.rad(55)
+-- How much elevation the gradient covers, horizon to deepest band. The orbit
+-- rungs only ever see the lowest twelve degrees or so, and get the whole
+-- palette in them; a camera that can look up gets a taller sky.
+Sky.ELEV_SPAN = math.rad(42)
+Sky.ORBIT_SPAN = math.rad(13)
+Sky.BATTLE_SPAN = math.rad(24)
+
+-- ------- the view
+
+-- 0 facing away from a low sun, 1 facing it, in sixteenths so that turning
+-- the camera does not rebuild the palettes on every frame.
+local facing = 1
+
+-- Tell the sky which way the camera looks (a flat unit vector, x and z).
+-- Voxel3D.beginScene calls it ahead of everything that reads a colour here.
+function Sky.face(look)
+  local body = DayNight.body()
+  if not (look and body and not body.moon) then facing = 1 return end
+  local l = math.sqrt(body.dx * body.dx + body.dz * body.dz)
+  if l < 1e-6 then facing = 1 return end
+  local d = (look[1] * body.dx + look[3] * body.dz) / l
+  -- full warmth for a good way either side of the sun, gone behind
+  local f = math.max(0, math.min(1, (d + 0.65) / 1.3))
+  facing = math.floor(f * f * (3 - 2 * f) * 16 + 0.5) / 16
+end
+
+-- ------- colours
+
+local function grey(r, g, b)
+  local o = math.max(0, math.min(1, Sky.overcast or 0))
+  if o <= 0 then return r, g, b end
+  local l = (0.30 * r + 0.59 * g + 0.11 * b) * 0.82
+  return r + (l * 0.97 - r) * o, g + (l - g) * o, b + (l * 1.06 - b) * o
+end
 
 -- ------- the bands
 --
--- Top first, each a { r, g, b } in 0..1, as the display mode has them.
+-- Top first, each { r, g, b } in 0..1, as the display mode has them.
 --
--- Memoised, because this runs once a frame and the answer only moves when the
--- mode does.
+-- Memoised by colour value, because this runs several times a frame and the
+-- answer only moves when the clock, the camera's facing or the mode does.
 local cache = { bands = nil, key = {}, ramp = nil }
 
 function Sky.bands()
   local pal = DayNight.palette()
   local shades = PaletteFX.effectiveColors(pal) or pal
+  local away = shades == pal and facing < 1 and DayNight.awayPalette(pal) or nil
   local n = math.min(#shades, #pal, Sky.MAX_BANDS)
   local key, k = cache.key, 0
-  local same = cache.bands ~= nil and #cache.bands == n
+  local same = cache.bands ~= nil and cache.n == n
+               and cache.smooth == (shades == pal)
   for i = 1, n do
-    local c = shades[i]
+    local c, a = shades[i], away and away[i]
     for ch = 1, 3 do
       k = k + 1
-      if key[k] ~= c[ch] then same = false end
-      key[k] = c[ch]
+      local v = a and a[ch] + (c[ch] - a[ch]) * facing or c[ch]
+      if key[k] ~= v then same = false end
+      key[k] = v
     end
   end
+  if cache.overcast ~= Sky.overcast then same = false end
   if same then return cache.bands end
+  cache.n, cache.smooth, cache.overcast = n, shades == pal, Sky.overcast
 
-  -- the ramp is these bands as a texture (see rampFor); a new list is a new
-  -- ramp, and the old one is nothing's to keep
+  -- a new list is a new ramp, and the old one is nothing's to keep
   if cache.ramp and cache.ramp.release then pcall(cache.ramp.release, cache.ramp) end
   cache.ramp, cache.rampFor = nil, nil
 
-  local bands = {}
+  local stops = {}
   for i = 1, n do
-    -- backwards: the palette's darkest rung is the top band
-    local c = shades[n - i + 1]
-    bands[i] = { c[1] / 255, c[2] / 255, c[3] / 255 }
+    -- backwards: the palette's darkest colour is the top band
+    local o = (n - i) * 3
+    local r, g, b = key[o + 1], key[o + 2], key[o + 3]
+    if cache.smooth then r, g, b = grey(r, g, b) end
+    stops[i] = { r / 255, g / 255, b / 255 }
+  end
+  local bands = stops
+  if cache.smooth then
+    bands = {}
+    for i = 1, n - 1 do
+      local a, b = stops[i], stops[i + 1]
+      for j = 0, Sky.STEPS - 1 do
+        local u = j / Sky.STEPS
+        bands[#bands + 1] = { a[1] + (b[1] - a[1]) * u,
+                              a[2] + (b[2] - a[2]) * u,
+                              a[3] + (b[3] - a[3]) * u }
+      end
+    end
+    bands[#bands + 1] = stops[n]
   end
   cache.bands = bands
   return bands
 end
 
--- The hour's haze -- the palest band, in 0..1 -- which is both the sky's
--- bottom edge and the right flat fill for any outdoor void that wants to
--- match the clock without painting bands (the battle arena's backdrop).
+-- The hour's haze: the band at the horizon, in 0..1, for the way the camera
+-- faces. Ground and fog that fade into it meet the sky without a join.
 function Sky.haze()
   local bands = Sky.bands()
   return bands and bands[#bands] or nil
 end
 
 -- Put the sky onto a flat descriptor: the bands to paint, plus the flat fill
--- replaced by the palest of them. That fill is what the caller CLEARS to, so
--- making it the bottom band's own colour means the haze below the sky and the
--- bottom of the sky are one colour -- the join has no seam, and a frame that
--- cannot paint the bands is a hazy sky rather than a wrong one.
+-- replaced by the haze. That fill is what the caller CLEARS to, so a frame
+-- that cannot paint the bands is a hazy sky rather than a wrong one.
 --
 -- Mutates the descriptor, which is a fresh table per frame from its caller.
 function Sky.dress(sky)
@@ -155,8 +178,8 @@ function Sky.dress(sky)
 end
 
 -- Where the sky's bottom edge goes, in canvas pixels: the camera's own horizon
--- when that is in frame, and SPAN of the frame when it is not (see SPAN). nil
--- when there is no room for any of it.
+-- when that is in frame, and SPAN of the frame when it is not. nil when there
+-- is no room for any of it. What the water reads its reflected bands against.
 function Sky.region(h, horizonY)
   if not (h and h > 0) then return nil end
   local edge = horizonY
@@ -166,218 +189,287 @@ function Sky.region(h, horizonY)
   return edge
 end
 
--- ------- the pass
---
--- One rectangle, one shader. Every pixel answers for itself from its canvas
--- coordinate, so the sky is drawn at exactly the resolution it is displayed at
--- -- there is no image being scaled and so nothing to be soft. The one texture
--- bound is the band ramp, which is a PALETTE and not a picture: n texels wide,
--- sampled nearest, one lookup per pixel (see rampFor).
---
--- `cell` quantises BOTH the band edges and the dither: the y a pixel is judged
--- by is the top of its own cell row, so a whole cell row is one colour and every
--- edge in the sky lands on the diorama's pixel grid.
-local SHADER_SRC = [[
-uniform Image ramp;     // the bands, one texel each, top of the sky first
-uniform float count;    // how many texels wide that ramp is
-uniform float edge;     // the sky's bottom, in canvas pixels
-uniform float top;      // where the deepest band begins, in canvas pixels --
-                        // 0 glues the gradient to the frame (the flat
-                        // screen); an anchored caller passes the row its
-                        // fixed elevation span starts on, often negative
-uniform float cell;     // the diorama's pixel size, in canvas pixels
-uniform float start;    // where the checker begins inside a band
-uniform float axisX;    // the "toward the ground" direction on the canvas:
-uniform float axisY;    // (0,1) for a level camera; a rolled VR eye tips
-                        // it, and edge/top are distances along it
-uniform vec3 rayBase;   // the eye's ray fan (VRRig eyeCamera.skyRay): a
-uniform vec3 rayDu;     // canvas point at fractions (u, v) looks along
-uniform vec3 rayDv;     // base + u*du + v*dv, world axes -- so each pixel
-                        // knows its TRUE elevation and the gradient is a
-                        // real skybox, untouched by any head motion
-uniform float raySpan;  // radians of elevation the gradient covers
-uniform vec2 invSize;   // 1/w, 1/h: canvas pixels to fractions
-uniform float useRay;   // 0 = the flat screen's frame-linear gradient
-uniform float cellAng;  // one checker cell in RADIANS (ray path): the
-                        // dither's own grid, laid on azimuth/elevation so
-                        // the pattern is glued to the SKY -- a screen-cell
-                        // parity flips under every head motion and the
-                        // whole gradient shimmers
-uniform float alpha;
-uniform float glowAmt;  // twilight warmth around the low sun; 0 = none
-uniform vec2 glowPos;   // the sun disc, in canvas pixels (flat path)
-uniform float glowInvR; // 1 / the glow's reach in pixels (flat path)
-uniform vec3 glowDir;   // the sun's world direction (ray path)
-uniform float glowInvA; // 1 / the glow's reach in radians (ray path)
-uniform vec3 glowColor;
+-- ------- the sun and moon
 
-// Band `i`, read from its own texel centre. The index is clamped rather than
-// trusted: `pos` below can land exactly on `count` when the arithmetic is
-// carried at mediump -- which is the fragment default on GLSL ES -- and a
-// sample past the last band must be the last band, not whatever is off the
-// end of the image.
-vec3 bandAt(float i) {
-  return Texel(ramp, vec2((clamp(i, 0.0, count - 1.0) + 0.5) / count, 0.5)).rgb;
+-- Craters as x, y, radius in fractions of the disc's radius. Public because
+-- the water's reflection draws the same moon (see Water).
+Sky.MOON_CRATERS = { { -0.38, 0.30, 0.25 }, { 0.28, 0.42, 0.15 },
+                     { 0.36, -0.20, 0.28 }, { -0.20, -0.45, 0.19 },
+                     { -0.66, -0.12, 0.12 }, { 0.04, 0.06, 0.10 } }
+
+-- A disc's shades as the display mode has them, lightest first. Shared with
+-- the reflection, so the sun on the water is the sun in the sky.
+function Sky.discShades(moon)
+  local src = moon and DayNight.MOON_COLORS or DayNight.SUN_COLORS
+  return PaletteFX.effectiveColors(src) or src
+end
+
+-- The disc's radius in radians: a low sun looms.
+function Sky.discAngle(moon, glowAmt)
+  if moon then return math.rad(2.2) end
+  return math.rad(1.9 + 1.1 * math.min(1, glowAmt or 0))
+end
+
+-- How far the twilight glow reaches round the sun, as a fraction of a
+-- frame's width -- what the water's copy of it is sized by.
+Sky.GLOW_REACH = 0.55
+
+-- The light round a high sun and round the moon: colour, strength, radians.
+Sky.SUN_HALO = { { 248, 248, 216 }, 0.75, 0.20 }
+Sky.MOON_HALO = { { 144, 168, 224 }, 0.60, 0.19 }
+
+-- ------- the pass
+
+local function craterSource()
+  local out = {}
+  for _, c in ipairs(Sky.MOON_CRATERS) do
+    out[#out + 1] = ("      k += step(length(p - vec2(%.3f, %.3f)), %.3f);")
+      :format(c[1], c[2], c[3])
+  end
+  return table.concat(out, "\n")
+end
+
+local SHADER_SRC = [[
+// GLSL ES computes fragments at mediump unless told otherwise, which is too
+// coarse for an angle cut into 2048. HP is defined by getShader.
+
+uniform Image ramp;       // the bands, one texel each, top of the sky first
+uniform float count;      // how many
+uniform Image paints;     // 0-3 clouds, deep shade to sunlit; 4-6 the disc,
+                          // light to dark; 7 the stars
+uniform Image atlas;      // tools/sky_atlas.py says what is in it
+uniform HP vec3 rayBase;  // the camera's ray fan: a canvas point at fractions
+uniform HP vec3 rayDu;    // (u, v) looks along base + u*du + v*dv
+uniform HP vec3 rayDv;
+uniform HP vec2 invSize;  // canvas pixels to fractions
+uniform HP float grid;    // one cell of sky, in radians
+uniform HP float span;    // radians of elevation the gradient covers
+uniform float alpha;
+uniform HP vec3 bodyDir;  // the sun or moon, and the disc's own two axes
+uniform HP vec3 bodyRight;
+uniform HP vec3 bodyUp;
+uniform HP float bodyAng; // its radius; 0 = nothing up there
+uniform float moon;
+uniform float low;        // 0 high sun .. 1 setting
+uniform vec3 glowColor;   // twilight, spread wide along the horizon
+uniform float glowAmt;
+uniform vec3 haloColor;   // the light close round the disc
+uniform float haloAmt;
+uniform HP float haloReach;
+uniform float stars;
+uniform float starVary;   // 1 where the mode has colours to tint them with
+uniform HP float clock;
+uniform HP vec3 drift;    // cells the far clouds, near clouds and stars moved
+uniform float cover;
+uniform HP vec4 streak;   // a shooting star: head cell, tail length, light
+
+vec3 paint(float i) { return Texel(paints, vec2((i + 0.5) / 8.0, 0.5)).rgb; }
+
+HP float two(HP vec2 a) {
+  a = floor(a);
+  return fract(a.x * 0.5 + a.y * a.y * 0.75);
+}
+
+vec4 sheet(HP float col, HP float row) {   // row 0 is the atlas's top
+  return Texel(atlas, vec2((mod(col, 1024.0) + 0.5) / 1024.0,
+                           (row + 0.5) / 256.0));
+}
+
+// a cloud texel's shade, 1 deep .. 4 sunlit, or 0 where there is none
+float shadeOf(vec4 t, float th) {
+  return step(t.g + th * 0.10, cover) * floor(t.r * 4.0 + 0.5);
 }
 
 vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
-  float tn;
-  float parity;
-  float glowD = 2.0;                                  // past the reach
-  if (useRay > 0.5) {
-    // A SKYBOX, computed instead of stored: the pixel's own ray lands in
-    // a cell of the sky's angular grid (azimuth columns and elevation
-    // rows, cellAng square), and EVERYTHING -- the band, the checker's
-    // parity, the glow -- is answered from that cell's centre. The
-    // screen grid quantises nothing here; that is the point. A screen
-    // quantisation of similar pitch laid under the sky grid beats
-    // against it (moire), and every subpixel head motion re-snaps the
-    // beat -- the fizz. Sampled per pixel, the picture is exactly a
-    // nearest-filtered texture on a dome: its cells slide smoothly with
-    // the world and no motion of the head recomputes the pattern. The
-    // one seam, where azimuth wraps behind the camera, is a single cell
-    // column of a dither pattern.
-    vec3 dir = rayBase + rayDu * (sc.x * invSize.x)
-                       + rayDv * (sc.y * invSize.y);
-    float elev = atan(dir.y, length(dir.xz));
-    float ei = floor(elev / cellAng);                 // elevation row
-    if (ei < 0.0) { discard; }                        // below the horizon
-    float ai = floor(atan(dir.x, dir.z) / cellAng);   // azimuth column
-    float elc = (ei + 0.5) * cellAng;                 // the row's centre
-    tn = 1.0 - clamp(elc / max(raySpan, 0.001), 0.0, 1.0);
-    parity = mod(ai + ei, 2.0);
-    if (glowAmt > 0.0) {
-      // the glow by the angle between the CELL's centre direction and
-      // the sun's own, so its rings are pinned to the same sky grid
-      float azc = (ai + 0.5) * cellAng;
-      vec3 cd = vec3(cos(elc) * sin(azc), sin(elc), cos(elc) * cos(azc));
-      glowD = acos(clamp(dot(cd, glowDir), -1.0, 1.0)) * glowInvA;
+  HP vec3 dir = rayBase + rayDu * (sc.x * invSize.x)
+                        + rayDv * (sc.y * invSize.y);
+  HP float ei = floor(atan(dir.y, length(dir.xz)) / grid);
+  if (ei < 0.0) {                                   // under the horizon: haze
+    return vec4(Texel(ramp, vec2((count - 0.5) / count, 0.5)).rgb, alpha);
+  }
+  // bearing, north 0 and east positive; a cell is answered from its centre
+  HP float ai = floor(atan(dir.x, -dir.z) / grid);
+  HP float el = (ei + 0.5) * grid;
+  HP float az = (ai + 0.5) * grid;
+  HP vec2 at = vec2(ai + 2048.0, ei);
+  float th = two(at * 0.5) * 0.25 + two(at) + 0.03125;    // the 4x4 checker
+
+  HP float pos = (1.0 - min(el / span, 1.0)) * (count - 1.0);
+  float band = floor(pos);
+  if (pos - band > th) { band += 1.0; }
+  vec3 c = Texel(ramp, vec2((min(band, count - 1.0) + 0.5) / count, 0.5)).rgb;
+
+  // stars, thinning out into the haze
+  if (stars > 0.0) {
+    vec4 s = sheet(ai + drift.z, 255.0 - mod(ei, 256.0));
+    float b = s.b * stars * smoothstep(0.03, 0.16, el);
+    if (s.b > 0.15) {
+      b *= 0.72 + 0.28 * sin(clock * (1.0 + 3.0 * fract(s.a * 7.0)) + s.a * 40.0);
     }
-  } else {
-    vec2 cc0 = floor(sc / cell) * cell;               // top of this cell
-    float row = cc0.x * axisX + cc0.y * axisY;        // along the axis
-    if (row > edge) { discard; }                      // below the horizon
-    tn = clamp((row - top) / max(edge - top, 1.0), 0.0, 1.0);
-    parity = mod(floor(sc.x / cell) + floor(sc.y / cell), 2.0);
-    if (glowAmt > 0.0) {
-      vec2 cc = (floor(sc / cell) + 0.5) * cell;
-      glowD = length(cc - glowPos) * glowInvR;
+    vec3 tint = mix(vec3(0.78, 0.88, 1.0), vec3(1.0, 0.86, 0.68), step(0.8, s.a));
+    c = mix(c, paint(7.0) * mix(vec3(1.0), tint, starVary), b);
+    HP vec2 q = vec2(ai - streak.x, ei - streak.y);
+    HP float along = dot(q, vec2(0.894, -0.447));
+    if (streak.w > 0.0 && along <= 0.0 && along > -streak.z
+        && abs(dot(q, vec2(0.447, 0.894))) < 0.75) {
+      c = mix(c, paint(7.0), streak.w * (1.0 + along / streak.z));
     }
   }
-  float pos = tn * count;
-  float base = min(floor(pos), count - 1.0);
-  vec3 c = bandAt(base);
-  if (base < count - 1.0 && (pos - base) > start) {
-    if (parity < 0.5) { c = bandAt(base + 1.0); }
+
+  // the light round the sun or moon, in dithered rungs, and the disc
+  float warm = 0.0;
+  float halo = 0.0;
+  if (bodyAng > 0.0) {
+    HP vec3 cd = vec3(cos(el) * sin(az), sin(el), -cos(el) * cos(az));
+    HP vec2 p = vec2(dot(cd, bodyRight), dot(cd, bodyUp));
+    if (dot(cd, bodyDir) > 0.0) {
+      float g = clamp(1.0 - length(p * vec2(1.0, 2.3)) / 0.85, 0.0, 1.0);
+      warm = floor(glowAmt * g * g * 7.0 + th) / 7.0;
+      float h = clamp(1.0 - length(p) / haloReach, 0.0, 1.0);
+      halo = floor(haloAmt * h * h * 7.0 + th) / 7.0;
+      c = mix(c, glowColor, warm * 0.8);
+      c = mix(c, haloColor, halo);
+      p /= bodyAng;
+      if (dot(p, p) <= 1.0) {
+        if (moon > 0.5) {
+          float k = 0.0;
+//@CRATERS
+          // lit from the upper left, so the far limb falls a shade
+          c = paint(length(p - vec2(-0.22, 0.22)) > 0.98 ? 5.0 : 4.0);
+          if (k > 0.0) { c = paint(6.0); }
+        } else {
+          // gold at the top, redder towards the ground when it is low
+          float d = mix(length(p) * 1.15, 1.0 - p.y, low);
+          c = paint(4.0 + clamp(floor(d + (th - 0.5) * 0.5), 0.0, 1.0 + low));
+        }
+      }
+    }
   }
-  // The sunset's warmth, radiating from the disc: posterised to a few rungs
-  // and checker-dithered between them -- the same 8-bit move as the bands,
-  // so the glow reads as painted light rather than as a smooth airbrush --
-  // measured cell-to-cell on the flat frame and angle-to-angle on the
-  // skybox, so its rings ride whichever grid the checker itself is on.
-  if (glowAmt > 0.0) {
-    float g = glowAmt * pow(clamp(1.0 - glowD, 0.0, 1.0), 2.0);
-    float lvl = floor(g * 4.0);
-    if (g * 4.0 - lvl > 0.5 && parity < 0.5) { lvl += 1.0; }
-    c = mix(c, glowColor, min(lvl / 3.0, 1.0) * 0.65);
+
+  // clouds: the far bank, then the near ones over it, each lit by whatever
+  // light was round that spot and the far ones sunk a little into the haze
+  float shade = 0.0;
+  float deep = 0.0;
+  HP float row = ei - 16.0;
+  if (row >= 0.0 && row < 96.0) {
+    shade = shadeOf(sheet(ai + drift.x, 95.0 - row), th);
+    deep = 0.45 * (1.0 - row / 96.0);
+  }
+  row = ei - 62.0;
+  if (row >= 0.0 && row < 160.0) {
+    float near = shadeOf(sheet(ai + drift.y, 255.0 - row), th);
+    if (near > 0.0) { shade = near; deep = 0.0; }
+  }
+  if (shade > 0.0) {
+    vec3 body = paint(shade - 1.0);
+    body = mix(body, glowColor, warm * (0.06 + 0.09 * shade));
+    body = mix(body, haloColor, halo * 0.09 * shade);
+    c = mix(body, Texel(ramp, vec2((count - 0.5) / count, 0.5)).rgb,
+            deep * starVary);
   }
   return vec4(c, alpha);
 }
 ]]
 
--- ------- the ramp
---
--- The bands as a one-texel-per-band TEXTURE rather than as a uniform array,
--- which is what they used to be: `uniform vec3 bands[8]`, filled from Lua and
--- read through a loop counter. On desktop GL that is as portable as it looks.
--- On Android it was not. The sky's lower bands came back BLACK -- a hard-edged
--- strip running from partway down the gradient to the horizon point, with the
--- moon still drawn correctly over it, and with the haze BELOW the sky (the
--- palest band again, but delivered by love.graphics.clear instead of by the
--- array) landing in exactly the right colour. Same colour, two routes, one of
--- them black: the fault was the array, not the palette.
---
--- Which of the ES failure modes it was hardly matters -- a driver that
--- truncates a partially-filled array, a fragment uniform budget the guaranteed
--- floor of which is sixteen vectors (eight bands plus the glow plus LOVE's own
--- built-ins is over it), a reflection that finds bands[0] and nothing after --
--- because they all have the same shape: slots past the first few read as zero,
--- and zero is black.
---
--- A sampler has none of them. One texture unit replaces eight uniform vectors,
--- there is no array to index and no budget to overrun, and a texel that does
--- not exist cannot read as black because the image is built at exactly the
--- width the shader divides by. Nearest and clamped, so a sample lands on one
--- band's own colour and an out-of-range one lands on the end band rather than
--- on nothing.
---
--- Rebuilt only when the bands move, which is when the clock or the display
--- mode does; Sky.bands drops it as it rebuilds the list it is made from.
-local function rampFor(bands)
-  if cache.ramp and cache.rampFor == bands then return cache.ramp end
+-- A strip of colours as a texture. The colours go over this way rather than
+-- as a uniform array because an Android driver read every slot of one past
+-- the first few as black. Nearest and clamped: a texel is a flat colour.
+local function strip(colors)
   if not (love.image and love.image.newImageData
           and love.graphics and love.graphics.newImage) then return nil end
-  local n = #bands
-  if n < 1 then return nil end
-  local ok, data = pcall(love.image.newImageData, n, 1)
-  if not (ok and data) then return nil end
-  for i = 1, n do
-    local c = bands[i]
-    pcall(data.setPixel, data, i - 1, 0, c[1], c[2], c[3], 1)
-  end
-  local built, img = pcall(love.graphics.newImage, data)
-  if not (built and img) then return nil end
-  -- nearest: a band is a flat colour, not something to interpolate between.
-  -- clamp: the shader clamps its index too, so this is the second of two
-  -- guards against ever sampling off the end -- and it returns the edge band.
-  pcall(img.setFilter, img, "nearest", "nearest")
-  pcall(img.setWrap, img, "clamp", "clamp")
-  cache.ramp, cache.rampFor = img, bands
-  return img
+  local ok, img = pcall(function()
+    local data = love.image.newImageData(#colors, 1)
+    for i, c in ipairs(colors) do
+      data:setPixel(i - 1, 0, math.max(0, math.min(1, c[1])),
+                    math.max(0, math.min(1, c[2])),
+                    math.max(0, math.min(1, c[3])), 1)
+    end
+    local image = love.graphics.newImage(data)
+    image:setFilter("nearest", "nearest")
+    image:setWrap("clamp", "clamp")
+    return image
+  end)
+  return ok and img or nil
 end
 
-Sky._rampFor = rampFor            -- named for the suite
-
--- The band ramp for the CURRENT bands, plus how many texels wide it is --
--- for a pass that wants to read the same sky this one paints. The water's
--- reflection is the one caller: it looks the reflected direction up on this
--- very ramp, so the sky on the lake and the sky over it are one palette,
--- through one display-mode transform, off one clock.
---
--- nil where the ramp could not be built, which is exactly when Sky.paint
--- falls back to flat bands -- so a driver that loses the gradient loses the
--- reflected gradient with it rather than showing two different skies.
+-- The band ramp for the CURRENT bands, plus how many texels wide it is. The
+-- water's reflection looks the reflected direction up on this very ramp. nil
+-- where it could not be built, and then the water shows no sky either.
 function Sky.ramp()
   local bands = Sky.bands()
   if not (bands and bands[1]) then return nil end
-  local img = rampFor(bands)
-  if not img then return nil end
-  return img, #bands, bands
+  if cache.rampFor ~= bands then
+    cache.ramp, cache.rampFor = strip(bands), bands
+  end
+  if not cache.ramp then return nil end
+  return cache.ramp, #bands, bands
 end
 
--- How far the twilight glow reaches around the disc, in canvas pixels, for
--- a `w`-wide frame. The same number Sky.paint sends as `glowInvR`.
-Sky.GLOW_REACH = 0.55
+-- The other strip: clouds, disc and stars (see `paints` in the shader).
+local paints = { key = nil, img = nil }
 
-local shader = nil            -- nil = untried, false = unavailable
+local function paintsFor(moon)
+  local cloudSrc = DayNight.clouds()
+  local cloud = PaletteFX.effectiveColors(cloudSrc) or cloudSrc
+  local disc = Sky.discShades(moon)
+  local star = Sky.discShades(true)[1]
+  local list = { cloud[4], cloud[3], cloud[2], cloud[1],
+                 disc[1], disc[2], disc[3], star }
+  local out, key = {}, {}
+  for i, c in ipairs(list) do
+    local r, g, b = c[1], c[2], c[3]
+    if i <= 4 and cloud == cloudSrc then r, g, b = grey(r, g, b) end
+    out[i] = { r / 255, g / 255, b / 255 }
+    key[i] = ("%.0f,%.0f,%.0f"):format(r, g, b)
+  end
+  key = table.concat(key, ";")
+  if paints.key ~= key then
+    if paints.img and paints.img.release then pcall(paints.img.release, paints.img) end
+    paints.key, paints.img = key, strip(out)
+  end
+  return paints.img, cloud == cloudSrc
+end
+
+local function warn(what)
+  if V and V.log then V.log:warn("%s", what)
+  elseif V and V.mod and V.mod.log then V.mod.log:warn("%s", what) end
+end
+
+local atlas = nil             -- nil = untried, false = unavailable
+
+local function getAtlas()
+  if atlas == nil then
+    atlas = false
+    local ok, img = pcall(function()
+      local raw = V.mod:read("assets/sky/atlas.png")
+      local image = love.graphics.newImage(
+        love.filesystem.newFileData(raw, "atlas.png"))
+      image:setFilter("nearest", "nearest")
+      image:setWrap("repeat", "clamp")
+      return image
+    end)
+    if ok and img then atlas = img
+    else warn("sky atlas did not load: " .. tostring(img) .. " -- plain bands") end
+  end
+  return atlas or nil
+end
+
+local shader = nil            -- likewise
 
 local function getShader()
   if shader == nil then
     shader = false
     if love.graphics and love.graphics.newShader then
-      local ok, sh = pcall(love.graphics.newShader, SHADER_SRC)
-      if ok and sh then
-        shader = sh
-      else
-        -- once, and only where it can be read: the fallback below is a sky
-        -- without its dither, which is easy to look at and impossible to
-        -- diagnose without this line
-        local msg = ("sky shader did not compile: %s -- the bands draw flat, "
-                     .. "with no dither between them"):format(tostring(sh))
-        if V and V.log then V.log:warn("%s", msg)
-        elseif V and V.dlog then V.dlog(msg)
-        elseif V and V.mod and V.mod.log then V.mod.log:warn("%s", msg) end
+      local src = SHADER_SRC:gsub("//@CRATERS", craterSource())
+      -- LOVE's own name for "highp where there is any", or nothing at all on
+      -- a runtime that does not know it
+      local ok, sh = pcall(love.graphics.newShader,
+                           "#define HP LOVE_HIGHP_OR_MEDIUMP\n" .. src)
+      if not ok then
+        ok, sh = pcall(love.graphics.newShader, "#define HP\n" .. src)
       end
+      if ok and sh then shader = sh
+      else warn("sky shader did not compile: " .. tostring(sh) .. " -- plain bands") end
     end
   end
   return shader or nil
@@ -385,245 +477,76 @@ end
 
 Sky._getShader = getShader        -- named for the suite
 
--- The flat fallback: the same bands as solid rectangles, no checker, on the same
--- quantised edges. For a driver that could not compile the shader -- which is
--- also every headless run.
-local function paintFlat(w, h, bands, edge, alpha, cell, top)
-  local g = love.graphics
-  local n = #bands
-  local span = edge - (top or 0)
-  local prev = 0
+-- The fallback: the bands as solid rectangles down to `edge`, for a driver
+-- that could not build the shader.
+local function paintFlat(w, bands, edge, alpha)
+  local g, n = love.graphics, #bands
   for i = 1, n do
-    local cut = (i == n) and math.min(h, math.ceil(edge))
-                or math.floor(((top or 0) + i / n * span) / cell + 0.5) * cell
-    cut = math.max(prev, math.min(cut, math.min(h, math.ceil(edge))))
-    if cut > prev then
-      local c = bands[i]
-      g.setColor(c[1], c[2], c[3], alpha)
-      g.rectangle("fill", 0, prev, w, cut - prev)
-    end
-    prev = cut
+    local y0 = math.floor((i - 1) / n * edge)
+    local y1 = math.floor(i / n * edge)
+    local c = bands[i]
+    g.setColor(c[1], c[2], c[3], alpha)
+    g.rectangle("fill", 0, y0, w, y1 - y0)
   end
 end
 
--- ------- the discs
---
--- The sun and moon, as cell art: a circle of whole diorama cells with a
--- lighter core, a dithered rim, and -- for the moon -- a few fixed crater
--- cells. Drawn as plain rectangles on the same grid as the sky's own dither,
--- through the same display-mode transform as every palette here, and
--- SCISSORED to the sky's region: the horizon point is where a setting body
--- disappears, so it can never hang under the map at a high pitch.
---
--- SIZED BY THE FRAME, not by the world: a celestial body's apparent size is
--- an angle, so zooming the ground in and out must not swell and shrink the
--- sun with it. The radius is a fraction of the frame height, converted to
--- whole cells so the disc still sits on the diorama's grid -- chunky cells
--- up close, fine ones at survey zoom, the same size body either way.
-Sky.DISC_FRAC = 0.030     -- disc radius, as a fraction of the frame height
-Sky.DISC_MIN = 3          -- but never fewer cells than this across a radius
+-- ------- what moves
 
--- crater centres as fractions of the radius, so they ride any disc size.
--- Public because the water's reflection draws the same moon (see Water):
--- one list, so the disc on the lake cannot drift from the one in the sky.
-Sky.MOON_CRATERS = { { -0.4, -0.2 }, { 0.2, 0.45 }, { 0.5, -0.4 },
-                     { -0.15, 0.7 }, { 0.05, 0.05 } }
+-- Seconds, with a start that differs between sessions so that the same
+-- clouds do not open every game.
+local epoch = nil
 
--- a crater's radius, as a fraction of the disc's -- the r/5 paintDisc uses
-Sky.CRATER_FRAC = 0.2
-
-local MOON_CRATERS = Sky.MOON_CRATERS
-
--- The disc's four shades as the display mode has them, lightest first.
--- Shared with the reflection pass, so the sun on the water is the same sun
--- that is in the sky, in the same mode's palette.
-function Sky.discShades(moon)
-  local src = moon and DayNight.MOON_COLORS or DayNight.SUN_COLORS
-  return PaletteFX.effectiveColors(src) or src
+local function now()
+  if not epoch then epoch = (os.time() % 86400) end
+  return epoch + love.timer.getTime()
 end
 
--- Whether this body is the LOOMING low sun -- the sunset exaggeration.
-local function looming(body)
-  return (body.glowAmt or 0) > 0.25 and not body.moon
+-- The sky's own cover: fair most of the time, now and then nearly clear or
+-- well filled, over some minutes. Thinner at night, for the stars.
+local function coverAt(t, night)
+  if Sky.cover then return Sky.cover * 1.1 end
+  local c = 0.58 + 0.24 * math.sin(t / 97) + 0.14 * math.sin(t / 41 + 1)
+  c = c * (1 - 0.45 * night)
+  return c + (1.1 - c) * math.max(0, math.min(1, Sky.overcast or 0))
 end
 
--- The disc's radius for a `h`-tall frame on a `cell`-pixel grid: in CANVAS
--- PIXELS, and in whole cells. Sized by the FRAME rather than by the world
--- (see DISC_FRAC), so a zoom does not swell the sun.
---
--- Read by paintDisc below and by the reflection, which needs the same
--- number in radians -- a disc drawn one size and mirrored another would
--- read as two different suns.
-function Sky.discRadius(h, cell, body)
-  cell = math.max(1, cell or 1)
-  local r = math.max(Sky.DISC_MIN,
-                     math.floor(h * Sky.DISC_FRAC / cell + 0.5))
-  if body and looming(body) then r = r + math.max(1, math.floor(r * 0.4)) end
-  return r * cell, r
+-- A shooting star every so often, near the way the camera looks. Returns
+-- its head in cells, tail length and light; light 0 when there is none.
+local NONE = { 0, 0, 1, 0 }
+
+local function streakAt(t, look)
+  local turn = math.floor(t / 11)
+  local r = (turn * 7919 + 131) % 997 / 997
+  local u = (t - turn * 11 - 3 - 4 * r) / 0.8
+  if r < 0.35 or u < 0 or u > 1 then return NONE end
+  local az = math.atan2(look[1], -look[3]) + (r - 0.72) * 1.1
+  az = (az + math.pi) % (2 * math.pi) - math.pi
+  local run = u * 70
+  return { math.floor(az / Sky.GRID + run * 0.894),
+           math.floor(58 + 60 * ((r * 31) % 1) - run * 0.447),
+           22, math.sin(math.pi * u) }
 end
 
--- One disc's worth of cell art -- shared verbatim by the screen-space
--- painter below (the flat screen) and by the BAKE the VR eyes texture
--- their world-anchored quad with (Sky.discImage). `plot(dx, dy, c)` gets
--- every kept cell in disc-local cell coordinates and its 0..255 colour.
-local function discCells(r, moon, shades, twilight, plot)
-  local core = shades[1]
-  local main = shades[twilight and 3 or 2]
-  local craterR = math.max(1, math.floor(r / 5))
-  for dy = -r, r do
-    for dx = -r, r do
-      local d = math.sqrt(dx * dx + dy * dy)
-      if d <= r + 0.1 then
-        local c = d <= r * 0.5 and core or main
-        -- dithered rim: the outer ring keeps only one parity of its cells
-        local keep = d <= r - 0.9 or (dx + dy) % 2 == 0
-        if moon then
-          for _, cr in ipairs(MOON_CRATERS) do
-            local cdx = dx - math.floor(cr[1] * r + 0.5)
-            local cdy = dy - math.floor(cr[2] * r + 0.5)
-            if cdx * cdx + cdy * cdy <= craterR * craterR then
-              c = shades[3]
-            end
-          end
-        end
-        if keep then plot(dx, dy, c) end
-      end
-    end
-  end
-end
-
-local function paintDisc(body, edge, cell, w, h)
-  local g = love.graphics
-  if not (body and body.y and g.setScissor) then return end
-  local shades = Sky.discShades(body.moon)
-  local twilight = looming(body)
-  local _, r = Sky.discRadius(h, cell, body)
-  -- snap the centre to the cell grid, like everything else in this sky
-  local bx = math.floor(body.x / cell) * cell + cell / 2
-  local by = math.floor(body.y / cell) * cell + cell / 2
-  if by - r * cell > edge then return end     -- wholly below the horizon point
-  local sx, sy, sw, sh = g.getScissor()
-  g.setScissor(0, 0, math.ceil(w), math.floor(edge))
-  discCells(r, body.moon, shades, twilight, function(dx, dy, c)
-    g.setColor(c[1] / 255, c[2] / 255, c[3] / 255, 1)
-    g.rectangle("fill", bx + dx * cell - cell / 2,
-                by + dy * cell - cell / 2, cell, cell)
-  end)
-  if sx then g.setScissor(sx, sy, sw, sh) else g.setScissor() end
-  g.setColor(1, 1, 1, 1)
-end
-
--- ------- the disc as a TEXTURE, for the VR eyes
+-- Paint the sky into the bound canvas, which the caller has cleared to
+-- `sky`'s own colour and then draws the world over.
 --
--- A VR eye must not paint the disc in screen space at all: a canvas-grid
--- painting re-snaps to different cells every head movement (jitter) and
--- holds its pattern square to the CANVAS (a rolled or pitched head
--- watches the sun's face turn). So the same cell art is baked once into
--- a texture, and Voxel3D hangs it on a quad ANCHORED IN THE WORLD --
--- projected through the eye's own matrix like any geometry, stable under
--- every head motion. Rebaked only when the palette or the twilight state
--- moves the colours.
-local discBake = { key = nil, img = nil }
-
-Sky.DISC_BAKE_R = 9          -- bake radius, in cells
-Sky.DISC_BAKE_PX = 8         -- texture pixels per cell
-
-function Sky.discImage(moon, twilight)
-  if not (love.graphics and love.graphics.newCanvas) then return nil end
-  local shades = Sky.discShades(moon)
-  local key = (moon and "m" or "s") .. (twilight and "t" or "-")
-  for i = 1, math.min(3, #shades) do
-    local c = shades[i]
-    key = key .. ":" .. c[1] .. "," .. c[2] .. "," .. c[3]
-  end
-  if discBake.key == key and discBake.img then return discBake.img end
-  local r, px = Sky.DISC_BAKE_R, Sky.DISC_BAKE_PX
-  local size = (2 * r + 1) * px
-  local ok, canvas = pcall(love.graphics.newCanvas, size, size)
-  if not (ok and canvas) then return nil end
-  pcall(canvas.setFilter, canvas, "nearest", "nearest")
-  local g = love.graphics
-  local done = pcall(function()
-    g.push("all")
-    g.origin()
-    g.setCanvas(canvas)
-    g.clear(0, 0, 0, 0)
-    g.setBlendMode("alpha")
-    discCells(r, moon, shades, twilight, function(dx, dy, c)
-      g.setColor(c[1] / 255, c[2] / 255, c[3] / 255, 1)
-      g.rectangle("fill", (dx + r) * px, (dy + r) * px, px, px)
-    end)
-    g.pop()
-  end)
-  if not done then return nil end
-  discBake.key, discBake.img = key, canvas
-  return canvas
-end
-
--- Whether this body is the looming low sun, for callers sizing the baked
--- disc (the same exaggeration paintDisc applies through discRadius).
-function Sky.discLooming(glowAmt, moon)
-  return (glowAmt or 0) > 0.25 and not moon
-end
-
--- Paint the sky into the bound canvas, filling it from the top edge down to
--- `horizonY` (or to SPAN of the frame when the horizon is out of it).
+-- `fan` is the camera's ray fan and `look` the flat direction it faces (see
+-- Voxel3D.skyFan, lookFlat); `span` the elevation the gradient covers; `edge`
+-- where the horizon is in canvas pixels, which only the fallback needs.
 --
--- `cell` is the diorama's pixel size in canvas pixels -- the pass's own
--- pixels-per-world-pixel, handed in every frame so a zoom lands immediately.
---
--- `body` is the sun or moon to hang, already projected to canvas pixels by
--- the caller's own camera (Voxel3D.skyBody), with the twilight glow riding
--- along; nil hangs nothing and warms nothing.
---
--- `top` anchors the gradient in space rather than to the frame: the canvas
--- row band 1 starts on (often negative -- above the frame), from a caller
--- that mapped a fixed elevation span to its own camera (see ELEV_SPAN).
--- nil or 0 is the flat screen's behaviour: zenith band at the top edge.
---
--- `axis` tips the whole painting to a rolled camera's true horizon: a unit
--- {ax, ay} pointing "toward the ground" on the canvas (Voxel3D.horizonLine),
--- with `horizonY` and `top` then read as distances ALONG it rather than as
--- rows. nil is the level default. Only the shader path can tilt; the flat
--- fallback paints level, which only a headless run ever sees. Under an
--- axis the DISC is not painted here at all -- the VR caller hangs the
--- baked disc (Sky.discImage) in the world instead; `body` still carries
--- the twilight glow into the bands.
---
--- `ray` makes the gradient a SKYBOX: the eye's own ray fan (the camera
--- record's skyRay, from VRRig.eyeCamera), letting every pixel take its
--- band from its TRUE elevation -- so no motion of the head, on any axis,
--- moves a band; only the clock does. nil keeps the linear frame gradient
--- the flat screen has always painted.
---
--- Returns false when there is nothing to paint, in which case the caller's flat
--- fill is the whole sky. That fill is the palest band, so a frame that declines
+-- Returns false when there is nothing to paint, in which case the caller's
+-- flat fill is the whole sky. That fill is the haze, so a frame that declines
 -- this looks like a hazy day rather than like a bug.
-function Sky.paint(w, h, sky, horizonY, cell, body, top, axis, ray)
+function Sky.paint(w, h, sky, fan, look, span, edge)
   local bands = sky and sky.bands
   if not (bands and bands[1]) then return false end
   if not (w and h and w > 0 and h > 0) then return false end
   local g = love.graphics
   if not (g and g.rectangle) then return false end
-  -- with a ray fan the shader's own per-pixel elevation test is the only
-  -- boundary and the whole frame goes through it; along an axis the
-  -- caller's edge is already the signed distance and has no row to be
-  -- clamped to; level callers keep the SPAN fallback
-  local edge
-  if ray then
-    edge = h
-  elseif axis then
-    edge = horizonY
-  else
-    edge = Sky.region(h, horizonY)
-  end
-  if not edge then return false end
   local alpha = sky[4] or 1
-  cell = math.max(1, math.floor((cell or 1) + 0.5))
 
-  -- State to put aside. The scene's shader is one, and the blend mode another --
-  -- a pass that left "replace" behind would make the fade-in strength meaningless
-  -- -- but the DEPTH MODE is the one that would break the frame: a rectangle
+  -- State to put aside. The scene's shader is one, and the blend mode another,
+  -- but the DEPTH MODE is the one that would break the frame: a rectangle
   -- drawn under the pass's own ("lequal", true) stamps itself across the depth
   -- buffer at the near plane and hides the entire world behind the sky.
   local prevShader = g.getShader and g.getShader() or nil
@@ -634,97 +557,86 @@ function Sky.paint(w, h, sky, horizonY, cell, body, top, axis, ray)
   if g.getBlendMode then blend, blendAlpha = g.getBlendMode() end
   if g.setBlendMode then g.setBlendMode("alpha") end
 
-  local glowAmt = body and not body.moon and (body.glowAmt or 0) or 0
-  -- the skybox glow needs the sun's world DIRECTION (skyBody carries it);
-  -- a body without one has nothing to measure angles against, so no glow
-  if ray and glowAmt > 0 and not (body and body.dx) then glowAmt = 0 end
-  -- the world direction a canvas fraction (u, v) looks along, normalised
-  -- -- for sizing the angular checker and the glow's angular reach below
-  local function rayDirAt(u, v)
-    local b, du, dv = ray.base, ray.du, ray.dv
-    local x = b[1] + du[1] * u + dv[1] * v
-    local y = b[2] + du[2] * u + dv[2] * v
-    local z = b[3] + du[3] * u + dv[3] * v
-    local l = math.sqrt(x * x + y * y + z * z)
-    if l < 1e-9 then return 0, 0, -1 end
-    return x / l, y / l, z / l
-  end
-  local function rayAngle(u0, v0, u1, v1)
-    local ax, ay, az = rayDirAt(u0, v0)
-    local bx, by, bz = rayDirAt(u1, v1)
-    local d = ax * bx + ay * by + az * bz
-    return math.acos(math.max(-1, math.min(1, d)))
-  end
-  local sh = getShader()
-  local ramp = sh and rampFor(bands)
-  if not ramp then sh = nil end       -- no ramp, no gradient: paint it flat
-  if sh then
-    local sent = pcall(function()
-      -- the bands arrive as a texture, one texel each, and `count` is that
-      -- texture's width -- see rampFor for why they are not a uniform array
-      sh:send("ramp", ramp)
-      sh:send("count", #bands)
-      sh:send("edge", edge)
-      sh:send("top", math.min(top or 0, edge - 1))
-      sh:send("axisX", axis and axis[1] or 0)
-      sh:send("axisY", axis and axis[2] or 1)
-      sh:send("useRay", ray and 1 or 0)
-      if ray then
-        sh:send("rayBase", ray.base)
-        sh:send("rayDu", ray.du)
-        sh:send("rayDv", ray.dv)
-        sh:send("raySpan", Sky.ELEV_SPAN)
-        sh:send("invSize", { 1 / w, 1 / h })
-        -- the angular checker's cell: the angle one dither cell spans at
-        -- the frame's centre, so the sky-glued grid comes out the same
-        -- size on screen as the diorama's own pixel grid
-        sh:send("cellAng",
-                math.max(1e-4, rayAngle(0.5, 0, 0.5, 1) * cell / h))
+  local sh = fan and getShader()
+  local pic = sh and getAtlas()
+  local ramp, count = nil, nil
+  if pic then ramp, count = Sky.ramp() end
+  local sent = false
+  if ramp then
+    local err
+    sent, err = pcall(function()
+      local t = now()
+      local clear = 1 - math.max(0, math.min(1, Sky.overcast or 0))
+      local body = clear > 0 and DayNight.body() or nil
+      local strip8, colour = paintsFor(body and body.moon)
+      local night = DayNight.starlight()
+      local function send(name, ...) sh:send(name, ...) end
+      send("ramp", ramp)
+      send("count", count)
+      send("paints", strip8)
+      send("atlas", pic)
+      send("rayBase", fan.base)
+      send("rayDu", fan.du)
+      send("rayDv", fan.dv)
+      send("invSize", { 1 / w, 1 / h })
+      send("grid", Sky.GRID)
+      send("span", span or Sky.ELEV_SPAN)
+      send("alpha", alpha)
+      send("stars", night * clear)
+      send("starVary", colour and 1 or 0)
+      send("clock", t % (200 * math.pi))
+      send("cover", coverAt(t, night))
+      -- whole cells, so the clouds step across the grid; the stars go round
+      -- with the hour
+      send("drift", { -math.floor(t * 0.55) % 1024,
+                      -math.floor(t * 1.5) % 1024,
+                      math.floor(DayNight.time() * 0.4) % 1024 })
+      send("streak", night * clear > 0.5
+                     and streakAt(t, look or { 0, 0, -1 }) or NONE)
+      if not body then
+        send("bodyAng", 0)
+        return
       end
-      sh:send("cell", cell)
-      sh:send("start", Sky.DITHER and Sky.DITHER_START or 2)
-      sh:send("alpha", alpha)
-      sh:send("glowAmt", glowAmt)
-      if glowAmt > 0 then
-        local gc = body.glowColor or { 248, 224, 168 }
-        if ray then
-          -- the glow in ANGLES: its direction is the sun's own, and its
-          -- reach is the same fraction of the view the pixel reach was
-          -- of the frame, so the two paths agree on how wide it looks
-          local dx, dy, dz = body.dx, body.dy, body.dz
-          local l = math.sqrt(dx * dx + dy * dy + dz * dz)
-          sh:send("glowDir", { dx / l, dy / l, dz / l })
-          sh:send("glowInvA", 1 / math.max(
-            1e-3, rayAngle(0, 0.5, 1, 0.5) * Sky.GLOW_REACH))
-        else
-          sh:send("glowPos", { body.x, body.y })
-          sh:send("glowInvR", 1 / math.max(1, w * Sky.GLOW_REACH))
-        end
-        sh:send("glowColor", { gc[1] / 255, gc[2] / 255, gc[3] / 255 })
-      end
+      -- on the centre of a cell, so that the disc is the same round shape
+      -- wherever it stands
+      local G = Sky.GRID
+      local az = (math.floor(math.atan2(body.dx, -body.dz) / G) + 0.5) * G
+      local el = (math.floor(math.asin(body.dy) / G) + 0.5) * G
+      local sa, ca, se, ce = math.sin(az), math.cos(az), math.sin(el), math.cos(el)
+      local amt, glow = DayNight.glow()
+      glow = glow or { 0, 0, 0 }
+      local halo = body.moon and Sky.MOON_HALO or Sky.SUN_HALO
+      send("bodyDir", { ce * sa, se, -ce * ca })
+      send("bodyRight", { ca, 0, sa })
+      send("bodyUp", { -se * sa, ce, se * ca })
+      send("bodyAng", Sky.discAngle(body.moon, amt))
+      send("moon", body.moon and 1 or 0)
+      send("low", body.moon and 0 or math.min(1, amt))
+      send("glowColor", { glow[1] / 255, glow[2] / 255, glow[3] / 255 })
+      -- the glow and the halo are colours of ours: only over a sky that is
+      send("glowAmt", colour and amt * clear or 0)
+      send("haloColor", { halo[1][1] / 255, halo[1][2] / 255, halo[1][3] / 255 })
+      send("haloAmt", colour and halo[2] * clear * (1 - 0.5 * amt) or 0)
+      send("haloReach", halo[3])
     end)
     if sent then
       g.setShader(sh)
       g.setColor(1, 1, 1, 1)
-      -- tilted or rayed, the sky's reach is not a row: the full frame
-      -- goes through the shader and the discard is the boundary
-      local rectH = (axis or ray) and h or math.min(h, math.ceil(edge))
-      g.rectangle("fill", 0, 0, w, rectH)
+      -- a level camera's horizon is a row, and under it is only the haze the
+      -- canvas was cleared to; a rolled one gets the whole frame
+      local rows = h
+      if math.abs(fan.du[2]) < 1e-6 and fan.dv[2] < -1e-6 then
+        rows = math.max(0, math.min(h, math.ceil(-fan.base[2] / fan.dv[2] * h)))
+      end
+      g.rectangle("fill", 0, 0, w, rows)
       g.setShader()
-    else
-      sh = nil
+    elseif not Sky._warned then
+      Sky._warned = true
+      warn("sky pass failed: " .. tostring(err) .. " -- plain bands")
     end
   end
-  if not sh then
-    paintFlat(w, h, bands, (axis or ray) and math.min(h, edge) or edge,
-              alpha, cell, math.min(top or 0, edge - 1))
-  end
-  -- the disc goes over the glow, under nothing: plain rectangles, so it is
-  -- there whether or not the shader built. NOT under an axis or a ray fan:
-  -- those cameras hang the baked disc in the world instead (drawWorldDisc,
-  -- with Sky.discImage)
-  if not (axis or ray) then
-    paintDisc(body, math.min(h, edge), cell, w, h)
+  if not sent then
+    paintFlat(w, bands, math.min(h, edge or h * Sky.SPAN), alpha)
   end
   g.setColor(1, 1, 1, 1)
 
@@ -734,17 +646,15 @@ function Sky.paint(w, h, sky, horizonY, cell, body, top, axis, ray)
   return true
 end
 
--- Drop the compiled shader (window resize, hot reload), so a re-created graphics
--- context builds a new one instead of drawing with a handle from the old. The
--- ramp is a GPU object on the same context and goes with it.
+-- Drop everything that lives on the graphics context (window resize, hot
+-- reload), so a re-created one builds its own.
 function Sky.invalidate()
-  shader = nil
-  if cache.ramp and cache.ramp.release then pcall(cache.ramp.release, cache.ramp) end
-  cache.ramp, cache.rampFor = nil, nil
-  if discBake.img and discBake.img.release then
-    pcall(discBake.img.release, discBake.img)
+  for _, o in ipairs({ cache.ramp or false, paints.img or false, atlas or false }) do
+    if o and o.release then pcall(o.release, o) end
   end
-  discBake.key, discBake.img = nil, nil
+  shader, atlas = nil, nil
+  cache.ramp, cache.rampFor = nil, nil
+  paints.key, paints.img = nil, nil
 end
 
 return Sky
