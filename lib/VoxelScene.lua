@@ -74,7 +74,7 @@ local VOX_SAMPLE = {
   -- slot 9 is the big tree model alone (VoxAssets profileForName): the
   -- forest's green giants, Goldenrod's and Azalea's orange ones
   TILESET_JOHTO_MODERN = { [3] = { 30, 31, 62, 63 }, [6] = { 60, 44, 76 },
-                           [9] = { 44, 60, 61, 76 } },
+                           [9] = { 30, 31, 62, 63 } },
   TILESET_KANTO = { [3] = { 45, 46, 61, 62 }, [6] = { 17, 55 },
                     [9] = { 64, 65, 80, 81 } },
   TILESET_FOREST = { [3] = { 13, 14, 29, 30 }, [9] = { 13, 14, 29, 30 } },
@@ -84,6 +84,10 @@ local VOX_SAMPLE = {
                    [2] = { 22, 23, 36, 38, exact = true } },
   TILESET_DARK_CAVE = { [1] = { 12, 13, 28, 29, exact = true },
                         [2] = { 22, 23, 36, 38, exact = true } },
+  TILESET_BATTLE_TOWER_OUTSIDE = { [3] = { 30, 31, 62, 63 }, [6] = { 60, 44, 76 } },
+  -- the mooring posts; the Ruins of Alph's ladder
+  TILESET_PORT = { [1] = { 1, 2, 17, 18, exact = true } },
+  TILESET_RUINS_OF_ALPH = { [1] = { 38, 39, 40, 41, exact = true } },
   TILESET_ICE_PATH = { [1] = { 196, 197, 212, 213, exact = true } },
 }
 local rampCache = setmetatable({}, { __mode = "k" })  -- atlas -> bundle|false
@@ -405,7 +409,7 @@ local function groundAt(map, cellX, cellY, entity)
   if lift and lift > 0 then return lift end
   if entity and entity.px and entity.py then
     local sink = TileShape.wellSink(map, entity.px, entity.py)
-    if sink > 0 then return -sink end
+    if sink ~= 0 then return -sink end
   end
   -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
   -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL

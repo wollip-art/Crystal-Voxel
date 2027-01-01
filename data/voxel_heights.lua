@@ -625,8 +625,8 @@ return {
       signpost = { 78, 79, 94, 95 },
       grass = { 4 },
       -- 43-45 / 59-61 / 75-77 are the dirt bank, as in TILESET_JOHTO, but a
-      -- whole 4x4 of them is one of Goldenrod's and Azalea's orange trees:
-      -- `gen2_modern_tree` (buildings) claims those before the bank pieces.
+      -- whole 4x4 of them is a rock standing by itself:
+      -- `gen2_rock_mound` (buildings) claims those before the bank pieces.
       -- $2F (47) is the pink brick plaza under the Route 35 gate, not a
       -- tree -- it stood there as raised blue slabs.
       cylinder = { 19, 21, 30, 31, 46, 62, 63 },
@@ -634,9 +634,8 @@ return {
       -- preview7: the same ids also draw Goldenrod's river bank (a run of
       -- 59 down the shore, 75/76 along it). Beside water they are the
       -- shore and stay on the water sheet -- as hulls they stood as a row
-      -- of striped drums along the river. Whole 4x4 trees are claimed
-      -- first by `gen2_modern_tree` (buildings), so an island tree in the
-      -- river stays a tree.
+      -- of striped drums along the river. Whole 4x4 rocks are claimed
+      -- first by `gen2_rock_mound` (buildings), so one in the river stands.
       when_beside = {
         [43] = { { beside = { 20, 88 }, class = "water" } },
         [44] = { { beside = { 20, 88 }, class = "water" } },
@@ -742,7 +741,8 @@ return {
       -- preview8t: nothing hung on a wall lies on top of it
       wall_top_art = { [54] = 3, [56] = 3, [36] = 3, [37] = 3, [5] = 19, [20] = 19, [21] = 19 },
       bookcase = { 22, 23, 39 },
-      counter = { 54, 55, 70, 72 },
+      -- 131/132/144/147/148/192/193/198 are the lattice round the roof
+      counter = { 54, 55, 70, 72, 131, 132, 144, 147, 148, 192, 193, 198 },
       prop = { 46, 47, 62, 63, 78, 79, 94, 95 },
       stool = { 74, 75, 90, 91 },
       heights = { stool = 6 },
@@ -756,7 +756,11 @@ return {
       -- counter, not a bookcase -- as one it rose 24px in steps
       -- 46/24 are the corner where the two arms of an L meet and 42/43/59 the
       -- far end of an open one: left out, they stood as blocks on the counter
-      counter = { 62, 63, 30, 47, 26, 25, 46, 24, 42, 43, 59, 34, 35, 36, 37, 157 },
+      -- 129/130/144/146 and 160-162 are the railing round the roof, 155/156
+      -- and 171-175 the one round its skylight
+      counter = { 62, 63, 30, 47, 26, 25, 46, 24, 42, 43, 59, 34, 35, 36, 37, 157,
+                  129, 130, 144, 146, 160, 161, 162, 192, 193, 194, 195, 208,
+                  155, 156, 171, 172, 173, 174, 175 },
       -- where an arm runs up to the back wall its end is drawn on the wall:
       -- the wall carries on there and the counter stops at its foot
       wall_under = { [42] = { [14] = 28, [17] = 73 }, [43] = { [15] = 29, [17] = 73 } },
@@ -769,7 +773,8 @@ return {
       -- unclassified and rose as a wall stub
       -- preview8q: 72 are walked on everywhere this tileset is used: floor, not furniture
       -- 58 is the red carpet, also where the clerks stand behind a counter
-      ground = { 1, 72, 58 },
+      -- 150 is the sky past the roof's edge: it stood round it as a wall
+      ground = { 1, 72, 58, 150, 145, 141, 142, 158, 209, 210, 211, 216 },
       -- the robot/statue prop standing outside Mart entrances
       prop = { 32, 33, 48, 49 },
     },
@@ -1053,6 +1058,67 @@ return {
   -- many crystal_ledge_* layers (7px each) the rock there is high. A dot is
   -- left to the drawing. Nobody can walk on any of it.
   terraces = {
+    -- the cliff south-west of the Battle Tower: two terraces, each with its
+    -- two-tile east face as steps
+    BATTLE_TOWER_OUTSIDE = {
+      left = 0,
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "..........",
+      "2222222211",
+      "2222222221",
+      "2222222221",
+      "2222222221",
+      "4444322221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+      "4444432221",
+    },
     -- Tohjo Falls seen from outside, up to the crowns of its two cave
     -- entrances and a little over them at the back
     ROUTE_27 = {
@@ -1264,13 +1330,11 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0, ledge = nil,
       },
-      -- preview7: Goldenrod's and Azalea's round orange 32px trees as the
-      -- big MagicaVoxel tree (Ilex Forest's), recoloured from the tree's
-      -- own tiles (VoxelScene VOX_SAMPLE).
+      -- a whole 4x4 of the dirt bank is a rock of its own, drawn with the
+      -- bank's tiles: tools/props.py puts it together from the bank's pieces
       {
-        id = "gen2_modern_tree",
-        vox = "tree_large_kanto_day",
-        voxPitch = -1,
+        id = "gen2_rock_mound",
+        vox = "rock_mound",
         tiles = {
           { 43, 44, 44, 45 },
           { 59, 60, 60, 61 },
@@ -1282,7 +1346,7 @@ return {
       },
       -- Route 33's and Azalea's dirt banks and the Union Cave mouth, drawn
       -- as in TILESET_JOHTO with the mouth under other tile ids. After the
-      -- whole 4x4 trees above, which share the bank's tiles.
+      -- whole 4x4 rocks above, which share the bank's tiles.
       {
         id = "gen2_cave_entrance_modern", vox = "crystal_cave_entrance",
         voxOffset = { -16, 0, -16 }, voxUnder = "crystal_cave_floor",
@@ -3239,6 +3303,10 @@ return {
       -- </furniture>
     },
     TILESET_PORT = {
+      { id = "port_bollard", vox = "port_bollard", ground = 20, voxOffset = { 1, 0, 1 },
+        tiles = { { 1, 2 }, { 17, 18 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- Cerulean Gym's statues, in its own browns
       { id = "statue_gym_cerulean", vox = "statue_gym_g",
         tiles = { { 6, 7 }, { 22, 23 }, { 8, 9 }, { 24, 25 } },
@@ -3280,6 +3348,20 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- tools/props.py: the cabin doors (their lower half is walked into, so
+      -- they lay flat in a gap in the wall), the computer, the armchair
+      { id = "ship_door", vox = "ship_door",
+        tiles = { { 14, 15 }, { 30, 31 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "ship_computer", vox = "ship_computer", backWall = 1, voxOffset = { 0, 0, 8 },
+        tiles = { { 45, 61 }, { 82, 83 }, { 92, 93 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "captain_chair", vox = "captain_chair", backWall = 1, voxOffset = { 0, 0, 8 },
+        tiles = { { 84, 85 }, { 66, 67 }, { 23, 24 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- the laid table for one, and the captain's desk with its open book:
       -- drawn in no other room, so they stood as wardrobe-high blue boxes
       { id = "ship_dining_s", vox = "ship_dining_s",
@@ -3305,6 +3387,12 @@ return {
         slab = 0, frontEave = 0 },
       { id = "gate_pc", vox = "gate_pc", backWall = 1,
         tiles = { { 72, 73 }, { 74, 75 }, { 78, 79 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- the north doors: an open frame, and the door in it slides
+      -- (lib/TowerDoors.lua)
+      { id = "gate_doorway", vox = "gate_doorway",
+        tiles = { { 2, 3 }, { 18, 19 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       { id = "gate_stool_p1", vox = "gate_stool_p1", maps = { "GOLDENROD_UNDERGROUND" },
@@ -3379,7 +3467,7 @@ return {
         tiles = { { 2, 3 }, { 18, 19 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
-      { id = "tower_doorway", vox = "tower_doorway", maps = { "BATTLE_TOWER_HALLWAY" },
+      { id = "tower_doorway", vox = "tower_doorway", maps = { "BATTLE_TOWER_HALLWAY", "BATTLE_TOWER_1F" },
         tiles = { { 2, 3 }, { 18, 19 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
@@ -3493,6 +3581,10 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- the broken plinths the item rooms' prizes lie on
+      { id = "ladder_alph", vox = "ladder", ground = 2,
+        tiles = { { 38, 39 }, { 40, 41 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       { id = "plinth_alph", vox = "plinth_alph",
         tiles = { { 80, 81 }, { 82, 83 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
@@ -4073,9 +4165,10 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
-      -- the elevator door on every floor (tools/mart_lift.py). Its lower
-      -- cell is walked into, so unclaimed it lay flat in a gap in the wall
-      { id = "mart_lift_door", vox = "mart_lift_door",
+      -- the elevator door on every floor (tools/mart_lift.py, props.py). Its
+      -- lower cell is walked into, so unclaimed it lay flat in a gap in the
+      -- wall. The leaves slide (lib/TowerDoors.lua)
+      { id = "mart_lift_frame", vox = "mart_lift_frame",
         tiles = { { 6, 7 }, { 22, 23 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
@@ -4083,6 +4176,20 @@ return {
       -- a box with leaves in it, a little lower than a character
       { id = "mart_planter", vox = "mart_planter",
         tiles = { { 74, 75 }, { 8, 9 }, { 137, 138 }, { 167, 168 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      -- tools/props.py: the coin telescopes, the capsule machines and the
+      -- drinks machine with its thrown-away cups
+      { id = "roof_telescope", vox = "roof_telescope", ground = 145,
+        tiles = { { 153, 154 }, { 169, 170 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "roof_capsules", vox = "roof_capsules", ground = 145,
+        tiles = { { 196, 197, 198, 199 }, { 212, 213, 214, 215 }, { 200, 201, 202, 203 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "roof_drinks", vox = "roof_drinks", ground = 145,
+        tiles = { { 217, 218 }, { 219, 220 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       { id = "roof_planter", vox = "roof_planter",
@@ -4944,14 +5051,11 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0, ledge = nil,
       },
-      -- preview7: Goldenrod's and Azalea's round orange 32px trees as the
-      -- big MagicaVoxel tree (Ilex Forest's), recoloured from the tree's
-      -- own tiles (VoxelScene VOX_SAMPLE).
+      -- a whole 4x4 of the dirt bank is a rock of its own, drawn with the
+      -- bank's tiles: tools/props.py puts it together from the bank's pieces
       {
-        id = "tower_round_tree",
-        ground = 5,  -- drawn on grass, also beside the path
-        vox = "tree_large_kanto_day",
-        voxPitch = -1,
+        id = "tower_rock_mound", ground = 5,
+        vox = "rock_mound",
         tiles = {
           { 43, 44, 44, 45 },
           { 59, 60, 60, 61 },

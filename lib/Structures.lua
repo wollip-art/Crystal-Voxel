@@ -2582,7 +2582,7 @@ local function stairCell(S, map, data, cx, cy, s)
     local function vertex(x,y,z)
       y = y + base
       if s.away then return {mx+16-x,y,mz+16-z} end
-      if s.class == "stair_down_w" then return {mx+16-z,y,mz+x} end
+      if s.class == "stair_down_w" or s.class == "stair_e" then return {mx+16-z,y,mz+x} end
       if north then return {mx+x,y,mz+z} end
       return {mx+z,y,mz+16-x}
     end
