@@ -388,6 +388,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     return wallTopArt and s.class == "wall" and wallTopArt[top] or top
   end
   local function capOf(s, tile)
+    if s.cap then return s.cap end
     if s.storey then return not s.ownTop and wallTop and wallTop(tile) or tile end
     if not (wallTop and s.class == "wall") then return nil end
     return wallTop(tile)
@@ -1077,6 +1078,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
                   end
                   -- a cliff top's own rock lies flat; its sides wear the face
                   src = s.plateauFace and s.plateauFace[src] or src
+                  src = s.face or src
                   if counterSide and s.class == "counter" and (d ~= 5 or src == tile) then
                     src = counterSide[tile] or src
                   end
