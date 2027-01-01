@@ -1326,7 +1326,9 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   if night > .01 then
     local first, second=math.huge,math.huge
     for _,door in ipairs(source.def.warps or {}) do
-      if door.x and door.y and source.isDoorTileCell and source:isDoorTileCell(door.x,door.y) then
+      -- a cave mouth ($7B) is a door to the game, but nobody lit a lamp in it
+      if door.x and door.y and source.isDoorTileCell and source:isDoorTileCell(door.x,door.y)
+         and not (source.cellCollision and source:cellCollision(door.x,door.y)==0x7B) then
         local x,z=door.x*16+8,door.y*16+19
         local d=(x-cx)^2+(z-cy)^2
         if d<first then
