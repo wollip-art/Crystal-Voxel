@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.3
+
+- Every ledge you can hop in Kanto is one layer high. The ones you hop to the east, such as those on Route 25 north of Cerulean City, stood two layers tall.
+
 ## 1.20.2
 
 - The mod's identifier is now `CRYSTAL_VOXEL` instead of `DRAMATIC_SHAPE`. Import this version, start the game once, and it takes over your settings and save data and switches the old copy off. You can then delete the old copy.

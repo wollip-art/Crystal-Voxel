@@ -661,10 +661,11 @@ return {
       -- neither it nor the red flower (3) was named and both lay flat
       grass = { 82 },
       tuft = { 3 },
-      ledge = { 13, 39, 52, 54, 55 },
+      -- the lips of the one-way hops, all one layer. 36 and 39 (the east and
+      -- west ones) also edge real cliffs, which `plateaus` raises first
+      ledge = { 13, 36, 39, 52, 54, 55 },
       sapling = { 45, 46, 61, 62 },
       signpost = { 70, 71, 86, 87 },
-      wall = { 36 },
     },
     TILESET_LAB = {
       -- preview8t: nothing hung on a wall lies on top of it
