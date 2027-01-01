@@ -287,9 +287,11 @@ function ViewBox.frame(map, cx, cy, vw, vh, level)
     -- Off-centre in z, because the trapezoid is: the camera looks NORTH from
     -- south of its focus, so there is far more picture ahead of the view
     -- centre than behind it.
-    footprint = { x = cx, z = cy - (north - south) * 0.5,
-                  rx = math.max(24, side),
-                  rz = math.max(24, (north + south) * 0.5) }
+    -- ROTATE CAM turns the trapezoid, and the rectangle goes round that.
+    local x0, x1, z0, z1 = V.require("SpinCam").bounds(north, south, side)
+    footprint = { x = cx + (x0 + x1) * 0.5, z = cy + (z0 + z1) * 0.5,
+                  rx = math.max(24, (x1 - x0) * 0.5),
+                  rz = math.max(24, (z1 - z0) * 0.5) }
   end
   local range = ViewBox.range(map)
   if not range then return nil end

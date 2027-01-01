@@ -114,6 +114,7 @@ local Shadows = V.require("Shadows")
 local AntiAlias = V.require("AntiAlias")
 local FirstPerson = V.require("FirstPerson")
 local FreeMove = V.require("FreeMove")
+local SpinCam = V.require("SpinCam")
 local CamControl = V.require("CamControl")
 -- the mod's settings menus: the categories, the screens they open, and the
 -- red ink that marks this mod's one row on the engine's OPTIONS list
@@ -297,6 +298,7 @@ mod.content.render_pipelines:register("voxel", {
     -- Unconditional like Voxel.update, because the blend has to keep easing
     -- OUT after the rung is left
     FirstPerson.update(dt)
+    SpinCam.update(dt)
     -- the day/night clock, on the same always-running tick: Pipelines.update
     -- runs whatever the level, so time passes with the mode off, through
     -- battles and menus, and a CYCLE evening falls mid-fight exactly as it
@@ -754,6 +756,12 @@ local SETTINGS = {
     "Bends the world down over the horizon, until a town sits on top of its "
     .. "own little planet.",
     cat = "world" },
+  -- `full` because it steers the camera rather than dressing the picture
+  { SpinCam.setting,
+    "The right stick turns the map around you, and clicking it swings back "
+    .. "to north. Up always walks away from the camera.",
+    cat = "world", full = true,
+    when = function() return V.require("Gen2").active() end },
   { Water.setting,
     "Reflections on water: SKY is the sun, moon and sky alone, and FULL "
     .. "adds the shoreline and trees behind it.",
@@ -1522,6 +1530,14 @@ do
   local ok, err = pcall(CamControl.install)
   if ok then V.log:event("input", "CamControl.install", { ok = "true" })
   else V.log:error("CamControl.install failed: %s", tostring(err)) end
+end
+
+-- ROTATE CAM's stick click and turned d-pad (Gen 2). After CamControl, so its
+-- click is asked first.
+do
+  local ok, err = pcall(SpinCam.install)
+  if ok then V.log:event("input", "SpinCam.install", { ok = "true" })
+  else V.log:error("SpinCam.install failed: %s", tostring(err)) end
 end
 
 -- Stadium ROM drop support: love.filedropped for desktops (sandbox may
