@@ -2,6 +2,11 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.3
+
+- Buildings no longer wear a mirrored copy of their front on the back. Doors, MART and POKé signs and GYM lettering are on the back only where there is a way in, such as a gate or the back door of Celadon's mansion. Everywhere else the back is plain wall and windows. In Red, Blue and Yellow, houses you can enter from behind now have that back door.
+- The gates between Route 35 and Goldenrod City, and Route 43 and Mahogany Town, are full depth. They used to stop short of the mats you enter them from.
+
 ## 1.20.2
 
 - The mod's identifier is now `CRYSTAL_VOXEL` instead of `DRAMATIC_SHAPE`. Import this version, start the game once, and it takes over your settings and save data and switches the old copy off. You can then delete the old copy.
