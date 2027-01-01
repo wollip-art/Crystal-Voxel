@@ -5,8 +5,8 @@ Project](https://github.com/bryanthaboi/pokemon-gen1-recomp-project) as a 3D
 voxel diorama. It supports Red, Blue, Yellow, Gold, Silver and Crystal, and is
 tuned to run on iPad.
 
-It is an independent derivative fork of Dramatic Shape 1.9.2. It keeps the
-`DRAMATIC_SHAPE` identifier so existing settings carry over.
+It is an independent derivative fork of Dramatic Shape 1.9.2. Its mod identifier
+is `CRYSTAL_VOXEL`; up to 1.20.1 it was `DRAMATIC_SHAPE`.
 
 Download it from [Releases](https://github.com/wollip-art/crystal-voxel/releases).
 What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
@@ -25,9 +25,10 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 > **iOS users must fully close G1R after installing or updating this mod.** Open the App Switcher, swipe the G1R preview up to close it, then launch G1R again. Returning to the Home Screen alone leaves G1R running.
 
 1. Back up your saves and keep your previous mod ZIP. Use a compatible host with mod API 2 and your own game data.
-2. Disable the previous Crystal Voxel or Dramatic Shape build. Import this ZIP through the Mods manager and enable only one copy. If installing manually, place manifest.json directly inside mods/DRAMATIC_SHAPE/ in a clean folder.
+2. Import this ZIP through the Mods manager. If installing manually, place manifest.json directly inside mods/CRYSTAL_VOXEL/ in a clean folder.
+   - Coming from 1.20.1 or earlier, or from Dramatic Shape: leave the old copy where it is and start the game once. Crystal Voxel takes over its settings and save data and switches it off. You can then delete the old copy from the Mods manager.
 3. Fully close and restart the game. Enable the 3D overworld. For a quick lighting check, compare Day and Night in the Goldenrod Flower Shop using DAYTIME. Sync follows your local clock.
-4. To roll back, disable this build, restore the previous mod folder or ZIP and restart.
+4. To roll back, disable this build, enable the previous copy (or import its ZIP) and restart.
 
 ## Testing and bug reports
 
@@ -49,7 +50,8 @@ menu.
 | `5`, or the **V-GRID** options row | OFF / ON — a one-pixel wireframe on every voxel |
 | `6`, or the **T-SHIFT** options row | OFF → 1 → 2 → 3 → OFF (miniature blur) |
 | `7`, or the **V-CURVE** options row | OFF → 1 → 2 → 3 → 4 → 5 — bend the world over the horizon; 5 is a half sphere |
-| the **RENDER DIST** options row | FIT / WIDE / WIDER / WIDEST / OFF — how much of the map the camera bothers to draw. **FIT** is exactly the ground on screen and no more: the trapezoid a tilted camera really frames, which reaches well north of you and flares wide out there — not the square the flat game shows. A connected map falling entirely outside it is skipped before it is drawn, terrain, water, grass and shadows together, which is most of the frame's geometry at the high rungs. Below about 63° that is all the row does and the picture is untouched; at **75** the camera sees to the horizon, so something has to name a distance — FIT is the closest, the wider rungs push the world's edge out, **OFF** stops cutting. Not on **1ST** or **3RD**: you are standing in the world there, and the box opens out and away as the camera dives in. **FULL** sets it to FIT |
+| the **RENDER DIST** options row | FAR / MEDIUM / SHORT — how far the outdoor world is built and drawn. **FAR** builds every nearby map. **MEDIUM** (30 steps) and **SHORT** (20 steps) build a connected map only as you come near it, free it when you walk away, and fade the world into the sky at that distance, which saves memory. Works at every angle, **1ST** and **3RD** included. Rooms and caves are always drawn whole. **FULL** leaves it alone |
+| the **ROTATE CAM** options row | OFF / ON, OFF by default, Gold / Silver / Crystal only — the right stick turns the map around you on **15** to **75**, and clicking it swings back to north. Walking follows the view. On **1ST** and **3RD** the same stick looks around |
 | `8`, or the **3D-BTL** options row | 2D-3D A / 2D-3D B / STADIUM A / STADIUM B / OFF — fight in 3D instead of on a white field. **A** stages it on the map, **B** on two discs against the sky; **2D-3D** uses the game's own battle pics and **STADIUM** the Pokémon Stadium battle models |
 | `9`, or the **WATER** options row | FULL / SKY / OFF — waves and reflections on water. **SKY** gives the surface its pixel-tall wave columns and puts the sky, the sun, the moon and the cast in them; **FULL** adds a screen-space ray march that also reflects the shoreline, the trees and the buildings standing behind it |
 | the **BACK SPRITES** options row | OFF / ON — keep your own Pokémon on the battle menu, seen from behind in its classic slot, instead of standing it on the map; the foe is still out there. Only on the menu while **3D-BTL** is on, because it decides nothing without it |
@@ -224,7 +226,11 @@ loads LuaJIT FFI or an OpenXR loader (sandbox-safe / Android-friendly).
 
 ### Install both
 
-1. Install this mod (**DRAMATIC_SHAPE** 1.9.0+).
+> VoxelVR 1.0.0 looks for the mod under its old identifier, `DRAMATIC_SHAPE`, so
+> it does not start with Crystal Voxel 1.20.2 or later. Until VoxelVR is updated,
+> use Crystal Voxel 1.20.1 for VR.
+
+1. Install this mod (**CRYSTAL_VOXEL**).
 2. Import [VoxelVR 1.0.0](https://github.com/scottcandy34/VoxelVR) the same
    way: **MODS → Import mod .zip**.
 3. Enable both. On Windows with an OpenXR runtime (SteamVR, Oculus, WMR, …)

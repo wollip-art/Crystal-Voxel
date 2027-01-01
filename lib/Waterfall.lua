@@ -12,8 +12,8 @@
 -- shader paints the moving foam there once a frame. A mesh that never
 -- changes then wears that canvas through the ordinary scene shader, so the
 -- foam takes the light, haze, curve and depth like everything else. Clear
--- texels are discarded, which leaves the animated water showing between the
--- streaks, and is also how the droplets at the foot of a tier come and go.
+-- texels are discarded, which is how the foam thins out into the lake and
+-- the pool, and how the droplets at the foot of a tier come and go.
 
 local V = ...
 local MetalUniforms = V.require("MetalUniforms")  -- iPad/Metal shader fix
@@ -33,7 +33,7 @@ local OPEN_TIME, CLOSE_TIME = 0.35, 0.7
 
 -- The gap round the player, in pixels: its half width, how far it reaches
 -- upstream, and how far downstream the water takes to close.
-local WIDE, AHEAD, BEHIND = 13, 15, 46
+local WIDE, AHEAD, BEHIND = 12, 14, 38
 
 -- kinds of texel, as the paint shader knows them
 local LEAD, TREAD, RISER, CHURN, DROP, SWATCH = 0, 1, 2, 3, 4, 5
@@ -91,22 +91,25 @@ local PAINT = [[
     }
     float at = vFall.y / max(vFall.z, 1.0);
     float need;
-    if (kind < 0.5) need = mix(0.90, 0.62, at);
-    else if (kind < 1.5) need = mix(0.47, 0.66, clamp(vFall.y / 5.0, 0.0, 1.0));
-    else if (kind < 2.5) need = mix(0.65, 0.54, at);
+    if (kind < 0.5) need = mix(0.90, 0.56, at);
+    else if (kind < 1.5) need = mix(0.40, 0.61, clamp(vFall.y / 5.0, 0.0, 1.0));
+    else if (kind < 2.5) need = mix(0.60, 0.50, at);
     else {
       // the churn below spreads in an arc, thinnest by the banks
       need = 0.40 + 0.55 * at + 0.25 * max(0.0, 1.0 - vFall.w / 10.0) * at;
     }
     if (edge < 0.0) {
       if (kind > 2.5) return vec4(0.0);
-      return vec4(a > 0.90 ? spray : deep, 1.0);
+      return vec4(a > 0.84 ? spray : deep, 1.0);
     }
     // white water piles up along the gap
     need -= 0.5 * max(0.0, 1.0 - edge / 5.0);
     if (n > need) return vec4(foam, 1.0);
-    if (n > need - 0.08) return vec4(spray, 1.0);
-    return vec4(0.0);
+    if (n > need - 0.10) return vec4(spray, 1.0);
+    // blue between the streaks: the game's own water is all but black in
+    // some caves. The lake and the pool keep theirs
+    if (kind < 0.5 || kind > 2.5) return vec4(0.0);
+    return vec4(deep * (n < 0.34 ? 0.72 : 1.0), 1.0);
   }
 #endif
 ]]
@@ -329,39 +332,56 @@ end
 
 local function lum(c) return c[1] * 0.299 + c[2] * 0.587 + c[3] * 0.114 end
 
--- From the water the game itself is showing, so the foam follows the cave:
--- white where the water is lit, and as good as black in an unlit cave.
+-- The brightest colour of the cave's own water tile, or nil. The atlas is a
+-- canvas with the screen's density, so on a Retina iPad it reads back twice
+-- as wide as it says it is: unscaled, this looked at an empty tile and the
+-- rapids came out black.
+local function waterLight(b, map, atlas)
+  local best
+  pcall(function()
+    local data = atlas:newImageData()
+    local k = data:getWidth() / atlas:getWidth()
+    local f = b.falls[1]
+    local tile = map:tileAt(f.x0 / 8, f.z0 / 8)
+    local perRow = map.tileset.tilesPerRow or 16
+    local ox, oy = (tile % perRow) * 8, math.floor(tile / perRow) * 8
+    for y = 0, 7 do
+      for x = 0, 7 do
+        local r, g, bl, a = data:getPixel(math.floor((ox + x + 0.5) * k),
+                                          math.floor((oy + y + 0.5) * k))
+        local c = { r, g, bl }
+        if a > 0.5 and (not best or lum(c) > lum(best)) then best = c end
+      end
+    end
+  end)
+  return best
+end
+
+local BLUE = { 0.25, 0.45, 1 }
+local DARKEST = 0.45         -- white water shows even in an unlit cave
+
+-- White water over blue. The cave's water lends its hue and how well lit
+-- the place is, but never decides whether the fall can be seen.
 local function colours(b, map)
   local ok, atlas = pcall(Gen2.atlasFor, map)
   atlas = ok and atlas or nil
   if b.colours and b.atlas == atlas then return b.colours end
-  local light, dark = { 0.6, 0.65, 0.95 }, { 0.1, 0.1, 0.4 }
-  if atlas then
-    pcall(function()
-      local data = atlas:newImageData()
-      local f = b.falls[1]
-      local tile = map:tileAt(f.x0 / 8, f.z0 / 8)
-      local perRow = map.tileset.tilesPerRow or 16
-      local ox, oy = (tile % perRow) * 8, math.floor(tile / perRow) * 8
-      local hi, lo
-      for y = 0, 7 do
-        for x = 0, 7 do
-          local c = { data:getPixel(ox + x, oy + y) }
-          if not hi or lum(c) > lum(hi) then hi = c end
-          if not lo or lum(c) < lum(lo) then lo = c end
-        end
-      end
-      light, dark = hi, lo
-    end)
+  local light = atlas and waterLight(b, map, atlas) or { 0.48, 0.45, 0.77 }
+  local top = math.max(light[1], light[2], light[3])
+  local hue = top > 0.05 and { light[1] / top, light[2] / top, light[3] / top }
+              or BLUE
+  local level = math.max(DARKEST, math.min(1, lum(light) / 0.2))
+  local function shade(white, bright)
+    local c = {}
+    for i = 1, 3 do
+      local tint = hue[i] * 0.4 + BLUE[i] * 0.6
+      c[i] = (tint + (1 - tint) * white) * bright * level
+    end
+    return c
   end
-  local white = 0.85 * math.min(1, lum(light) / 0.24)
-  local foam, spray, deep = {}, {}, {}
-  for i = 1, 3 do
-    foam[i] = light[i] + (1 - light[i]) * white
-    spray[i] = light[i] + (1 - light[i]) * white * 0.35
-    deep[i] = dark[i] + (light[i] - dark[i]) * 0.12
-  end
-  b.atlas, b.colours = atlas, { foam = foam, spray = spray, deep = deep }
+  b.atlas = atlas
+  b.colours = { foam = shade(0.94, 1), spray = shade(0.55, 0.95),
+                deep = shade(0.08, 0.62) }
   return b.colours
 end
 

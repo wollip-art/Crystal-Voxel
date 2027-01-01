@@ -1,4 +1,4 @@
--- Dramatic Shape Voxel Mod: a full 3D diorama overworld, shipped as a
+-- Crystal Voxel: a full 3D diorama overworld (a fork of Dramatic Shape), shipped as a
 -- rendering pipeline mod.
 --
 -- The engine's render_pipelines registry (src/mods/Schemas.lua) lets a mod
@@ -52,11 +52,11 @@ local _vrCompanion = nil
 local function chunkFor(rel)
   local source = mod:read(rel)
   if not source then
-    error(("DRAMATIC_SHAPE: %s is missing -- reinstall the mod"):format(rel), 0)
+    error(("CRYSTAL_VOXEL: %s is missing -- reinstall the mod"):format(rel), 0)
   end
   local chunk, err = load(source, "@" .. mod.path .. "/" .. rel)
   if not chunk then
-    error(("DRAMATIC_SHAPE: %s did not compile: %s"):format(rel, tostring(err)), 0)
+    error(("CRYSTAL_VOXEL: %s did not compile: %s"):format(rel, tostring(err)), 0)
   end
   return chunk
 end
@@ -78,6 +78,13 @@ function V.data(name)
   dataFiles[name] = value
   return value
 end
+
+-- ------- the old id
+--
+-- Up to 1.20.1 this mod was DRAMATIC_SHAPE. Its settings, save data and
+-- on/off switch move over here, before anything reads them.
+local IdMigration = V.require("IdMigration")
+IdMigration.begin()
 
 -- ------- pipelines
 
@@ -107,6 +114,7 @@ local Shadows = V.require("Shadows")
 local AntiAlias = V.require("AntiAlias")
 local FirstPerson = V.require("FirstPerson")
 local FreeMove = V.require("FreeMove")
+local SpinCam = V.require("SpinCam")
 local CamControl = V.require("CamControl")
 -- the mod's settings menus: the categories, the screens they open, and the
 -- red ink that marks this mod's one row on the engine's OPTIONS list
@@ -140,7 +148,7 @@ local ModLogExport = V.require("ModLogExport")
 function V.dlog(msg)
   msg = tostring(msg)
   if V.log then V.log:info("%s", msg) end
-  print("[DRAMATIC_SHAPE] " .. msg)
+  print("[CRYSTAL_VOXEL] " .. msg)
 end
 V.dlog(("main.lua loading path=%s id=%s"):format(
   tostring(mod.path), tostring(mod.id)))
@@ -290,6 +298,7 @@ mod.content.render_pipelines:register("voxel", {
     -- Unconditional like Voxel.update, because the blend has to keep easing
     -- OUT after the rung is left
     FirstPerson.update(dt)
+    SpinCam.update(dt)
     -- the day/night clock, on the same always-running tick: Pipelines.update
     -- runs whatever the level, so time passes with the mode off, through
     -- battles and menus, and a CYCLE evening falls mid-fight exactly as it
@@ -651,11 +660,6 @@ applyFull = function(level)
   -- the horizon flat. The curve bends the world away from a walking player,
   -- which fights a fixed diorama framing
   WorldCurve.setting:setIndex(1, Game)
-  -- and the world cut to the window it is framed in (lib/ViewBox). FULL is
-  -- the model-on-a-table read and the sides are most of what makes it one:
-  -- a slab of Kanto with edges, rather than a map whose corners happen to
-  -- fall off the frame.
-  ViewBox.setting:setIndex(1, Game)
   -- and the water reflecting everything it can: FULL is the diorama at its
   -- most photographed, and a lake with the sky and the shoreline in it is
   -- most of what makes the model read as being outdoors
@@ -732,7 +736,7 @@ local SETTINGS = {
     cat = "perf", full = true },
   -- ------- the top-level menu -- settings that are about the GAME
   --
-  -- SettingsMenu.ROOT as a `cat` puts a row on the DRAMATIC SHAPE screen
+  -- SettingsMenu.ROOT as a `cat` puts a row on the CRYSTAL VOXEL screen
   -- itself rather than inside one of the four categories, which is right
   -- here: the categories are the diorama, the fights, what the look costs
   -- and the headset, and how often a shiny appears is none of those.
@@ -752,10 +756,12 @@ local SETTINGS = {
     "Bends the world down over the horizon, until a town sits on top of its "
     .. "own little planet.",
     cat = "world" },
-  { ViewBox.setting,
-    "How far out the camera bothers to draw, which only changes the picture "
-    .. "above about 63 degrees where the horizon comes into view.",
-    cat = "world" },
+  -- `full` because it steers the camera rather than dressing the picture
+  { SpinCam.setting,
+    "The right stick turns the map around you, and clicking it swings back "
+    .. "to north. Up always walks away from the camera.",
+    cat = "world", full = true,
+    when = function() return V.require("Gen2").active() end },
   { Water.setting,
     "Reflections on water: SKY is the sun, moon and sky alone, and FULL "
     .. "adds the shoreline and trees behind it.",
@@ -800,7 +806,7 @@ local SETTINGS = {
 
   -- ------- PERFORMANCE -- what the look COSTS, which is a different question
   --
-  -- All three are `full`, and all three for the same reason: FULL is a preset
+  -- All of these are `full`, and all for the same reason: FULL is a preset
   -- for the diorama, not a licence to spend whatever the machine it happens
   -- to be running on has got. The player decides what their hardware can
   -- carry, from inside FULL like anywhere else.
@@ -817,6 +823,13 @@ local SETTINGS = {
   { Shadows.setting,
     "Real cast shadows from the sun, and the first thing to switch off on a "
     .. "phone or an old machine.",
+    cat = "perf", full = true },
+  -- `full` for the same reason again: how many maps are held is a question
+  -- about the machine's memory, and FULL must not undo the answer.
+  { ViewBox.setting,
+    "How far the outdoor world is built and drawn. SHORT and MEDIUM use less "
+    .. "memory, so pick one if the game closes when you walk between areas. "
+    .. "FAR builds every nearby map.",
     cat = "perf", full = true },
   -- Marked `full` for the opposite reason the battle rows are: this is not a
   -- knob on the look at all, it is what the look COSTS.
@@ -1252,7 +1265,7 @@ end)
 -- is not a change and must not throw the mesh away.
 do
   local Map = require("src.world.Map")
-  if not Map.dramaticShapeBlockHook then
+  if not Map.crystalVoxelBlockHook then
     local setBlock = Map.setBlock
     Map.setBlock = function(self, bx, by, block)
       local before = self:blockAt(bx, by)
@@ -1261,7 +1274,7 @@ do
         ChunkMesher.refresh(self.id)
       end
     end
-    Map.dramaticShapeBlockHook = true
+    Map.crystalVoxelBlockHook = true
   end
 end
 
@@ -1320,7 +1333,7 @@ end)
 -- and always agree. A signature that outlives the suspension does not.
 do
   local OptionsMenu = require("src.ui.OptionsMenu")
-  if not V.require("Gen2").active() and not OptionsMenu.dramaticShapeFullHook then
+  if not V.require("Gen2").active() and not OptionsMenu.crystalVoxelFullHook then
     local OptionRows = require("src.ui.OptionRows")
     local Pipelines = require("src.render.Pipelines")
     local inner = OptionsMenu.update
@@ -1348,16 +1361,16 @@ do
     local innerNew = OptionsMenu.new
     function OptionsMenu.new(game, opts)
       local menu = innerNew(game, opts)
-      menu.dramaticShapeSig = signature()
+      menu.crystalVoxelSig = signature()
       return menu
     end
 
     function OptionsMenu:update(dt)
       local wasOn = idAt(self, self.index)
-      local before = self.dramaticShapeSig or signature()
+      local before = self.crystalVoxelSig or signature()
       inner(self, dt)
       local after = signature()
-      self.dramaticShapeSig = after
+      self.crystalVoxelSig = after
       if before ~= after then
         local rebuilt = OptionsMenu.new(self.game)
         self.rows = rebuilt.rows
@@ -1402,7 +1415,7 @@ do
       return zones
     end
 
-    OptionsMenu.dramaticShapeFullHook = true
+    OptionsMenu.crystalVoxelFullHook = true
   end
 end
 
@@ -1519,6 +1532,14 @@ do
   else V.log:error("CamControl.install failed: %s", tostring(err)) end
 end
 
+-- ROTATE CAM's stick click and turned d-pad (Gen 2). After CamControl, so its
+-- click is asked first.
+do
+  local ok, err = pcall(SpinCam.install)
+  if ok then V.log:event("input", "SpinCam.install", { ok = "true" })
+  else V.log:error("SpinCam.install failed: %s", tostring(err)) end
+end
+
 -- Stadium ROM drop support: love.filedropped for desktops (sandbox may
 -- reject the assignment; fails soft). Mobile uses love.system.pickFile
 -- from the OPTIONS row instead.
@@ -1548,7 +1569,7 @@ end
 -- one rung SELECT could not step off of would be 1ST itself.
 do
   local OverworldState = require("src.world.OverworldController")
-  if not OverworldState.dramaticShapeSelectHook then
+  if not OverworldState.crystalVoxelSelectHook then
     local inner = OverworldState.handleInput
     function OverworldState:handleInput(...)
       local Game = require("src.core.Game")
@@ -1558,7 +1579,7 @@ do
       end
       return inner(self, ...)
     end
-    OverworldState.dramaticShapeSelectHook = true
+    OverworldState.crystalVoxelSelectHook = true
   end
 end
 
@@ -1736,5 +1757,7 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
   out[#out + 1] = ModLogExport.row()
   return out
 end)
+
+IdMigration.finish()
 
 V.log:info("main.lua load complete")

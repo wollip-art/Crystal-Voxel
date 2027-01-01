@@ -177,7 +177,7 @@ local function loadColors()
   local tries = {}
   if V and V.path then tries[#tries + 1] = V.path .. "/data/shiny_colors.lua" end
   tries[#tries + 1] = "data/shiny_colors.lua"
-  tries[#tries + 1] = "mods/DramaticShapeVoxelMod/data/shiny_colors.lua"
+  tries[#tries + 1] = "mods/CRYSTAL_VOXEL/data/shiny_colors.lua"
   for _, p in ipairs(tries) do
     local chunk = loadfile(p)
     if chunk then

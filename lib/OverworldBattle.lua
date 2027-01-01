@@ -237,13 +237,25 @@ end
 -- same answer a moment later. Cache by encounter position so repeated
 -- battler queries do not rerun the search.
 local staged = {}
+
+-- Whether the player is afloat. Gen 2's player has no `surfing` field (the
+-- World keeps a player state instead), but nobody stands on a water cell in
+-- any other way, so the cell answers for both generations.
+local function afloat(ow)
+  local p = ow.player
+  if p.surfing then return true end
+  local ok, water = pcall(ow.map.isWaterCell, ow.map, p.cellX, p.cellY)
+  return (ok and water) and true or false
+end
+
 local function mapStage(ow)
   local p = ow.player
+  local surfing = afloat(ow)
   if staged.map ~= ow.map or staged.x ~= p.cellX or staged.y ~= p.cellY
-      or staged.surfing ~= p.surfing then
-    local ok, arena = pcall(BattleArena.find, ow.map, p.cellX, p.cellY, p.surfing)
+      or staged.surfing ~= surfing then
+    local ok, arena = pcall(BattleArena.find, ow.map, p.cellX, p.cellY, surfing)
     staged = { map = ow.map, x = p.cellX, y = p.cellY,
-               surfing = p.surfing, arena = ok and arena or nil }
+               surfing = surfing, arena = ok and arena or nil }
   end
   return staged.arena
 end
@@ -1172,6 +1184,15 @@ function OverworldBattle.sideTexture(battle, side)
   local saved = {}
   for k, v in pairs(OFF[side]) do saved[k] = battle[k]; battle[k] = v end
   texturing = side
+  -- The trainer who scrolls back in after the fight rests two tiles right of
+  -- the slot (_ScrollTrainerPicAfterBattle), which cuts the pic off at the
+  -- canvas edge. Take that rest offset out so the whole pic lands on the
+  -- anchor; the send-out slide ends a full pic away (64) and is left alone.
+  local foeSlide = side == "enemy" and battle.showEnemyTrainer
+    and battle.picOff and battle.picOff.foe or nil
+  local rest = foeSlide and foeSlide.to or 0
+  if not (rest > 0 and rest < 56) then foeSlide = nil end
+  if foeSlide then foeSlide.x = foeSlide.x - rest end
 
   -- ------- no shiny tint here any more
   --
@@ -1190,6 +1211,7 @@ function OverworldBattle.sideTexture(battle, side)
   end)
 
   texturing = nil
+  if foeSlide then foeSlide.x = foeSlide.x + rest end
   for k in pairs(OFF[side]) do battle[k] = saved[k] end
   g.setScissor, g.intersectScissor, g.getScissor =
     setScissor, intersectScissor, getScissor
@@ -1272,7 +1294,7 @@ function OverworldBattle.install()
   end)
   if not okG2 and V.log then V.log:warn("gen2 battle hook: %s", tostring(errG2)) end
   local OverworldState = require("src.world.OverworldController")
-  if not OverworldState.dramaticShapeBattleHook then
+  if not OverworldState.crystalVoxelBattleHook then
     local inner = OverworldState.pushBattle
     -- The one place the overworld starts a battle, and it runs BEFORE the
     -- transition is pushed, so the arena can be prepared during the wipe.
@@ -1283,7 +1305,7 @@ function OverworldBattle.install()
       pcall(OverworldBattle.begin, self, battle)
       return inner(self, battle, ...)
     end
-    OverworldState.dramaticShapeBattleHook = true
+    OverworldState.crystalVoxelBattleHook = true
   end
 
   -- the STADIUM rung's own four wraps, which drive the models' animations
@@ -1293,7 +1315,7 @@ function OverworldBattle.install()
   pcall(function() V.require("Stadium").install() end)
 
   local BattleState = require("src.battle.BattleState")
-  if BattleState.dramaticShapeBattleHook then return end
+  if BattleState.crystalVoxelBattleHook then return end
 
   -- Integer scales only. The camera is solved to make one overworld square
   -- exactly big enough for a pic at its own integer scale (see BattleCam), so
@@ -1374,12 +1396,12 @@ function OverworldBattle.install()
       -- nil, not false: the class default is inherited again, so a battle
       -- that loses its arena mid-fight goes back to white voids
       self.letterboxWhite = nil
-      self.dramaticShapeShot = nil
+      self.crystalVoxelShot = nil
       local out = innerDraw(self)
       shinyFlash(self)
       return out
     end
-    self.dramaticShapeShot = shot
+    self.crystalVoxelShot = shot
     -- The world reaches the screen through the seam a render pipeline's
     -- finished world image already uses: one window-resolution canvas,
     -- blitted a pixel to a pixel, with the 160x144 UI canvas composited over
@@ -1418,7 +1440,7 @@ function OverworldBattle.install()
   -- at the scale the GB always put them -- feet on the box, 2x, back view.
   innerPics = BattleState.drawPicsLayer
   function BattleState:drawPicsLayer(slide, sx, sy, onlySide, skipMenuClip)
-    local shot = self.dramaticShapeShot
+    local shot = self.crystalVoxelShot
     if not shot then
       return innerPics(self, slide, sx, sy, onlySide, skipMenuClip)
     end
@@ -1447,7 +1469,7 @@ function OverworldBattle.install()
   -- what earns it its contrast (see BattleHud).
   local innerText = BattleState.drawTextArea
   function BattleState:drawTextArea()
-    if not self.dramaticShapeShot then return innerText(self) end
+    if not self.crystalVoxelShot then return innerText(self) end
     -- While a capture session is being AIMED the box is empty -- the
     -- battle's phase is parked, so there is no message in it -- and it
     -- covers the bottom third of the frame, which is exactly the room a
@@ -1465,7 +1487,7 @@ function OverworldBattle.install()
   -- aimed at instead of drifting off it.
   innerAnim = BattleState.drawAnimLayer
   function BattleState:drawAnimLayer(colorized)
-    local shot = self.dramaticShapeShot
+    local shot = self.crystalVoxelShot
     if not shot then return innerAnim(self, colorized) end
     -- Move animations are authored against the pics' old fixed slots, and one
     -- animation reaches across both sides, so there is no per-side offset to
@@ -1529,7 +1551,7 @@ function OverworldBattle.install()
   -- here is the map, so what the shake vacates should show the map.
   local innerZone = BattleState.drawZonePass
   function BattleState:drawZonePass(src, sx, sy)
-    if not self.dramaticShapeShot then return innerZone(self, src, sx, sy) end
+    if not self.crystalVoxelShot then return innerZone(self, src, sx, sy) end
     -- shadow the method on the instance for this call only; putting the
     -- field back to whatever it was (normally nil) lets the class method be
     -- found again
@@ -1553,11 +1575,11 @@ function OverworldBattle.install()
     -- Normally the HUDs have already been drawn this frame, snapped out to the
     -- window's edges and composited into the world image (snapHUDs). Drawing
     -- them here as well would show each block twice, once in each place.
-    if self.dramaticShapeShot and snapped() then return end
+    if self.crystalVoxelShot and snapped() then return end
     return innerHUDs(self, slide)
   end
 
-  BattleState.dramaticShapeBattleHook = true
+  BattleState.crystalVoxelBattleHook = true
 end
 
 -- Whether each HUD block is on screen this frame.
@@ -1691,7 +1713,7 @@ end
 -- with them (snapHUDs). The VERDICT is needed either way -- the box's ink is
 -- drawn here, in the GB frame, whichever path laid the glass under it.
 function OverworldBattle.drawHudPanels(battle)
-  local shot = battle.dramaticShapeShot
+  local shot = battle.crystalVoxelShot
   if not shot then return end
   if snapped() then
     return

@@ -2,6 +2,27 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.2
+
+- The mod's identifier is now `CRYSTAL_VOXEL` instead of `DRAMATIC_SHAPE`. Import this version, start the game once, and it takes over your settings and save data and switches the old copy off. You can then delete the old copy.
+- Later versions can be installed from the game's own Mods screen, which now checks this mod's releases.
+- Mods that ask for `DRAMATIC_SHAPE` by name, such as VoxelVR and Voxel 3D Pokedex, need an update from their authors to work with this version.
+- The openings in Sprout Tower's floors (2F and 3F) and Tin Tower's (2F to 9F) are real holes: the plank floor has a thick edge on every side and the timbers lie below it, instead of flat black strips level with the floor. Tin Tower's walkways you hop between stand apart.
+- Sprout Tower's Bellsprout statues follow their tile art: a round head tipped back so you can see its face, two small wide-set eyes, a round suction-cup mouth, a leaf each side and knotted roots.
+- Ecruteak City's gym stands over a real pit: log walls drop from the edge of the floor into the dark. The path across is still invisible. Karen's room in the Elite Four has the same kind of drop round its walkways.
+- Burned Tower looks burnt out. From above you see into its two upper floors, open to the sky: charred walls broken off at every height, a hole burnt through the floorboards, snapped beams and heaps of ash, over the ground floor and gilded eave that survived. The dirt bank round its yard has no gaps.
+- Johto's fences are joined when they run north to south, instead of standing as separate posts.
+- Waterfalls are white water on the iPad. The rapids and the gap around you came out black on Retina screens. The foam is also thicker, with blue water between the streaks and in the gap, and it shows even in a cave you haven't lit with FLASH.
+- RENDER DIST now saves memory. Pick FAR (the default, same as before), MEDIUM or SHORT. The shorter settings build connected maps only when you come near them and let them go when you leave, and the distance fades into the sky. Try SHORT if the game closes when you walk between areas.
+- Battles on cave water are 3D. In Gold, Silver and Crystal the mod never noticed you were surfing, so fights in Tohjo Falls, Mt. Mortar, the Whirl Islands, Silver Cave and Slowpoke Well fell back to the flat screen, and sea battles were staged on the nearest beach.
+- 3D battles look for open ground again, instead of the nearest gap you could squeeze a fight into, and the camera keeps clear of walls. In Yellow's caves, raised floors no longer hide the Pokémon.
+- Tohjo Falls is polished inside and out. Both ways out are rocky arches over a path of trodden earth, instead of flat yellow tiles; the ledges are straight and made of stone all round, with stalagmites on them and wet stones along the pools. Outside on Route 27 the mountain rises in steps to the height of its cave entrances and a little above.
+- Cave entrances no longer glow at dusk and night. Only the doors of buildings have a light.
+- New ROTATE CAM setting, off by default (Gold, Silver and Crystal). Push the right stick left or right to turn the map around you, and click it to swing back to north. Walking follows the view, so up always goes away from the camera, and people show their side or back as you circle them. It also makes the right stick work in the 1ST and 3RD views.
+- Diglett's Cave has tiered walls: the rock climbs away from the path in steps, with a stone face on every step, instead of standing as one flat block. The same goes for the cave and its two entrance rooms in Red, Blue and Yellow.
+- Victory Road (Gold, Silver and Crystal) follows its map. Cliffs are sculpted in two courses of stones and fall away exactly where you stop being able to walk, where they used to look like more floor you bumped into. The gully between the two upper floors, the tall lone rocks, the ledges you hop, the hole to the floor below and the way out are all 3D.
+- Beaten trainers come back whole. When a trainer slides back in at the end of a 3D battle to speak, the right edge of their picture is no longer cut off.
+
 ## 1.20.1
 
 - Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.

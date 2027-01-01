@@ -4001,9 +4001,56 @@ return {
       { vox = "tower_lift_side", -7, 0, 0 },
       { vox = "tower_lift_side", 64, 0, 0, rotation = 2 },
     },
+    -- both ways out: trodden earth, and a natural arch across the
+    -- slot they leave by (tools/tohjo_falls.py)
+    TOHJO_FALLS = {
+      { vox = "cave_exit_floor", 192, -0.9, 232 },
+      { vox = "cave_exit", 192, 0, 256 },
+      { vox = "cave_exit_floor", 384, -0.9, 232 },
+      { vox = "cave_exit", 384, 0, 256 },
+      -- stones along the pools where the drawing has a strip of bank
+      { vox = "cave_bank", 152, -2, 224 },
+      { vox = "cave_bank", 344, -2, 192 }, { vox = "cave_bank", 344, -2, 224 },
+      { vox = "cave_bank", 32, -2, 160, rotation = 1 },
+      -- stalagmites on the ledges out of reach
+      { vox = "cave_spires", 72, 32, 132 },
+      { vox = "cave_spires", 100, 48, 36, rotation = 2 },
+      { vox = "cave_spires", 262, 48, 134 },
+      { vox = "cave_spires", 226, 48, 24 },
+      { vox = "cave_spires", 160, 64, 4, rotation = 2 },
+      { vox = "cave_spires", 344, 64, 6 },
+      { vox = "cave_spires", 436, 48, 92 },
+      { vox = "cave_spires", 404, 32, 132, rotation = 2 },
+      { vox = "cave_spires", 440, 16, 172 },
+      { vox = "cave_spires", 4, 32, 104 },
+    },
     BATTLE_TOWER_HALLWAY = {
       { vox = "tower_wall_side", -7, 0, 0 },
       { vox = "tower_wall_side", 352, 0, 0, rotation = 2 },
+    },
+  },
+
+  -- Banks that stand taller than the one layer their drawing allows
+  -- (Buildings.terraces): map -> its first tile column and, per tile row, how
+  -- many crystal_ledge_* layers (7px each) the rock there is high. A dot is
+  -- left to the drawing. Nobody can walk on any of it.
+  terraces = {
+    -- Tohjo Falls seen from outside, up to the crowns of its two cave
+    -- entrances and a little over them at the back
+    ROUTE_27 = {
+      left = 32,
+      "123333344555555555555555444444555555555555543311",
+      "123333344555555555555555444444555555555555543311",
+      "123333344555555555555555444444555555555555543311",
+      "123333334555555555555555444444555555555555543311",
+      "123333334455555555555544444444555555555455543311",
+      "123333333455555555444444444444444444444444443311",
+      "123333333344444444444434433334444444444444443311",
+      "122222223344444444433333333333344433343333343311",
+      "111111111334433333321113333333333333333222233311",
+      ".......11333333333211112333333333333332111123311",
+      ".......1111222222221..122222222221112221..122211",
+      ".......1111111111111..111111111111111111..111111",
     },
   },
 
@@ -4147,6 +4194,8 @@ return {
     -- modelled like Gen 1's gabled houses: the roof rows as depth under a
     -- pitched roof, the wall rows standing up as the facade.
     TILESET_JOHTO_MODERN = {
+      -- the fence seen from its end: posts joined by rails (lib/Sculpted.lua)
+      { id = "johto_fence_side", sculpt = "fence_side", tiles = { { 74 } } },
       -- Goldenrod's railroad behind its fences. The cells are blocked, so the
       -- rails (54) and ballast (70) rose as 16px blocks. The ballast lies flat
       -- and only the sleepers (1px) and rails (2px) stand on it; the crossings
@@ -4689,6 +4738,8 @@ return {
       },
     },
     TILESET_JOHTO = {
+      -- the fence seen from its end: posts joined by rails (lib/Sculpted.lua)
+      { id = "johto_fence_side", sculpt = "fence_side", tiles = { { 74 } } },
       -- Gen 2 Edition preview6: a route gate cut in half by a map seam --
       -- roof on the route to the north (ROUTE_35, ROUTE_46), door facade
       -- at the top of the map to the south (GOLDENROD_CITY, ROUTE_29).
@@ -4785,21 +4836,36 @@ return {
         roofRows = 32, roofBack = 7, roofFront = 8, roofCycle = { 5, 12 },
         slab = 4, frontEave = 4, ledge = nil,
       },
+      -- Burned Tower: its two upper floors stand as the burnt shell the
+      -- drawing looks down into (lib/Sculpted.lua). The front's two rows are
+      -- claimed on their own, because the dirt bank runs up beside them.
       {
-        id = "johto_bld_6",
-        -- building, e.g. ['ECRUTEAK_CITY', 9, 0]
+        id = "burned_tower", sculpt = "burned_tower", ground = 6,
         tiles = {
-          { 161, 162, 163, 164, 165, 166 },
-          { 177, 178, 179, 180, 181, 182 },
-          { 169, 170, 171, 172, 173, 174 },
-          { 185, 186, 187, 188, 189, 190 },
-          {  81,  82,  82,  82,  82,  82 },
+          { 160, 161, 162, 163, 164, 165, 166, 167 },
+          { 176, 177, 178, 179, 180, 181, 182, 183 },
+          { 168, 169, 170, 171, 172, 173, 174, 175 },
+          { 184, 185, 186, 187, 188, 189, 190, 191 },
+          { 156,  81,  82,  82,  82,  82,  82,  84 },
+        },
+        bottomRows = {
+          {  59, 155,  39,  40, 149, 150,  28,  61 },
+          {  59, 151,  41,  42, 152, 152, 153,  61 },
+        },
+        depth = 7,
+      },
+      {
+        id = "burned_tower_front", claimOnly = true, ground = 6,
+        tiles = {
           { 155,  39,  40, 149, 150,  28 },
           { 151,  41,  42, 152, 152, 153 },
         },
-        roofRows = 8, roofBack = 7, roofFront = 0, roofCycle = { 5, 8 },
-        slab = 4, frontEave = 4, ledge = nil,
       },
+      -- the bank round its yard, whole: the cell beside the yard's path lay flat
+      { id = "burned_tower_bank_w", vox = "crystal_ledge_w", maps = { "ECRUTEAK_CITY" },
+        blockIds = { [116] = true }, blockOffset = { 0, 0 }, tiles = { { 59 } } },
+      { id = "burned_tower_bank_e", vox = "crystal_ledge_e", maps = { "ECRUTEAK_CITY" },
+        blockIds = { [117] = true }, blockOffset = { 3, 0 }, tiles = { { 61 } } },
       {
         id = "johto_bld_7",
         -- tower, e.g. ['ECRUTEAK_CITY', 73, 0]

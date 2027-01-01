@@ -47,7 +47,7 @@ local ShinyBattle = {}
 -- second copy of the wrapper on top of the first.
 function ShinyBattle.install()
   local Pokemon = require("src.pokemon.Pokemon")
-  if not Pokemon.dramaticShapeShiny then
+  if not Pokemon.crystalVoxelShiny then
     local inner = Pokemon.new
     function Pokemon.new(data, species, level, rng)
       local mon = inner(data, species, level, rng)
@@ -56,7 +56,7 @@ function ShinyBattle.install()
       pcall(Shiny.decide, mon)
       return mon
     end
-    Pokemon.dramaticShapeShiny = true
+    Pokemon.crystalVoxelShiny = true
   end
 
   -- Party mons that predate the mod, and any mon built by a path we have

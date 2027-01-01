@@ -53,7 +53,7 @@ local floor, sqrt, min, max = math.floor, math.sqrt, math.min, math.max
 local ForestAtmos = {}
 
 -- The viewport, as both shaders here take it (see Voxel3D.cull: the field
--- is set for a headset's diorama frame and for an orbit rung's window box,
+-- is set for a headset's diorama frame and for RENDER DIST's shorter rungs,
 -- and nil for every other, where kind 0 means "no cut"). Read through
 -- V.require rather than held as an upvalue because this file loads before
 -- Voxel3D on some paths.
@@ -158,7 +158,7 @@ local function say(key, msg)
   msg = "atmos: " .. tostring(msg)
   if V and V.dlog then V.dlog(msg)
   elseif V and V.log then V.log:info("%s", msg)
-  else print("[DRAMATIC_SHAPE] " .. msg) end
+  else print("[CRYSTAL_VOXEL] " .. msg) end
 end
 
 function ForestAtmos.invalidate(mapId)

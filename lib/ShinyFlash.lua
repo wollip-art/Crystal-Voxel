@@ -304,7 +304,7 @@ function ShinyFlash.install()
   local okBS, BattleState = pcall(require, "src.battle.BattleState")
   if okBS and type(BattleState) == "table"
      and type(BattleState.drawPicsLayer) == "function"
-     and not BattleState.dramaticShapeShinyFlash then
+     and not BattleState.crystalVoxelShinyFlash then
     local inner = BattleState.drawPicsLayer
     function BattleState:drawPicsLayer(slide, sx, sy, onlySide, ...)
       ShinyFlash.debug.picsCalls = (ShinyFlash.debug.picsCalls or 0) + 1
@@ -313,7 +313,7 @@ function ShinyFlash.install()
       if not ok then ShinyFlash.debug.err = tostring(err) end
       return inner(self, slide, sx, sy, onlySide, ...)
     end
-    BattleState.dramaticShapeShinyFlash = true
+    BattleState.crystalVoxelShinyFlash = true
   end
 
   ShinyFlash.installed = true

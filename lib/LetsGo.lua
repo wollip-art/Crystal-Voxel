@@ -249,7 +249,7 @@ local function autoEnter()
   if battle.phase ~= "menu" then return end
   if battle.safari then return end      -- the safari menu is already a
                                         -- catch menu; its BALL row enters
-  if battle.dramaticShapeDeclined then return end
+  if battle.crystalVoxelDeclined then return end
   if not LetsGo.wantsMinigame(battle) then return end
   local ball = CatchThrow.pickBall()
   local full = LetsGo.fullWild(battle)
@@ -289,7 +289,7 @@ function LetsGo.install()
   local mod = V.mod
   local BattleState = require("src.battle.BattleState")
 
-  if not BattleState.dramaticShapeLetsGoHook then
+  if not BattleState.crystalVoxelLetsGoHook then
     -- The bag's ball route: BagMenu has already consumed the ball and
     -- closed itself when this is called, so a session here owns a paid
     -- ball (cancel refunds it). Vanilla path untouched whenever the
@@ -319,7 +319,7 @@ function LetsGo.install()
       return innerSafari(self, choice)
     end
 
-    BattleState.dramaticShapeLetsGoHook = true
+    BattleState.crystalVoxelLetsGoHook = true
   end
 
   -- a catch pays experience under FULL, exactly as a knockout would

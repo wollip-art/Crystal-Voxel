@@ -1,19 +1,22 @@
 {
-  "id": "DRAMATIC_SHAPE",
+  "id": "CRYSTAL_VOXEL",
   "name": "Crystal Voxel",
-  "version": "1.20.1",
+  "version": "1.20.2",
   "api": 2,
+  "github": "wollip-art/Crystal-Voxel",
   "entry": "main.lua",
   "profile": "content",
   "category": "GRAPHICS",
   "game_version": "0.0.0-dev || >=0.1.37 <2.0.0",
-  "priority": 100,
+  "priority": 99,
   "dependencies": [],
   "optional_dependencies": [
     "VOXEL_VR"
   ],
   "conflicts": [
-    "ds_fp_ceiling"
+    "ds_fp_ceiling",
+    "potato_voxel",
+    "supervoxel69"
   ],
   "permissions": [
     "engine_internals"

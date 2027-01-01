@@ -388,6 +388,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     return wallTopArt and s.class == "wall" and wallTopArt[top] or top
   end
   local function capOf(s, tile)
+    if s.cap then return s.cap end
     if s.storey then return not s.ownTop and wallTop and wallTop(tile) or tile end
     if not (wallTop and s.class == "wall") then return nil end
     return wallTop(tile)
@@ -549,11 +550,13 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
   end
 
   -- The edge of a platform over a pit (Structures' `pit`): its drawn front,
-  -- course by course, sinking into black.
+  -- course by course, sinking into black (or to `foot` of its light).
   local pit = S.pit
+  local foot = pit and pit.foot or 0
   local function pitSide(d, tx, ty)
     for band = 1, pit.depth / 8 do
       local top, bottom = 1 - (band - 1) * 8 / pit.depth, 1 - band * 8 / pit.depth
+      top, bottom = foot + (1 - foot) * top, foot + (1 - foot) * bottom
       local f = Voxel3D.FACE_SHADE[d]
       sideQuad(d, tx * 8, ty * 8, -8 * band, 8 - 8 * band, pit.face[band], 0, 8,
                { f * bottom, f * bottom, f * top, f * top })
@@ -823,7 +826,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
           end
         end
       elseif s and s.pit then
-        topQuad(tx * 8, ty * 8, s.h, tile, 0)       -- nothing to see down there
+        topQuad(tx * 8, ty * 8, s.h, tile, s.topShade or 0)  -- black unless lit
       elseif s and s.slope then
         tierTile(tx, ty, s)
       elseif s then
@@ -1075,6 +1078,7 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
                   end
                   -- a cliff top's own rock lies flat; its sides wear the face
                   src = s.plateauFace and s.plateauFace[src] or src
+                  src = s.face or src
                   if counterSide and s.class == "counter" and (d ~= 5 or src == tile) then
                     src = counterSide[tile] or src
                   end
@@ -2007,9 +2011,13 @@ end
 -- door means rebuilding the whole neighbourhood on the way out -- a
 -- flat-world flash after every house. One set of history makes the
 -- round trip free while staying bounded at two neighbourhoods.
+--
+-- `exact` drops that history: RENDER DIST passes it when the player walked
+-- out of range of a map, which is not coming back through a door.
 local prevLive = {}
 
-function ChunkMesher.setLive(live)
+function ChunkMesher.setLive(live, exact)
+  if exact then prevLive = {} end
   for id, c in pairs(cache) do
     if not live[id] and not prevLive[id] then
       releaseEntry(c)

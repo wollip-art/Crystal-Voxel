@@ -25,7 +25,7 @@ local ModSetting = V.require("ModSetting")
 
 local Shadows = {}
 
--- the key under options.modOptions.DRAMATIC_SHAPE, shared by the row in
+-- the key under options.modOptions.CRYSTAL_VOXEL, shared by the row in
 -- OPTIONS and the mod manager's own settings page for this mod
 Shadows.KEY = "shadows"
 Shadows.LABEL = "SHADOWS"

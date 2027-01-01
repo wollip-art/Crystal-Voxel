@@ -54,7 +54,7 @@ local StadiumInstall = V.require("StadiumInstall")
 local StadiumRomPick = {}
 
 StadiumRomPick.LABEL = "STADIUM ROM"
-StadiumRomPick.ID = "DRAMATIC_SHAPE:stadiumRom"
+StadiumRomPick.ID = "CRYSTAL_VOXEL:stadiumRom"
 
 -- Names the REVISION, because that is the thing a player gets wrong: the
 -- model offsets are keyed to US 1.0 and nothing else is going to work.
@@ -273,7 +273,7 @@ local CANDIDATE_MOD_ROMS = {
 
 -- Also try these on the engine save/source FS (mods/<id>/...).
 local function candidateFsRoms(modId)
-  local id = modId or "DRAMATIC_SHAPE"
+  local id = modId or "CRYSTAL_VOXEL"
   local out = {}
   for _, rel in ipairs(CANDIDATE_MOD_ROMS) do
     out[#out + 1] = "mods/" .. id .. "/" .. rel
@@ -309,7 +309,7 @@ end
 -- baseroms/). Returns true if a build was started.
 local function tryDirectoryRom(game)
   local mod = V.mod
-  local modId = (mod and mod.id) or (mod and mod.manifest and mod.manifest.id) or "DRAMATIC_SHAPE"
+  local modId = (mod and mod.id) or (mod and mod.manifest and mod.manifest.id) or "CRYSTAL_VOXEL"
   dlog("tryDirectoryRom mod.id=%s hasRead=%s hasList=%s hasInfo=%s",
     tostring(modId), tostring(mod and mod.read ~= nil),
     tostring(mod and mod.list ~= nil), tostring(mod and mod.info ~= nil))
@@ -364,7 +364,7 @@ local function tryDirectoryRom(game)
     dlog("tryDirectoryRom: V.mod.read unavailable")
   end
 
-  -- 2) Engine FS paths (mods/DRAMATIC_SHAPE/... and save-dir baseroms/).
+  -- 2) Engine FS paths (mods/CRYSTAL_VOXEL/... and save-dir baseroms/).
   local f = persistentFs()
   if f then
     for _, path in ipairs(candidateFsRoms(modId)) do

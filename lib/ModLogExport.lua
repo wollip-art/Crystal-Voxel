@@ -35,7 +35,7 @@ end
 
 function Export.row()
   return {
-    id = "DRAMATIC_SHAPE:exportLog",
+    id = "CRYSTAL_VOXEL:exportLog",
     label = "SAVE DIAGNOSTIC SNAPSHOT",
     value = function()
       if not Export.available() then return "UNAVAILABLE" end

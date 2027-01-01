@@ -643,13 +643,13 @@ function Horde.install()
   -- self.engaging, which would also freeze the player's own input.
   do
     local OverworldState = require("src.world.OverworldController")
-    if not OverworldState.dramaticShapeHordeSight then
+    if not OverworldState.crystalVoxelHordeSight then
       local inner = OverworldState.checkTrainerSight
       function OverworldState:checkTrainerSight(...)
         if Horde.active then return end
         return inner(self, ...)
       end
-      OverworldState.dramaticShapeHordeSight = true
+      OverworldState.crystalVoxelHordeSight = true
     end
   end
 
@@ -671,7 +671,7 @@ function Horde.install()
   -- nothing downstream of it can revive one.
   do
     local OverworldState = require("src.world.OverworldController")
-    if not OverworldState.dramaticShapeHordeInput then
+    if not OverworldState.crystalVoxelHordeInput then
       local inner = OverworldState.handleInput
       function OverworldState:handleInput(...)
         if Horde.active then
@@ -690,7 +690,7 @@ function Horde.install()
         end
         return inner(self, ...)
       end
-      OverworldState.dramaticShapeHordeInput = true
+      OverworldState.crystalVoxelHordeInput = true
     end
   end
 

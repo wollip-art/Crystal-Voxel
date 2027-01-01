@@ -258,6 +258,14 @@ local function unownCopy(image, size)
   return (ok and out) or image
 end
 
+-- A beaten (or winning) trainer slides back in to speak and stops two tiles
+-- RIGHT of the pic box (BattleWinSlideInEnemyTrainerFrontpic), which pushes
+-- the picture's last column past the edge of the 160px screen. On the cart
+-- that edge is the edge of the TV; on the map it is nothing at all, so the
+-- trainer stood there with a slice missing. Taking the rest offset back out
+-- lands the whole picture on the anchor, where it stood before the fight.
+local WIN_SLIDE_REST = 16
+
 -- One side's pic, alone, in its own canvas; anchored on the middle of its
 -- pic box and the box's bottom row (where drawPic stands the feet).
 local function sideTexture(battle, side)
@@ -283,6 +291,7 @@ local function sideTexture(battle, side)
     G.setScissor()
     G.clear(0, 0, 0, 0)
     G.setColor(1, 1, 1, 1)
+    if etrainer and battle.winSlide then G.translate(-WIN_SLIDE_REST, 0) end
     local bgp = battle.exitFadeBgp and battle:exitFadeBgp() or nil
     local had = GbcPalette.setBgp(bgp or GbcPalette.bgp)
     texturing = true
@@ -324,7 +333,7 @@ end
 -- The screen drawn over the world shot.
 function Gen2Battle.install(OverworldBattle)
   local BS = screenClass()
-  if not BS or BS.dramaticShapeGen2Hook then return end
+  if not BS or BS.crystalVoxelGen2Hook then return end
   local okC, Chrome = pcall(require, "src.ui.gen2.Chrome")
   if not okC then return end
 
@@ -332,7 +341,7 @@ function Gen2Battle.install(OverworldBattle)
   -- and a mod's own coloured art is left as it was drawn.
   local function onMap(battle, mon)
     return mon and mon.species == "UNOWN"
-      and (texturing or battle.dramaticShapeShot)
+      and (texturing or battle.crystalVoxelShot)
   end
   local innerImage = BS.pic
   function BS:pic(mon, back)
@@ -353,7 +362,7 @@ function Gen2Battle.install(OverworldBattle)
 
   local innerPic = BS.drawPic
   function BS:drawPic(mon, back)
-    if texturing or not self.dramaticShapeShot then
+    if texturing or not self.crystalVoxelShot then
       return innerPic(self, mon, back)
     end
     -- standing on the map as a billboard; under BACK SPRITES the player's
@@ -369,7 +378,7 @@ function Gen2Battle.install(OverworldBattle)
   local inkShader
   local function outlined(draw)
     return function(self, ...)
-      if not self.dramaticShapeShot or self.captureScreen then
+      if not self.crystalVoxelShot or self.captureScreen then
         return draw(self, ...)
       end
       if inkShader == nil then
@@ -418,10 +427,10 @@ function Gen2Battle.install(OverworldBattle)
   function BS:drawWidescreen(winW, winH)
     local shot = OverworldBattle.shot()
     if not shot or self.captureScreen or (self.wideLayout and self:wideLayout()) then
-      self.dramaticShapeShot = nil
+      self.crystalVoxelShot = nil
       return innerWide(self, winW, winH)
     end
-    self.dramaticShapeShot = shot
+    self.crystalVoxelShot = shot
     local G = love.graphics
     G.push("all")
     G.origin()
@@ -440,11 +449,11 @@ function Gen2Battle.install(OverworldBattle)
     local ok, err = pcall(innerWide, self, winW, winH)
     Chrome.letterbox, Chrome.clear = letterbox, clear
     if fill then AnimView.fillBackground = fill end
-    self.dramaticShapeShot = nil
+    self.crystalVoxelShot = nil
     if not ok then error(err, 0) end
   end
 
-  BS.dramaticShapeGen2Hook = true
+  BS.crystalVoxelGen2Hook = true
 end
 
 return Gen2Battle

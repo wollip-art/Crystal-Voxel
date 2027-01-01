@@ -25,7 +25,7 @@
 --
 -- So 3D WORLD is exactly the set FULL owns, which is why it needs no special
 -- case to disappear under FULL: every child filters itself out and the
--- category goes with them (see rows). PERFORMANCE is the three rows marked
+-- category goes with them (see rows). PERFORMANCE is the rows marked
 -- `full` for cost -- FOREST FX among them, on its own comment's reasoning
 -- ("`full` for the AA reason: additive shafts are fill rate"). BATTLES and VR
 -- are the two features that are not about the look at all.
@@ -55,10 +55,10 @@ SettingsMenu.ROOT = "root"
 SettingsMenu.ROOT_LABEL = "CRYSTAL VOXEL.."
 
 -- Row ids live in a namespace of their own -- "menu." rather than a setting
--- key -- so they can never collide with the "DRAMATIC_SHAPE:<key>" ids the
+-- key -- so they can never collide with the "CRYSTAL_VOXEL:<key>" ids the
 -- settings rows have carried since the beginning.
 function SettingsMenu.id(catId)
-  return "DRAMATIC_SHAPE:menu." .. catId
+  return "CRYSTAL_VOXEL:menu." .. catId
 end
 
 -- ------- the categories, in menu order
@@ -71,15 +71,14 @@ end
 -- is honest rather than arbitrary.
 SettingsMenu.CATEGORIES = {
   { id = "world", label = "3D WORLD..",
-    help = "The diorama itself: how far the world bends, how much of it is "
-      .. "drawn, what the water does and what hour it is outdoors." },
+    help = "The diorama itself: how far the world bends, what the "
+      .. "water does and what hour it is outdoors." },
   { id = "battles", label = "BATTLES..",
     summary = function() return V.require("OverworldBattle").setting:valueLabel() end,
     help = "What a fight is drawn over, how it is framed, and how a ball is "
       .. "thrown." },
   { id = "perf", label = "PERFORMANCE..",
-    help = "What the look costs -- the three most expensive things in the "
-      .. "frame after the geometry itself." },
+    help = "What the look costs, in frame time and in memory." },
 }
 
 -- ------- help for the rows that are not settings
@@ -94,7 +93,7 @@ local ROW_HELP = {
     .. "by a 3D camera, with the numbered rungs its angle in degrees.",
   ["pipeline:tiltshift"] = "A tilt-shift blur that sells the miniature-model "
     .. "look, sharp across the middle and softening above and below it.",
-  ["DRAMATIC_SHAPE:stadiumRom"] = "Imports the Pokemon Stadium (US) 1.0 "
+  ["CRYSTAL_VOXEL:stadiumRom"] = "Imports the Pokemon Stadium (US) 1.0 "
     .. "cartridge that 3D-BTL's STADIUM rungs need.",
 }
 
@@ -125,7 +124,7 @@ function SettingsMenu.helpFor(id)
     if SettingsMenu.id(cat.id) == id then return cat.help end
   end
   for _, entry in ipairs(settings) do
-    if "DRAMATIC_SHAPE:" .. entry[1].key == id then return entry[2] end
+    if "CRYSTAL_VOXEL:" .. entry[1].key == id then return entry[2] end
   end
   return nil
 end

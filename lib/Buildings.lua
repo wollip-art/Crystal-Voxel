@@ -39,7 +39,7 @@
 --
 -- One model is built per template and stamped at every placement: Red's
 -- and Blue's houses are the same seven-placement drawing, so they cost one
--- build between them. mods/DRAMATIC_SHAPE/tools/building_voxels.py is the
+-- build between them. mods/CRYSTAL_VOXEL/tools/building_voxels.py is the
 -- reference implementation of the same algorithm and prints the voxel and
 -- shell counts this one must agree with.
 --
@@ -52,6 +52,7 @@ local V = ...
 local Budget = V.require("BuildBudget")
 -- Gen 2 Edition preview4: MagicaVoxel models (ported from PotatoVoxel 1.9.6)
 local VoxAssets = V.require("VoxAssets")
+local Sculpted = V.require("Sculpted")
 
 local Buildings = {}
 
@@ -1298,6 +1299,7 @@ end
 -- gate's side doors are hung on the finished lookup, last of all, because
 -- they answer to the FACE rather than to any band of the drawing.
 local function model(sp, pr, t, doors)
+  if t.sculpt then return Sculpted[t.sculpt](sp, t) end
   if t.parts then return deskSetModel(sp, pr, t) end
   local W, H, D = sp.W, sp.H, pr.D
   local slab, roofRows = t.slab, t.roofRows
@@ -2011,6 +2013,50 @@ function Buildings.placeModels(S, map)
   end
 end
 
+-- Raise a bank to several layers (profile `terraces`), out of the same nine
+-- pieces its drawing is built from. Every layer is edged like a bank of its
+-- own; what lies buried is left out.
+function Buildings.terraces(S, map)
+  local s = profile()
+  local rows = s and s.terraces and s.terraces[map.id]
+  if not rows then return end
+  local function height(x, y)
+    -- past the map's edge the rock runs on
+    local row = rows[math.max(1, math.min(#rows, y + 1))]
+    if y >= #rows then return 0 end
+    return tonumber(row:sub(x + 1, x + 1)) or 0
+  end
+  S.voxPlacements = S.voxPlacements or {}
+  for y = 0, #rows - 1 do
+    for x = 0, #rows[1] - 1 do
+      local h = height(x, y)
+      local n, e = height(x, y - 1), height(x + 1, y)
+      local south, w = height(x, y + 1), height(x - 1, y)
+      -- the layers with an edge that shows, and one whole piece under them:
+      -- the edges are ragged, and it is what their gaps look onto
+      local low = math.min(h, n, e, south, w)
+      if h > 0 then
+        for k = math.max(1, low), h do
+          local name = (south < k and "s" or n < k and "n" or "")
+                    .. (e < k and "e" or w < k and "w" or "")
+          Buildings.terracePiece(S, rows.left + x, y, k, name == "" and "c" or name)
+        end
+      end
+      if h > 0 then
+        Buildings.stamp(S, map, {}, rows.left + x, y, 1, 1)
+      end
+    end
+  end
+end
+
+function Buildings.terracePiece(S, tx, ty, layer, name)
+  local quads = VoxAssets.quads("crystal_ledge_" .. name)
+  if not (quads and #quads > 0) then return end
+  S.voxPlacements[#S.voxPlacements + 1] = {
+    quads = quads, ox = tx * 8, oy = (layer - 1) * 7, oz = ty * 8, scale = 1,
+  }
+end
+
 -- An outdoor entrance walked into from the east or west whose wall no
 -- building model above carries a door in gets a standing double door
 -- against it: one shared .vox stamped as a placement, 127 faces.
@@ -2174,7 +2220,9 @@ function Buildings.build(S, map, data, perRow)
   -- before any map mesh bakes UVs (see VoxAssets.preloadProfile)
   pcall(VoxAssets.preloadProfile)
   V.require("KantoCliffs").build(S, map, Buildings.stamp)
+  V.require("CaveRock").build(S, map, Buildings.stamp)
   Buildings.placeModels(S, map)
+  Buildings.terraces(S, map)
   if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
 
@@ -2268,7 +2316,7 @@ function Buildings.build(S, map, data, perRow)
             do
               -- keyed per PLACEMENT once a gate's doors are in play (see
               -- doorKey): the drawing is shared, the openings are not
-              local doors = not t.claimOnly
+              local doors = not (t.claimOnly or t.sculpt)
                             and sideDoorsAt(S, map, tileset, tx, ty, bw, bh, t)
                             or nil
               local key = tileset.id .. ":" .. index .. doorKey(doors)
@@ -2288,7 +2336,7 @@ function Buildings.build(S, map, data, perRow)
                              Buildings.sideDoorCell(tileset.id),
                              type(map.cellCollision) == "function")
                   end
-                  local pr = measure(sp, t)
+                  local pr = not t.sculpt and measure(sp, t) or nil
                   models[key] = emit(model(sp, pr, t, doors), sp,
                                      atlasW, atlasH)
                 end

@@ -313,11 +313,8 @@ local SHADER = [[
                               // 3 the staged fight's pillar
   uniform vec2 cullRect;      // the BOX's half-extents in x and z, which
                               // the round kinds have no use for. Two
-                              // numbers because the flat screen's box is
-                              // the WINDOW's own footprint and a window is
-                              // not square (lib/ViewBox); a headset's is,
-                              // and lib/Diorama sends the same half-size
-                              // twice.
+                              // numbers because a box need not be square;
+                              // lib/Diorama sends the same half-size twice.
 
   // 1 well inside the viewport, 0 outside it, and the rim in between --
   // which is a HARD edge for the box (its band is half a pixel wide, so
@@ -855,7 +852,11 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
 
   local lift = Voxel3D.lift
   local focus = { cx, lift, cy }
-  local eye = { cx, lift + dist * math.cos(a), cy + dist * math.sin(a) }
+  -- the bearing ROTATE CAM has turned the map to: 0, due south, as ever
+  local turn = V.require("SpinCam").angle()
+  local sb, cb = math.sin(turn), math.cos(turn)
+  local out = dist * math.sin(a)
+  local eye = { cx + out * sb, lift + dist * math.cos(a), cy + out * cb }
   -- exposed for camera-facing billboards (VoxelScene yaws sprites at it)
   Voxel3D.eye = eye
   Voxel3D.focus = focus
@@ -863,7 +864,7 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
   -- perpendicular to the view direction in the YZ plane: north is screen-up
   -- when looking straight down, +Y is screen-up when looking level. Never
   -- parallel to the view direction, so there is no degenerate a = 0 case.
-  local up = { 0, math.sin(a), -math.cos(a) }
+  local up = { -math.cos(a) * sb, math.sin(a), -math.cos(a) * cb }
 
   local proj = Mat4.perspective(fov, vw / vh,
                                 math.max(1, dist * 0.05), dist * 4 + 4096)
@@ -1165,11 +1166,14 @@ local function drawPines(w,h,sky,hy,cx)
   g.origin();g.setShader();g.setDepthMode()
   local ok=pcall(function()
     local line=math.max(Voxel3D.camera and 0.052*h or 0.09*h,hy or 0)
+    -- ROTATE CAM sweeps the ridges past, whole spans per full turn so that
+    -- coming round to north lands them where they started.
+    local turn=Voxel3D.camera and 0 or -V.require("SpinCam").angle()
     -- Reuse the far ridge at a different scale, phase and parallax.
     for i=0,2 do
       local scale=h/(i==0 and 360 or i==1 and 265 or 197)
       local span=512*scale
-      local x=-(((cx*(i==0 and 0.017 or i==1 and 0.035 or 0.07)+(i==0 and 193 or 0))*scale)%span)
+      local x=-(((turn*512*(i==0 and 1 or i==1 and 2 or 3)/(2*math.pi)+cx*(i==0 and 0.017 or i==1 and 0.035 or 0.07)+(i==0 and 193 or 0))*scale)%span)
       local y=line+h*(i==0 and -0.087 or i==1 and -0.055 or -0.014)
       local v=i==0 and 0.78 or i==1 and 0.67 or 0.46
       -- Atmospheric perspective: far crowns approach sky blue while
@@ -1326,7 +1330,9 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   if night > .01 then
     local first, second=math.huge,math.huge
     for _,door in ipairs(source.def.warps or {}) do
-      if door.x and door.y and source.isDoorTileCell and source:isDoorTileCell(door.x,door.y) then
+      -- a cave mouth ($7B) is a door to the game, but nobody lit a lamp in it
+      if door.x and door.y and source.isDoorTileCell and source:isDoorTileCell(door.x,door.y)
+         and not (source.cellCollision and source:cellCollision(door.x,door.y)==0x7B) then
         local x,z=door.x*16+8,door.y*16+19
         local d=(x-cx)^2+(z-cy)^2
         if d<first then
@@ -1351,7 +1357,7 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
         or { 0, 0, 0, 0 })
   -- and the viewport (see Voxel3D.cull), kind 0 when there is none --
   -- which is every frame that neither a headset's diorama (lib/Diorama)
-  -- nor an orbit rung's window box (lib/ViewBox) has cut
+  -- nor RENDER DIST (lib/ViewBox) has cut
   local cull = Voxel3D.cull
   pcall(sh.send, sh, "cullAt",
         cull and { cull.x, cull.y, cull.z } or { 0, 0, 0 })
@@ -1826,7 +1832,7 @@ function Voxel3D.draw(mesh, texture, model, pull, sunModel)
     -- the mirrored field flips x only, which leaves the same cells in view
     mesh:draw(sh, texture, p == 0 and Voxel3D.vp or nil, m,
               { x = Voxel3D.curveX or 0, z = Voxel3D.curveZ or 0,
-                k = Voxel3D.curveK or 0 })
+                k = Voxel3D.curveK or 0 }, Voxel3D.cull)
     return
   end
   love.graphics.draw(mesh)
