@@ -462,6 +462,7 @@ function Structures.forMap(map)
   -- Falkner's gym is a brick platform over a black pit. The two dark brick
   -- rows below each walkway are the platform's own front edge, so sink them
   -- and the black around it, and let the mesher hang that edge on every side.
+  -- Karen's room is the same platform in the same tiles.
   -- Sprout and Tin Tower's floors are open round the pillar: the checkered
   -- strip (10, 11) is the deck's front edge fading into the hole and 26 its
   -- shaded left side, so all of it drops to the timbers (27) with the deck's
@@ -484,7 +485,7 @@ function Structures.forMap(map)
         end
       end
     end
-  elseif map.id == "VIOLET_GYM" and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
+  elseif (map.id == "VIOLET_GYM" or map.id == "KARENS_ROOM") and def.tileset == "TILESET_ELITE_FOUR_ROOM" then
     pit = { depth = 32, face = { 19, 18, 0, 0 } }
     local drop = { class="void", art="flat", flat=true, h=-pit.depth,
                    authored=true, pit=true }
@@ -494,6 +495,21 @@ function Structures.forMap(map)
         if id == 0 or id == 18 or id == 19 then
           local k = keyOf(x, y)
           shapeAt[k], tileAt[k] = drop, 0
+        end
+      end
+    end
+  elseif map.id == "ECRUTEAK_GYM" and def.tileset == "TILESET_TOWER" then
+    -- Morty's gym: every black tile drops, the invisible path included, so
+    -- the puzzle gives nothing away. The cells keep their collision and
+    -- characters their height (TileShape still calls tile 1 floor). Below
+    -- the plank edge the sides wear the gym's own logs (17 over 33).
+    pit = { depth = 64, face = { 2, 17, 33, 17, 33, 17, 33, 1 } }
+    local drop = { class="void", art="flat", flat=true, h=-pit.depth,
+                   authored=true, pit=true }
+    for y = 0, th - 1 do
+      for x = 0, tw - 1 do
+        if map:tileAt(x, y) == 1 then
+          shapeAt[keyOf(x, y)] = drop
         end
       end
     end
