@@ -1022,23 +1022,39 @@ function TileShape.rockLift(map, cx, cy, py)
   return (at(cy))
 end
 
--- Gen 1's cave walls in tiers: the CAVERN table of data/cave_levels.lua, read
--- the same way, for rock nobody climbs. `cap` is the tile on every step and
--- `face` the one on every drop.
-local function tierAt(map, tx, ty)
+-- Gen 1's caves with one floor (the CAVERN table of data/cave_levels.lua).
+-- The rock is solid to its top, and where the wall is drawn as two courses of
+-- stones the one beside the floor stands half as high.
+local RING = { [4] = true, [7] = true, [16] = true, [17] = true, [23] = true,
+               [37] = true, [38] = true, [40] = true, [49] = true }
+local CAVERN_TOP = { [5] = true, [41] = true }
+local function tierShape(h, cap, face)
+  return { class = "wall", h = h, art = "upright", flat = false, authored = true,
+           storey = true, cap = cap, face = face, topShade = h > 8 and 0.87 or 0.84 }
+end
+local TIER_TOP, TIER_ONE = tierShape(16), tierShape(16, 5)
+local TIER_HIGH, TIER_LOW = tierShape(16, 5, 16), tierShape(8, 5, 16)
+
+local function tierAt(map, tile, tx, ty)
   if map.tileset.id ~= "CAVERN" then return nil end
-  local levels = V.data("cave_levels").CAVERN[map.id]
-  if not levels then return nil end
-  local row = levels[math.max(1, math.min(#levels, ty + 1))]
-  local v = row:byte(math.max(1, math.min(#row, tx + 1))) - 48
-  if v == 0 then return nil end
-  return storeyShape("wall", v, levels.top, nil, levels.face, levels.cap)
+  local courses = V.data("cave_levels").CAVERN[map.id]
+  if not courses then return nil end
+  if CAVERN_TOP[tile] then return TIER_TOP end
+  if not RING[tile] then return nil end
+  if courses == 1 then return TIER_ONE end
+  for dy = -1, 1 do
+    for dx = -1, 1 do
+      local t = map:tileAt(tx + dx, ty + dy)
+      if not (RING[t] or CAVERN_TOP[t]) then return TIER_LOW end
+    end
+  end
+  return TIER_HIGH
 end
 
 function TileShape.at(map, shapes, tile, tx, ty)
   local plateau = plateauAt(map, tile, tx, ty)
   if plateau then return plateau end
-  local tier = tierAt(map, tx, ty)
+  local tier = tierAt(map, tile, tx, ty)
   if tier then return tier end
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end

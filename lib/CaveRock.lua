@@ -6,7 +6,8 @@
 -- where the walkable rock ends and reaches the ground, or the water, where the
 -- drawing does, in the courses of stones it shows. Collision is not touched.
 --
--- data/cave_rock.lua lists the maps done this way and holds the models,
+-- data/cave_rock.lua (caves with an upper floor) and data/cave_rock_flat.lua
+-- (caves with one) list the maps done this way and hold the models,
 -- meshed ahead of time by tools/cave_rock.py, visible faces only. They wear
 -- the palette row of cave_bank.vox, so they follow the rock's colours. A map
 -- whose tiles are not the ones it was made from keeps the plain boxes.
@@ -24,7 +25,7 @@ local WATER = 20
 -- model number -> its quads, shared by every placement of it, and let go
 -- with the map that placed them
 local WEAK = { __mode = "v" }
-local built, builtRows = setmetatable({}, WEAK), nil
+local built, builtRows, builtData = setmetatable({}, WEAK), nil, nil
 
 -- the faces' corners fall on the same few points over and over: one table each
 local corners = setmetatable({}, WEAK)
@@ -36,7 +37,9 @@ local function corner(x, y, z)
 end
 
 local function modelQuads(data, n, rock, rows)
-  if builtRows ~= rows then built, builtRows = setmetatable({}, WEAK), rows end
+  if builtRows ~= rows or builtData ~= data then
+    built, builtRows, builtData = setmetatable({}, WEAK), rows, data
+  end
   if built[n] then return built[n] end
   local s, quads = data.models[n], {}
   for i = 1, #s, 7 do
@@ -48,6 +51,15 @@ local function modelQuads(data, n, rock, rows)
   end
   built[n] = quads
   return quads
+end
+
+local TILESETS = { TILESET_CAVE = true, TILESET_DARK_CAVE = true }
+
+local function caveFor(map)
+  for _, file in ipairs({ "cave_rock", "cave_rock_flat" }) do
+    local ok, data = pcall(V.data, file)
+    if ok and data and data.maps[map.id] then return data, data.maps[map.id] end
+  end
 end
 
 local function sameTiles(map, cave)
@@ -91,11 +103,9 @@ end
 -- Claim every cliff cell of `map` and place its model. Runs before the
 -- building templates; `stamp` is Buildings.stamp.
 function CaveRock.build(S, map, stamp)
-  local set = map.tileset and map.tileset.id
-  if set ~= "TILESET_CAVE" and set ~= "TILESET_DARK_CAVE" then return end
+  if not (map.tileset and TILESETS[map.tileset.id]) then return end
   exits(S, map)
-  local ok, data = pcall(V.data, "cave_rock")
-  local cave = ok and data and data.maps[map.id]
+  local data, cave = caveFor(map)
   local rock = cave and VoxAssets.load("cave_bank")
   if not (rock and sameTiles(map, cave)) then return end
   local rows = VoxAssets.paletteRows()
