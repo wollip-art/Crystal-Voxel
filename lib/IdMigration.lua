@@ -7,7 +7,7 @@
 -- same engine functions would draw everything twice.
 --
 -- So the new copy takes over. It carries the settings and save data across,
--- keeps the old copy from running, and switches it off for good. The old
+-- and keeps the old copy from running in the three Gen 2 games. The old
 -- folder is left for the player to delete: with it still there, going back is
 -- only a matter of flipping the two switches.
 
@@ -44,17 +44,16 @@ local function adoptBucket(into)
 end
 
 -- Hand the old copy's switches over in one options table: a game it was off
--- in stays off for the new one, and it ends up off in every game.
+-- in stays off for the new one, only for Gold, Silver and Crystal.
 local function handOver(SaveData, options)
   if type(options) ~= "table" then return end
   local old, new = Migration.OLD, newId()
-  local versions = require("src.core.GameVersion").ORDER
+  local versions = { "gold", "silver", "crystal" }
   local was, isSet = {}, {}
   for _, version in ipairs(versions) do
     was[version] = SaveData.modEnabled(options, old, version)
     isSet[version] = SaveData.modEnabled(options, new, version) ~= nil
   end
-  SaveData.setModEnabled(options, old, false)
   for _, version in ipairs(versions) do
     if was[version] == false and not isSet[version] then
       SaveData.setModEnabled(options, new, false, version)

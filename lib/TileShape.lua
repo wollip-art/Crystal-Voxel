@@ -505,23 +505,11 @@ local SOLID_ON_FLOOR = {
   sign = true, bookcase = true,
 }
 
-local gen2On = nil
-local function gen2Active()
-  if gen2On == nil then
-    local okG, G2 = pcall(V.require, "Gen2")
-    gen2On = (okG and G2 and G2.active
-              and select(2, pcall(G2.active))) and true or false
-  end
-  return gen2On
-end
-
 local gen2Perm = nil
 local function gen2LedgeCell(map, cx, cy, facing)
   if gen2Perm == nil then
-    local okG, G2 = pcall(V.require, "Gen2")
-    local on = okG and G2 and G2.active and select(2, pcall(G2.active))
     local ok, P = pcall(require, "src.world.gen2.Permissions")
-    gen2Perm = (on and ok and type(P) == "table" and P.isLedge) and P or false
+    gen2Perm = (ok and type(P) == "table" and P.isLedge) and P or false
   end
   if not gen2Perm then return false end
   local okC, c = pcall(map.cellCollision, map, cx, cy)
@@ -540,7 +528,7 @@ end
 -- continues into row 3 of the 4x4 metatile, immediately below its hop.
 local function sideHop(map, tile, tx, ty, rule)
   local direction = rule.unlessHop
-  if not direction or not gen2Active() or not map.inBounds
+  if not direction or not map.inBounds
       or not map.cellCollision then return false end
   local dx = direction == "left" and 1 or -1
   local cx, cy = math.floor(tx / 2) + dx, math.floor(ty / 2)
@@ -599,8 +587,7 @@ end
 local function crystalFlightAt(map, tile, tx, ty)
   local id = map.tileset.id
   local tiles = crystalFlightTiles[id]
-  if not (tiles and tiles[tile] and map.cellCollision and map.inBounds
-      and gen2Active()) then return nil end
+  if not (tiles and tiles[tile] and map.cellCollision and map.inBounds) then return nil end
   local cx,cy = math.floor(tx/2),math.floor(ty/2)
   if not map:inBounds(cx,cy) then return nil end
   local collision = map:cellCollision(cx,cy)
@@ -662,7 +649,7 @@ end
 local function buildPlateaus(map)
   local s = load()
   local spec = s and s.plateaus and s.plateaus[map.tileset.id]
-  if not (spec and gen2Active() and map.inBounds and map.isWalkableCell
+  if not (spec and map.inBounds and map.isWalkableCell
           and map.widthCells and map.heightCells) then return false end
   local top, rim, cave = tileSet(spec.top), tileSet(spec.rim), tileSet(spec.cave)
   local south = tileSet(spec.south)
@@ -903,7 +890,7 @@ end
 function TileShape.rockBorder(map)
   local s = load()
   local spec = s and s.plateaus and s.plateaus[map.tileset.id]
-  local block = spec and gen2Active() and map.def.borderBlock
+  local block = spec and map.def.borderBlock
                 and map.tileset.blocks[map.def.borderBlock + 1]
   if not block then return nil end
   local top = tileSet(spec.top)
@@ -1022,40 +1009,9 @@ function TileShape.rockLift(map, cx, cy, py)
   return (at(cy))
 end
 
--- Gen 1's caves with one floor (the CAVERN table of data/cave_levels.lua).
--- The rock is solid to its top, and where the wall is drawn as two courses of
--- stones the one beside the floor stands half as high.
-local RING = { [4] = true, [7] = true, [16] = true, [17] = true, [23] = true,
-               [37] = true, [38] = true, [40] = true, [49] = true }
-local CAVERN_TOP = { [5] = true, [41] = true }
-local function tierShape(h, cap, face)
-  return { class = "wall", h = h, art = "upright", flat = false, authored = true,
-           storey = true, cap = cap, face = face, topShade = h > 8 and 0.87 or 0.84 }
-end
-local TIER_TOP, TIER_ONE = tierShape(16), tierShape(16, 5)
-local TIER_HIGH, TIER_LOW = tierShape(16, 5, 16), tierShape(8, 5, 16)
-
-local function tierAt(map, tile, tx, ty)
-  if map.tileset.id ~= "CAVERN" then return nil end
-  local courses = V.data("cave_levels").CAVERN[map.id]
-  if not courses then return nil end
-  if CAVERN_TOP[tile] then return TIER_TOP end
-  if not RING[tile] then return nil end
-  if courses == 1 then return TIER_ONE end
-  for dy = -1, 1 do
-    for dx = -1, 1 do
-      local t = map:tileAt(tx + dx, ty + dy)
-      if not (RING[t] or CAVERN_TOP[t]) then return TIER_LOW end
-    end
-  end
-  return TIER_HIGH
-end
-
 function TileShape.at(map, shapes, tile, tx, ty)
   local plateau = plateauAt(map, tile, tx, ty)
   if plateau then return plateau end
-  local tier = tierAt(map, tile, tx, ty)
-  if tier then return tier end
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
   local storey = shapes.rockTop
@@ -1119,11 +1075,8 @@ function TileShape.at(map, shapes, tile, tx, ty)
   -- so this demotes only the classes that build a solid at FULL cell height,
   -- which is the set no character can be standing inside. Authoring stays
   -- in charge of what a tile IS; the floor just stops being negotiable.
-  --
-  -- Gen 2 only, deliberately: this is where the evidence is, and Gen 1's
-  -- tables have been tuned against its own maps for many previews.
   if s.authored then
-    if SOLID_ON_FLOOR[s.class] and gen2Active()
+    if SOLID_ON_FLOOR[s.class]
        and map.isWalkableCell then
       local rock = shapes.rockTop
       -- half of a cave pool's bank cell is rock art, and you surf over it
