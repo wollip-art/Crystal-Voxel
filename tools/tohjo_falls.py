@@ -4,6 +4,9 @@
     tools/tohjo_falls.py   writes cave_exit.vox, its ground cave_exit_floor,
                            cave_bank and cave_spires to assets/vox/
 
+cave_exit_short and cave_exit_short_floor are the same way out, 40px deep, for
+caves with another room close behind (lib/CaveRock.lua picks).
+
 cave_exit is the way out, seen from inside. The room's south
 wall is open there, a slot one cell wide through 16px rock. Boulders line it, a
 natural arch spans it, and a path of trodden earth leads up it into the dark,
@@ -20,6 +23,7 @@ import math, os
 import cave_mouth
 
 SX, SY, SZ = 48, 56, 27
+SHORT = 40
 MID = 23.5
 ROCK = 16                       # the storey the slot is cut through
 ARCH = 27.0                     # how far back the arch stands
@@ -34,7 +38,7 @@ def hash2(x, y, z=0):
     return ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) % 1000 / 1000
 
 
-def stones():
+def stones(SY):
     """(x, y, z, radius, height) of every stone: two courses along each side
     of the slot, a ring of them for the arch, a few lying on top."""
     out = []
@@ -62,9 +66,9 @@ def stones():
     return out
 
 
-def rock():
+def rock(SY):
     full = {}
-    for cx, cy, cz, r, h in stones():
+    for cx, cy, cz, r, h in stones(SY):
         for x in range(max(0, int(cx - r)), min(SX, int(cx + r) + 2)):
             for y in range(max(0, int(cy - r)), min(SY, int(cy + r) + 2)):
                 for z in range(max(0, int(cz - h)), min(SZ, int(cz + h) + 2)):
@@ -100,7 +104,7 @@ def rock():
 FY = 24                         # of the floor model lies in the room
 
 
-def floor():
+def floor(SY):
     """Trodden earth: a worn path up the slot, dark at its far end, and
     breaking up into crumbs where it meets the room's own floor."""
     v = {}
@@ -116,9 +120,9 @@ def floor():
                 continue
             speck = hash2(x // 2, j // 2, 5)
             t = y + (speck - 0.5) * 9
-            if t > 46:
+            if t > SY - 10:
                 c = 8
-            elif t > 36:
+            elif t > SY - 20:
                 c = 7
             elif y >= 0:
                 c = 6 if speck < 0.45 + (u / 8) ** 2 * 0.4 else 5
@@ -183,7 +187,8 @@ def spires():
 
 if __name__ == "__main__":
     cave_mouth.PALETTE = PALETTE
-    cave_mouth.save("cave_exit", (SX, SY, SZ), rock())
-    cave_mouth.save("cave_exit_floor", *reversed(floor()))
+    for name, deep in (("cave_exit", SY), ("cave_exit_short", SHORT)):
+        cave_mouth.save(name, (SX, deep, SZ), rock(deep))
+        cave_mouth.save(name + "_floor", *reversed(floor(deep)))
     cave_mouth.save("cave_bank", (8, 32, 5), bank())
     cave_mouth.save("cave_spires", (24, 18, 22), spires())

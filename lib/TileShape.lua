@@ -357,18 +357,33 @@ local function authoredRockTop(tilesetId)
   local spec = entry and entry.rock_top
   if type(spec) ~= "table" then return nil end
   return { tiles = setOf(spec.tiles), stairs = setOf(spec.stairs),
-           floor = spec.floor, exits = setOf(spec.exits), exitRows = spec.exit_rows or 0 }
+           floor = spec.floor, exits = setOf(spec.exits), exitRows = spec.exit_rows or { 0, 0 } }
 end
 
--- Whether the rock at (tx, ty) stands: false in the short passage that
--- runs south from an exit.
-local function rockStands(map, rock, tx, ty)
-  for dy = 1, rock.exitRows do
-    local above = map:tileAt(tx, ty - dy)
-    if rock.exits[above] then return false end
-    if not rock.tiles[above] then break end
+-- The passage that runs south into the rock from a way out (profile
+-- `rock_top.exits`): how many tile rows of it are open, the exit's included.
+local function exitRows(map, rock, tx, ty)
+  for dy = 1, rock.exitRows[1] do
+    if not rock.tiles[map:tileAt(tx, ty + dy)] then return rock.exitRows[2] end
   end
-  return true
+  return rock.exitRows[1]
+end
+
+-- The row of the exit whose passage the rock at (tx, ty) is open for, or nil
+-- where it stands.
+local function exitOf(map, rock, tx, ty)
+  for dy = 1, rock.exitRows[1] - 1 do
+    local above = map:tileAt(tx, ty - dy)
+    if rock.exits[above] then
+      return dy < exitRows(map, rock, tx, ty - dy) and ty - dy or nil
+    end
+    if not rock.tiles[above] then return nil end
+  end
+end
+
+function TileShape.exitRows(map, tx, ty)
+  local rock = TileShape.forMap(map).rockTop
+  return rock and rock.exits[map:tileAt(tx, ty)] and exitRows(map, rock, tx, ty) or nil
 end
 
 local function shapeFor(class, heights, authored)
@@ -924,7 +939,10 @@ local function storeyAt(map, tx, ty)
     local s = TileShape.forMap(map)[map:tileAt(tx, ty)]
     if s and s.class == "cylinder" then return 0, nil, top end
   end
-  local row = levels[math.max(1, math.min(#levels, ty + 1))]
+  -- a way out stays level as far as it runs
+  local rock = TileShape.forMap(map).rockTop
+  local from = rock and rock.tiles[map:tileAt(tx, ty)] and exitOf(map, rock, tx, ty)
+  local row = levels[math.max(1, math.min(#levels, (from or ty) + 1))]
   local b = row:byte(math.max(1, math.min(#row, tx + 1)))
   if b == 45 then return 0, "lip", top end
   if b == 61 then return 0, "rock", top end
@@ -1004,23 +1022,39 @@ function TileShape.rockLift(map, cx, cy, py)
   return (at(cy))
 end
 
--- Gen 1's cave walls in tiers: the CAVERN table of data/cave_levels.lua, read
--- the same way, for rock nobody climbs. `cap` is the tile on every step and
--- `face` the one on every drop.
-local function tierAt(map, tx, ty)
+-- Gen 1's caves with one floor (the CAVERN table of data/cave_levels.lua).
+-- The rock is solid to its top, and where the wall is drawn as two courses of
+-- stones the one beside the floor stands half as high.
+local RING = { [4] = true, [7] = true, [16] = true, [17] = true, [23] = true,
+               [37] = true, [38] = true, [40] = true, [49] = true }
+local CAVERN_TOP = { [5] = true, [41] = true }
+local function tierShape(h, cap, face)
+  return { class = "wall", h = h, art = "upright", flat = false, authored = true,
+           storey = true, cap = cap, face = face, topShade = h > 8 and 0.87 or 0.84 }
+end
+local TIER_TOP, TIER_ONE = tierShape(16), tierShape(16, 5)
+local TIER_HIGH, TIER_LOW = tierShape(16, 5, 16), tierShape(8, 5, 16)
+
+local function tierAt(map, tile, tx, ty)
   if map.tileset.id ~= "CAVERN" then return nil end
-  local levels = V.data("cave_levels").CAVERN[map.id]
-  if not levels then return nil end
-  local row = levels[math.max(1, math.min(#levels, ty + 1))]
-  local v = row:byte(math.max(1, math.min(#row, tx + 1))) - 48
-  if v == 0 then return nil end
-  return storeyShape("wall", v, levels.top, nil, levels.face, levels.cap)
+  local courses = V.data("cave_levels").CAVERN[map.id]
+  if not courses then return nil end
+  if CAVERN_TOP[tile] then return TIER_TOP end
+  if not RING[tile] then return nil end
+  if courses == 1 then return TIER_ONE end
+  for dy = -1, 1 do
+    for dx = -1, 1 do
+      local t = map:tileAt(tx + dx, ty + dy)
+      if not (RING[t] or CAVERN_TOP[t]) then return TIER_LOW end
+    end
+  end
+  return TIER_HIGH
 end
 
 function TileShape.at(map, shapes, tile, tx, ty)
   local plateau = plateauAt(map, tile, tx, ty)
   if plateau then return plateau end
-  local tier = tierAt(map, tx, ty)
+  local tier = tierAt(map, tile, tx, ty)
   if tier then return tier end
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
@@ -1096,7 +1130,7 @@ function TileShape.at(map, shapes, tile, tx, ty)
       if rock and map:isWaterCell(cx, cy) then return shapes.classes.water end
       if v then return shapes.classes.ground end
       if rock and rock.tiles[tile] then
-        return rockStands(map, rock, tx, ty) and s or shapes.classes.ground
+        return exitOf(map, rock, tx, ty) and shapes.classes.ground or s
       end
       if map:isWalkableCell(cx, cy) then return shapes.classes.ground end
     end

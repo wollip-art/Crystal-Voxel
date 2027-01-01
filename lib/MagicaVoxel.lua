@@ -175,15 +175,19 @@ end
 
 -- One face of a model meshed ahead of time, as quads() below would emit it:
 -- `dir` as numbered there, (x, y, z) the low corner of the face in model
--- space, `a` and `b` its sizes along the face's two axes.
-function MagicaVoxel.face(dir, c, x, y, z, a, b, row, rows, shades)
+-- space, `a` and `b` its sizes along the face's two axes. `corner` makes a corner's
+-- table, for a caller that shares them between faces.
+local function point(x, y, z) return { x, y, z } end
+
+function MagicaVoxel.face(dir, c, x, y, z, a, b, row, rows, shades, corner)
+  local at = corner or point
   local p
-  if dir == 1 then p = { { x, z, y }, { x, z, y + a }, { x, z + b, y + a }, { x, z + b, y } }
-  elseif dir == 2 then p = { { x, z, y + a }, { x, z, y }, { x, z + b, y }, { x, z + b, y + a } }
-  elseif dir == 3 then p = { { x, z, y }, { x + a, z, y }, { x + a, z, y + b }, { x, z, y + b } }
-  elseif dir == 4 then p = { { x, z, y + b }, { x + a, z, y + b }, { x + a, z, y }, { x, z, y } }
-  elseif dir == 5 then p = { { x, z, y }, { x + a, z, y }, { x + a, z + b, y }, { x, z + b, y } }
-  else p = { { x + a, z, y }, { x, z, y }, { x, z + b, y }, { x + a, z + b, y } } end
+  if dir == 1 then p = { at(x, z, y), at(x, z, y + a), at(x, z + b, y + a), at(x, z + b, y) }
+  elseif dir == 2 then p = { at(x, z, y + a), at(x, z, y), at(x, z + b, y), at(x, z + b, y + a) }
+  elseif dir == 3 then p = { at(x, z, y), at(x + a, z, y), at(x + a, z, y + b), at(x, z, y + b) }
+  elseif dir == 4 then p = { at(x, z, y + b), at(x + a, z, y + b), at(x + a, z, y), at(x, z, y) }
+  elseif dir == 5 then p = { at(x, z, y), at(x + a, z, y), at(x + a, z + b, y), at(x, z + b, y) }
+  else p = { at(x + a, z, y), at(x, z, y), at(x, z + b, y), at(x + a, z + b, y) } end
   p.uv = paletteUV(c, row, rows)
   p.shade = shades and shades[dir] or 1
   return p
