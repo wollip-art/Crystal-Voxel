@@ -5,6 +5,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 ## 1.20.2
 
 - The openings in Sprout Tower's floors (2F and 3F) and Tin Tower's (2F to 9F) are real holes: the plank floor has a thick edge on every side and the timbers lie below it, instead of flat black strips level with the floor. Tin Tower's walkways you hop between stand apart.
+- Sprout Tower's Bellsprout statues follow their tile art: a round head tipped back so you can see its face, two small wide-set eyes, a round suction-cup mouth, a leaf each side and knotted roots.
 
 ## 1.20.1
 
