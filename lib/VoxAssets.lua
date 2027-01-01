@@ -167,6 +167,12 @@ local function profileForName(name)
     -- the rock is the banks'; the dark inside the tunnel stays dark
     return { kind = "bg", slot = 6, keep = { [6] = true, [7] = true } }
   end
+  if name == "cave_exit" or name == "cave_exit_floor"
+      or name == "cave_bank" or name == "cave_spires" then
+    -- the cave's own rock, with the daylight from outside on it
+    return { kind = "bg", slot = 1,
+             keep = { [5] = true, [6] = true, [7] = true, [8] = true } }
+  end
   if name and name:match("^crystal_ledge_") then
     return { kind = "bg", slot = 6 }
   end

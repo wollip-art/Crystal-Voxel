@@ -4001,9 +4001,56 @@ return {
       { vox = "tower_lift_side", -7, 0, 0 },
       { vox = "tower_lift_side", 64, 0, 0, rotation = 2 },
     },
+    -- both ways out: daylight on the ground, and a natural arch across the
+    -- slot they leave by (tools/tohjo_falls.py)
+    TOHJO_FALLS = {
+      { vox = "cave_exit_floor", 192, -0.9, 232 },
+      { vox = "cave_exit", 192, 0, 256 },
+      { vox = "cave_exit_floor", 384, -0.9, 232 },
+      { vox = "cave_exit", 384, 0, 256 },
+      -- stones along the pools where the drawing has a strip of bank
+      { vox = "cave_bank", 152, -2, 224 },
+      { vox = "cave_bank", 344, -2, 192 }, { vox = "cave_bank", 344, -2, 224 },
+      { vox = "cave_bank", 32, -2, 160, rotation = 1 },
+      -- stalagmites on the ledges out of reach
+      { vox = "cave_spires", 72, 32, 132 },
+      { vox = "cave_spires", 100, 48, 36, rotation = 2 },
+      { vox = "cave_spires", 262, 48, 134 },
+      { vox = "cave_spires", 226, 48, 24 },
+      { vox = "cave_spires", 160, 64, 4, rotation = 2 },
+      { vox = "cave_spires", 344, 64, 6 },
+      { vox = "cave_spires", 436, 48, 92 },
+      { vox = "cave_spires", 404, 32, 132, rotation = 2 },
+      { vox = "cave_spires", 440, 16, 172 },
+      { vox = "cave_spires", 4, 32, 104 },
+    },
     BATTLE_TOWER_HALLWAY = {
       { vox = "tower_wall_side", -7, 0, 0 },
       { vox = "tower_wall_side", 352, 0, 0, rotation = 2 },
+    },
+  },
+
+  -- Banks that stand taller than the one layer their drawing allows
+  -- (Buildings.terraces): map -> its first tile column and, per tile row, how
+  -- many crystal_ledge_* layers (7px each) the rock there is high. A dot is
+  -- left to the drawing. Nobody can walk on any of it.
+  terraces = {
+    -- Tohjo Falls seen from outside, up to the crowns of its two cave
+    -- entrances and a little over them at the back
+    ROUTE_27 = {
+      left = 32,
+      "123333344555555555555555444444555555555555543311",
+      "123333344555555555555555444444555555555555543311",
+      "123333344555555555555555444444555555555555543311",
+      "123333334555555555555555444444555555555555543311",
+      "123333334455555555555544444444555555555455543311",
+      "123333333455555555444444444444444444444444443311",
+      "123333333344444444444434433334444444444444443311",
+      "122222223344444444433333333333344433343333343311",
+      "111111111334433333321113333333333333333222233311",
+      ".......11333333333211112333333333333332111123311",
+      ".......1111222222221..122222222221112221..122211",
+      ".......1111111111111..111111111111111111..111111",
     },
   },
 

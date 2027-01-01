@@ -2011,6 +2011,50 @@ function Buildings.placeModels(S, map)
   end
 end
 
+-- Raise a bank to several layers (profile `terraces`), out of the same nine
+-- pieces its drawing is built from. Every layer is edged like a bank of its
+-- own; what lies buried is left out.
+function Buildings.terraces(S, map)
+  local s = profile()
+  local rows = s and s.terraces and s.terraces[map.id]
+  if not rows then return end
+  local function height(x, y)
+    -- past the map's edge the rock runs on
+    local row = rows[math.max(1, math.min(#rows, y + 1))]
+    if y >= #rows then return 0 end
+    return tonumber(row:sub(x + 1, x + 1)) or 0
+  end
+  S.voxPlacements = S.voxPlacements or {}
+  for y = 0, #rows - 1 do
+    for x = 0, #rows[1] - 1 do
+      local h = height(x, y)
+      local n, e = height(x, y - 1), height(x + 1, y)
+      local south, w = height(x, y + 1), height(x - 1, y)
+      -- the layers with an edge that shows, and one whole piece under them:
+      -- the edges are ragged, and it is what their gaps look onto
+      local low = math.min(h, n, e, south, w)
+      if h > 0 then
+        for k = math.max(1, low), h do
+          local name = (south < k and "s" or n < k and "n" or "")
+                    .. (e < k and "e" or w < k and "w" or "")
+          Buildings.terracePiece(S, rows.left + x, y, k, name == "" and "c" or name)
+        end
+      end
+      if h > 0 then
+        Buildings.stamp(S, map, {}, rows.left + x, y, 1, 1)
+      end
+    end
+  end
+end
+
+function Buildings.terracePiece(S, tx, ty, layer, name)
+  local quads = VoxAssets.quads("crystal_ledge_" .. name)
+  if not (quads and #quads > 0) then return end
+  S.voxPlacements[#S.voxPlacements + 1] = {
+    quads = quads, ox = tx * 8, oy = (layer - 1) * 7, oz = ty * 8, scale = 1,
+  }
+end
+
 -- An outdoor entrance walked into from the east or west whose wall no
 -- building model above carries a door in gets a standing double door
 -- against it: one shared .vox stamped as a placement, 127 faces.
@@ -2175,6 +2219,7 @@ function Buildings.build(S, map, data, perRow)
   pcall(VoxAssets.preloadProfile)
   V.require("KantoCliffs").build(S, map, Buildings.stamp)
   Buildings.placeModels(S, map)
+  Buildings.terraces(S, map)
   if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
 
