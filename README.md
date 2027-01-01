@@ -3,7 +3,7 @@
 Crystal Voxel draws the overworld of the [Pokémon Gen 1 Recompilation
 Project](https://github.com/bryanthaboi/pokemon-gen1-recomp-project) as a 3D
 voxel diorama. It supports Red, Blue, Yellow, Gold, Silver and Crystal, and is
-tuned to run on iPad.
+tuned to run on M1 chip iPads.
 
 It is an independent derivative fork of Dramatic Shape 1.9.2. Its mod identifier
 is `CRYSTAL_VOXEL`; up to 1.20.1 it was `DRAMATIC_SHAPE`.
