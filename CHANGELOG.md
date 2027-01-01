@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.
+
 ## 1.21.2
 
 - Lavender Town's Radio Tower, Silph Co., selected Kanto office buildings and the department stores in Kanto and Goldenrod carry their own brickwork, trim and recessed window pattern around both sides. Existing doorways, front and back, roofs and map connections are unchanged.

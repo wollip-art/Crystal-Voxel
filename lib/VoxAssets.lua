@@ -24,6 +24,9 @@ local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod",
 local models = {}
 local palettes = {}
 local paletteIndex = {}
+-- Models that fill a gap in a plain wall: their top takes the shade of the
+-- wall tops beside it (ChunkMesher's VOLUME_TOP_SHADE).
+local WALL_PIECES = { mart_lift_door = true }
 local paletteUses = {}
 local paletteShades = {}
 local paletteProfiles = {}
@@ -390,7 +393,12 @@ function VoxAssets.quads(name)
       v.c = (b and rep[b]) or v.c
     end
   end
-  local quads = MagicaVoxel.quads(source, Voxel3D.FACE_SHADE, model.row, rows,
+  local faces = Voxel3D.FACE_SHADE
+  if WALL_PIECES[name] then
+    faces = { unpack(faces) }
+    faces[3] = 0.85
+  end
+  local quads = MagicaVoxel.quads(source, faces, model.row, rows,
                                   { skipFloor = true })
   model.quadsCache = { rows = rows, quads = quads }
   return quads, model

@@ -20,7 +20,7 @@ local Cache = {}
 -- schema when records change; bump GEOMETRY_VERSION when BODY generation or a
 -- geometry-affecting data table changes while the record layout stays valid.
 Cache.SCHEMA_VERSION = 2
-Cache.GEOMETRY_VERSION = "v1212-side-facades"
+Cache.GEOMETRY_VERSION = "v1213-mart-lift"
 Cache.VERSION = Cache.SCHEMA_VERSION
 Cache.CHUNK_VERTICES = 4096
 Cache.VERTEX_FLOATS = 6
