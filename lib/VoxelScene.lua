@@ -696,7 +696,18 @@ end
 -- so the caller can fall back to 2D.
 -- The last live-set key, so eviction only runs when the neighbourhood
 -- actually changes (a map crossing), not every frame.
-local lastLiveKey = nil
+local lastLiveKey, lastMapId = nil, nil
+
+-- How far the player stands from the nearest edge of connected map `nb`, in
+-- world pixels. 0 on it, or with no player to measure from.
+local function distanceTo(nb, player)
+  if not (player and player.px and player.py) then return 0 end
+  local dx = math.max(nb.ox - player.px,
+                      player.px - (nb.ox + nb.map.def.width * 32), 0)
+  local dy = math.max(nb.oy - player.py,
+                      player.py - (nb.oy + nb.map.def.height * 32), 0)
+  return math.sqrt(dx * dx + dy * dy)
+end
 
 -- Request everything `state`'s frame wants and evict what it no longer
 -- does; returns the current map's terrain mesh (or nil while it builds)
@@ -717,16 +728,24 @@ function VoxelScene.prefetch(state)
   -- ChunkMesher retains so stepping into a house keeps the town warm)
   -- is evicted -- meshes released, analysis dropped -- so memory stays
   -- bounded by the neighbourhood instead of growing with every area
-  -- ever visited.
+  -- ever visited. RENDER DIST may leave far neighbours out of it.
   local liveKey = state.map.id
   local live = { [state.map.id] = true }
-  for _, nb in ipairs(state.neighbors or {}) do
-    live[nb.map.id] = true
-    liveKey = liveKey .. "|" .. nb.map.id
+  local wanted, distance = {}, {}
+  for i, nb in ipairs(state.neighbors or {}) do
+    distance[i] = distanceTo(nb, state.player)
+    wanted[i] = ViewBox.wants(state.map, nb, distance[i])
+    if wanted[i] then
+      live[nb.map.id] = true
+      liveKey = liveKey .. "|" .. nb.map.id
+    end
   end
   if liveKey ~= lastLiveKey then
-    lastLiveKey = liveKey
-    ChunkMesher.setLive(live)
+    -- With a limited range, a map walked away from is let go at once. Only a
+    -- warp (a door, FLY) keeps the place just left, for the way back.
+    local walked = ViewBox.range(state.map) and live[lastMapId]
+    lastLiveKey, lastMapId = liveKey, state.map.id
+    ChunkMesher.setLive(live, walked)
     -- RED++ bakes one atlas per map, so its animated copy is per map too
     -- and is bounded by the same neighbourhood
     TerrainAtlas.setLive(live)
@@ -774,7 +793,7 @@ function VoxelScene.prefetch(state)
   end
 
   local nbMesh, nbWater = {}, {}
-  local nearest, nearestD2 = nil, math.huge
+  local nearest, nearestD = nil, math.huge
   local front, frontScore = nil, -math.huge
   local player = state.player
   local facing = player and player.facing or nil
@@ -789,15 +808,7 @@ function VoxelScene.prefetch(state)
     local currentH = (state.map.def.height or 0) * 32
     local currentCx, currentCy = currentW * 0.5, currentH * 0.5
     for i, nb in ipairs(state.neighbors or {}) do
-      local x1, y1 = nb.ox, nb.oy
-      local x2 = x1 + nb.map.def.width * 32
-      local y2 = y1 + nb.map.def.height * 32
-      local dx = (player.px < x1 and x1 - player.px)
-                 or (player.px > x2 and player.px - x2) or 0
-      local dy = (player.py < y1 and y1 - player.py)
-                 or (player.py > y2 and player.py - y2) or 0
-      local d2 = dx * dx + dy * dy
-      if d2 < nearestD2 then nearest, nearestD2 = i, d2 end
+      if distance[i] < nearestD then nearest, nearestD = i, distance[i] end
 
       if fx ~= 0 or fy ~= 0 then
         local nx = nb.ox + nb.map.def.width * 16 - currentCx
@@ -812,26 +823,30 @@ function VoxelScene.prefetch(state)
   end
 
   for i, nb in ipairs(state.neighbors or {}) do
-    -- Every direct neighbour gets an immediate persistent-cache request.
-    -- Facing priority brings the likely border in first. A cache miss can be
-    -- queued, but the mesher scheduler will not cold-generate it while walking.
-    local cached = ChunkMesher.bodyCachedOnDisk(nb.map)
-    local warm = 0
-    if cached then
-      if i == front and frontScore > 0.20 then
-        warm = 6
-      elseif i == nearest then
-        warm = 4
-      else
+    -- false, not nil: the sun's signature counts these lists with #
+    nbMesh[i], nbWater[i] = false, false
+    if wanted[i] then
+      -- Every direct neighbour gets an immediate persistent-cache request.
+      -- Facing priority brings the likely border in first. A cache miss can be
+      -- queued, but the mesher scheduler will not cold-generate it while walking.
+      local cached = ChunkMesher.bodyCachedOnDisk(nb.map)
+      local warm = 0
+      if cached then
+        if i == front and frontScore > 0.20 then
+          warm = 6
+        elseif i == nearest then
+          warm = 4
+        else
+          warm = 2
+        end
+      elseif i == nearest and nearestD <= 32 then
         warm = 2
       end
-    elseif i == nearest and nearestD2 <= 32 * 32 then
-      warm = 2
-    end
-    ChunkMesher.request(nb.map, true, nil, false, warm)
-    nbMesh[i], nbWater[i] = ChunkMesher.pair(nb.map, true)
-    if not nbMesh[i] then
-      nbMesh[i], nbWater[i] = ChunkMesher.pair(nb.map, false)
+      ChunkMesher.request(nb.map, true, nil, false, warm)
+      nbMesh[i], nbWater[i] = ChunkMesher.pair(nb.map, true)
+      if not nbMesh[i] then
+        nbMesh[i], nbWater[i] = ChunkMesher.pair(nb.map, false)
+      end
     end
   end
   Voxel.ready = terrain ~= nil
@@ -1231,11 +1246,6 @@ local function shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
   -- and the sprite cards swap frames as it circles them, so a turn on the
   -- spot re-fits and redraws exactly like a camera move ("" outside 1ST)
   put(FirstPerson.signature())
-  -- and the window box, because WHICH neighbours went into the light is a
-  -- function of it (see ViewBox.signature): opening the row out brings a
-  -- map back inside the cut, and a sun map recorded without it would leave
-  -- that map standing in its own unlit shadow
-  put(ViewBox.signature())
   put(tostring(terrain))
   for i = 1, #nbMesh do put(tostring(nbMesh[i])) end
   for _, p in ipairs(posed) do
@@ -1272,7 +1282,7 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
   if not ShadowMap.begin(cx, cy, vw, vh) then return end
 
   ShadowMap.draw(terrain, atlasFor(state.map), nil)
-  -- The window box's coarse cut, here and at every neighbour loop below
+  -- The view's coarse cut, here and at every neighbour loop below
   -- (lib/ViewBox): a connected map lying entirely outside this frame's
   -- viewport has nothing inside it that could reach the picture, so it is
   -- not submitted at all. True for every map whenever there is no box,
@@ -1507,11 +1517,9 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
     cx, cy = eyes.cx, eyes.cy
   end
 
-  -- and the ORBIT RUNGS' own viewport (lib/ViewBox): the flat screen's
-  -- answer to the same question the diorama's box asks -- the map cut to
-  -- the window that frames it, so a tilted world reads as a model with
-  -- sides rather than a map running off every edge. Flat frames only: a
-  -- headset's cut is Diorama's above, and the two must never both be live.
+  -- and how much world this frame is about (lib/ViewBox): the neighbours
+  -- the camera can see, and RENDER DIST's cut. Flat frames only: a headset's
+  -- cut is Diorama's above, and the two must never both be live.
   --
   -- After the first-person block, so the box is centred on the camera
   -- actually in charge and opens out with a dive into a head rather than
@@ -1521,7 +1529,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- the eye does (both ask ViewBox.showsMap), so a map skipped out here is
   -- skipped out there and nothing is left casting a shadow it cannot own.
   if not eyes then
-    Voxel3D.cull = ViewBox.frame(cx, cy, vw, vh)
+    Voxel3D.cull = ViewBox.frame(state.map, cx, cy, vw, vh)
   else
     ViewBox.stop()
   end
@@ -1573,7 +1581,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
       Voxel3D.glass(true)
     end
   end)
-  -- the window box's coarse cut, exactly as the sun pass took it: the same
+  -- the view's coarse cut, exactly as the sun pass took it: the same
   -- test on the same maps, so the light and the eye can never disagree
   -- about which neighbours are in this frame (see ViewBox.showsMap)
   for i, nb in ipairs(state.neighbors or {}) do

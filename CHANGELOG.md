@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.2
+
+- RENDER DIST now saves memory. Pick FAR (the default, same as before), MEDIUM or SHORT. The shorter settings build connected maps only when you come near them and let them go when you leave, and the distance fades into the sky. Try SHORT if the game closes when you walk between areas.
+
 ## 1.20.1
 
 - Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.

@@ -25,7 +25,7 @@
 --
 -- So 3D WORLD is exactly the set FULL owns, which is why it needs no special
 -- case to disappear under FULL: every child filters itself out and the
--- category goes with them (see rows). PERFORMANCE is the three rows marked
+-- category goes with them (see rows). PERFORMANCE is the rows marked
 -- `full` for cost -- FOREST FX among them, on its own comment's reasoning
 -- ("`full` for the AA reason: additive shafts are fill rate"). BATTLES and VR
 -- are the two features that are not about the look at all.
@@ -71,15 +71,14 @@ end
 -- is honest rather than arbitrary.
 SettingsMenu.CATEGORIES = {
   { id = "world", label = "3D WORLD..",
-    help = "The diorama itself: how far the world bends, how much of it is "
-      .. "drawn, what the water does and what hour it is outdoors." },
+    help = "The diorama itself: how far the world bends, what the "
+      .. "water does and what hour it is outdoors." },
   { id = "battles", label = "BATTLES..",
     summary = function() return V.require("OverworldBattle").setting:valueLabel() end,
     help = "What a fight is drawn over, how it is framed, and how a ball is "
       .. "thrown." },
   { id = "perf", label = "PERFORMANCE..",
-    help = "What the look costs -- the three most expensive things in the "
-      .. "frame after the geometry itself." },
+    help = "What the look costs, in frame time and in memory." },
 }
 
 -- ------- help for the rows that are not settings

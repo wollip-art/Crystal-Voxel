@@ -313,11 +313,8 @@ local SHADER = [[
                               // 3 the staged fight's pillar
   uniform vec2 cullRect;      // the BOX's half-extents in x and z, which
                               // the round kinds have no use for. Two
-                              // numbers because the flat screen's box is
-                              // the WINDOW's own footprint and a window is
-                              // not square (lib/ViewBox); a headset's is,
-                              // and lib/Diorama sends the same half-size
-                              // twice.
+                              // numbers because a box need not be square;
+                              // lib/Diorama sends the same half-size twice.
 
   // 1 well inside the viewport, 0 outside it, and the rim in between --
   // which is a HARD edge for the box (its band is half a pixel wide, so
@@ -1351,7 +1348,7 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
         or { 0, 0, 0, 0 })
   -- and the viewport (see Voxel3D.cull), kind 0 when there is none --
   -- which is every frame that neither a headset's diorama (lib/Diorama)
-  -- nor an orbit rung's window box (lib/ViewBox) has cut
+  -- nor RENDER DIST (lib/ViewBox) has cut
   local cull = Voxel3D.cull
   pcall(sh.send, sh, "cullAt",
         cull and { cull.x, cull.y, cull.z } or { 0, 0, 0 })
@@ -1826,7 +1823,7 @@ function Voxel3D.draw(mesh, texture, model, pull, sunModel)
     -- the mirrored field flips x only, which leaves the same cells in view
     mesh:draw(sh, texture, p == 0 and Voxel3D.vp or nil, m,
               { x = Voxel3D.curveX or 0, z = Voxel3D.curveZ or 0,
-                k = Voxel3D.curveK or 0 })
+                k = Voxel3D.curveK or 0 }, Voxel3D.cull)
     return
   end
   love.graphics.draw(mesh)

@@ -1,10 +1,22 @@
--- RENDER DIST: how much of the map the orbit rungs bother to draw.
+-- RENDER DIST: how far the 3D world is built and drawn.
 --
--- lib/Diorama cuts a headset's model out of the world with a box the
--- player opens and closes with their hands. This is the same cut on the
--- flat screen, asked the other way round: not "how much world do I want to
--- be holding" but "how much world can this camera actually SEE" -- so that
--- nothing off screen is drawn, and nothing on screen is missing.
+-- Two questions, and this file answers both.
+--
+-- 1. HOW FAR OUT IS THE WORLD KEPT? The row's own answer, in steps from the
+--    player. FAR is every connected map the engine hands over, which is what
+--    the mode has always done. MEDIUM and SHORT build a connected map only
+--    once the player comes near it and free it when they walk away (see
+--    wants), and round the world off at that distance so the missing map is
+--    never a hole in the picture. Building less is the point: connected maps
+--    are most of the memory an outdoor area costs.
+--
+-- 2. WHICH OF THOSE MAPS CAN THIS CAMERA SEE? Asked at every setting: a map
+--    that lands wholly outside the ground the orbit camera frames is not
+--    drawn. That never changes the picture, so it has no rung of its own.
+--
+-- Rooms and caves have no connected maps to save and are never cut.
+--
+-- The rest of this header is about the second question.
 --
 -- THE FOOTPRINT IS NOT THE WINDOW. That is the whole difficulty, and the
 -- first cut of this file got it wrong: it took the flat game's own vw-by-vh
@@ -35,83 +47,52 @@
 -- south edge is walked back down the bottom ray by the tallest thing that
 -- can stand there; see lift().
 --
--- The CUT is still a rectangle (the shader's box kind), so what is stored
--- is the trapezoid's bounding rect: never narrower than the picture, so it
--- can never take a bite out of it. It is off-centre in z, because the
--- trapezoid is -- the box sits north of the view centre at every rung but
--- the top one.
+-- What is stored is the trapezoid's bounding rect: never narrower than the
+-- picture, so skipping a map outside it can never take a bite out of it.
 --
--- THE HORIZON IS WHY THERE IS A ROW AT ALL. Past about 63 degrees (exactly
--- atan(2*FOCAL), where the top of the frame lifts off the ground plane) the
--- trapezoid stops being finite: the camera can see to the horizon, and "all
--- the ground on screen" is an infinite answer. Something has to name a
--- distance, and that is what RENDER DIST names -- MAX_REACH view heights,
--- times the row's own multiplier. Below that pitch the row does nothing to
--- the picture at all, because the honest footprint is already smaller than
--- the reach; at 75 it is what decides where the world ends.
+-- THE HORIZON. Past about 63 degrees (exactly atan(2*FOCAL), where the top
+-- of the frame lifts off the ground plane) the trapezoid stops being finite,
+-- and MAX_REACH view heights stands in for "all the ground on screen".
 --
--- AND IT PAYS FOR ITSELF. A cut this file can describe in world pixels is
--- one VoxelScene can test a whole neighbour map against BEFORE drawing it
--- -- see shows() -- so a connected map that lands entirely outside the box
--- costs no terrain mesh, no water, no grass, no flowers and no shadow
--- pass. Most of the win is at the HIGH rungs, where the camera is nearly
--- overhead and the footprint is barely bigger than the window; at 75 it
--- sees half the region and skips almost nothing, which is the truth about
--- that rung rather than a shortcoming of the test.
---
--- WHAT IT DOES NOT TOUCH. The free-roam rungs (1ST and 3RD): the player is
--- standing IN the world there, and a box around a walking eye is a
--- fog-of-war circle rather than a model on a table. The rung tween into
--- them opens the box out with the blend rather than dropping it on a
--- frame, so diving into a head does not pop the sides away. A headset's
--- frame is not touched either -- lib/Diorama owns the cut there, and VR's
--- STANDARD rungs are a tabletop already.
+-- The free-roam rungs (1ST and 3RD) skip this test: the player is standing
+-- IN the world there and may look any way. RENDER DIST applies to them.
 
 -- the mod namespace (see main.lua): V.require loads a sibling module
 local V = ...
 
 local ModSetting = V.require("ModSetting")
+local Map = require("src.world.Map")
 
 local ViewBox = {}
 
 ViewBox.KEY = "viewbox"
--- RENDER DIST rather than a V- name like the rows either side of it: what
--- the player is choosing is HOW MUCH WORLD gets drawn, which is the thing
--- every game with this row calls a render distance. The mode read -- the
--- slab with sides -- is what that buys, not what the row is asking.
 ViewBox.LABEL = "RENDER DIST"
 
--- The ladder, as a multiplier on the footprint the camera actually frames.
--- Rung 0 is FIT and it is the default, and FIT means exactly that: the
--- ground on screen and no more. It cannot open a gap -- 1.0 times the
--- honest answer is the honest answer -- so the only thing the wider rungs
--- buy below the horizon pitch is margin around a cut nobody can see.
---
--- Where they DO decide the picture is at 75, and at the tween rungs either
--- side of it, where the footprint is infinite and MAX_REACH below stands in
--- for it: there the ladder is a real render distance and FIT is the closest
--- horizon of the four.
---
--- Geometric rather than even, for the reason WorldCurve's ladder is: what
--- the player sees change between two rungs is the AREA inside the box, and
--- that goes as the square -- even steps bunch the whole ladder at the
--- near end.
---
--- The last rung is 0, which is no cut at all. It sits at the TOP because
--- "everything" is where the ladder is going: FIT, wider, wider, wider,
--- all of it.
-ViewBox.FRACS = { 1.0, 1.5, 2.25, 3.5, 0 }
-
+-- FAR is stored as 0 because that is what the row's old default (FIT) was.
+-- The old wider rungs (1-4) kept every map too, and an unknown value reads
+-- as the first rung, so they all land on FAR.
 ViewBox.setting = ModSetting.new(ViewBox.KEY, ViewBox.LABEL,
-                                 { 0, 1, 2, 3, 4 },
-                                 { "FIT", "WIDE", "WIDER", "WIDEST", "OFF" })
+                                 { 0, "medium", "short" },
+                                 { "FAR", "MEDIUM", "SHORT" })
+
+-- World pixels from the player to where the world ends; 16 to a step.
+ViewBox.RANGE = { medium = 480, short = 320 }
+-- The last stretch of it, over which the world fades into the sky.
+ViewBox.FADE = 64
+-- The scene shader's upright cylinder (Voxel3D.dioramaCull): no lid, so the
+-- cut never takes the top off a tree.
+ViewBox.ROUND = 3
+-- A connected map is asked for this much before its edge comes into range,
+-- so it has time to build, and let go this much after that, so pacing back
+-- and forth over the line does not build it again and again.
+ViewBox.LEAD = 128
+ViewBox.LINGER = 96
 
 -- How far the world may reach when the camera can see the HORIZON and the
 -- honest footprint is infinite, in view heights. Generous on purpose: this
 -- is a backstop for an unbounded answer, not a curtain to draw across the
 -- middle distance, and it wants to land well past the edge of the loaded
--- neighbourhood so the world runs out before the cut does. Multiplied by
--- the row, so a player who can see the seam can push it away.
+-- neighbourhood so the world runs out before the cut does.
 ViewBox.MAX_REACH = 6
 
 -- ------- the geometry standing on the ground it frames
@@ -121,13 +102,8 @@ ViewBox.MAX_REACH = 6
 -- tall, and a point that high up on the BOTTOM edge's own ray sits south of
 -- where that ray lands -- nearer the eye, because the ray is coming down. So
 -- the bottom of the screen is full of things whose feet are outside the
--- ground trapezoid, and a box cut to the trapezoid alone takes them away
--- whole: the shader cuts a fragment by the column it stands in (Voxel3D's
--- dioramaCull is unbounded upward, deliberately, so a cut never takes the
--- tops off trees), so a tree one pixel south of the edge loses its whole
--- height at once. That is a bite along the bottom of the picture -- a row of
--- trees cut through by the frame's own edge, with the ground behind them
--- showing.
+-- ground trapezoid, and a map judged by the trapezoid alone would take a
+-- row of trees away with it, with the sky showing where they stood.
 --
 -- HEIGHT is the tallest thing standing on that ground, and it is the sun
 -- pass's own figure for the same reason it needs one: how far outside the
@@ -136,12 +112,7 @@ ViewBox.MAX_REACH = 6
 -- frustum is retuned; they answer to the same world either way.
 ViewBox.HEIGHT = 160
 
--- And a tile of slack on top, at every pitch. The cut's south edge would
--- otherwise land on the frame's own bottom row at the rungs where the term
--- below is zero, which is a hard edge (see FADE_FRAC) balanced on the
--- pixel it is drawn at -- a supersampled frame (lib/AntiAlias) resolves
--- half of it. One tile is cheap and no cut this file makes should be
--- decided by a rounding.
+-- And a tile of slack on top, so no map is dropped over a rounding.
 ViewBox.SOUTH_PAD = 16
 
 -- How much further south than the ground it lands on the bottom edge of the
@@ -171,31 +142,39 @@ function ViewBox.lift(a)
   return ViewBox.HEIGHT * rise
 end
 
--- The rim under V-CURVE, as a fraction of the shorter half-extent, and for
--- the reason Diorama.FADE_FRAC exists: a bent world has no straight sides,
--- so a hard edge across one is a lie about what is being looked at. Flat,
--- the box keeps its hard edge -- that IS the sides.
-ViewBox.FADE_FRAC = 0.16
-
 -- How far outside the box a map may still have geometry inside it: the
 -- border ring ChunkMesher meshes around a body (RING = 3 blocks of 32
 -- world pixels), which is the one thing a map draws beyond its own
--- rectangle. A neighbour kept by this margin that turns out to be entirely
--- outside is drawn and then cut per fragment, which is what would have
--- happened without the test -- the margin can only cost a draw, never a
--- hole.
+-- rectangle. The margin can only cost a draw, never a hole.
 ViewBox.PAD = 96
 
-function ViewBox.level()
-  return ViewBox.setting:get() or 0
+-- ------- how far out the world is kept
+--
+-- The range in force on `map`, in world pixels, or nil for "all of it".
+function ViewBox.range(map)
+  local range = ViewBox.RANGE[ViewBox.setting:get()]
+  if not (range and map and map.def and Map.isOutdoor(map.def)) then
+    return nil
+  end
+  return range
 end
 
--- The multiplier in force, or nil for OFF -- which is also every caller's
--- "there is no cut this frame" answer.
-function ViewBox.frac()
-  local f = ViewBox.FRACS[ViewBox.level() + 1]
-  if not f or f <= 0 then return nil end
-  return f
+-- Connected maps that are out of range, by id. VoxelScene.prefetch asks
+-- wants() about every neighbour every frame; the draw loops read the answer
+-- back through showsMap.
+local away = {}
+local lastRange = nil
+
+-- Whether connected map `nb` should be built (and stay built) with the
+-- player `distance` world pixels from its nearest edge.
+function ViewBox.wants(map, nb, distance)
+  local id, range = nb.map.id, ViewBox.range(map)
+  -- a new setting takes hold at once, with nothing lingering from the last
+  if range ~= lastRange then away, lastRange = {}, range end
+  local limit = range and range + ViewBox.LEAD
+                        + (away[id] == false and ViewBox.LINGER or 0)
+  away[id] = limit ~= nil and distance > limit
+  return not away[id]
 end
 
 -- Whether this rung is one the box is about: an ORBIT rung, which is every
@@ -210,20 +189,9 @@ function ViewBox.appliesTo(level)
   return ok and applies or false
 end
 
--- ------- what the live frame is
---
--- Set by VoxelScene for the length of one flat frame and cleared with it,
--- exactly as Diorama's is for a headset's. Nothing else writes it, and
--- every reader -- the shader uniforms, the neighbour skip -- hangs off this
--- one field being nil or not.
-ViewBox.cull = nil        -- { x, y, z, r, rx, rz, invFade, kind }
-
-local function curved()
-  local ok, on = pcall(function()
-    return V.require("WorldCurve").active()
-  end)
-  return ok and on or false
-end
+-- The ground the live flat frame can see, or nil when it is not limited.
+-- Set by VoxelScene for the length of one flat frame and cleared with it.
+local footprint = nil     -- { x, z, rx, rz }
 
 -- How far out of the orbit and into a walking head the rung tween has got,
 -- 0..1. The box opens out by one over what is LEFT of the orbit, so it has
@@ -301,62 +269,43 @@ function ViewBox.footprint(a, vw, vh, reach)
          halfW * ca / D                   -- and the widest row is the far one
 end
 
--- Open the frame's cut: the bounding rectangle of the ground this camera
--- frames, times the row's multiplier. Returns the cut, or nil when this
--- frame has none -- which is the row at OFF, a rung the box is not about,
--- and a camera that has finished its dive into a head.
-function ViewBox.frame(cx, cy, vw, vh, level)
-  ViewBox.cull = nil
-  local frac = ViewBox.frac()
-  if not (frac and ViewBox.appliesTo(level)) then return nil end
-  local left = orbitLeft()
-  if left <= 0.001 then return nil end
-  frac = frac / left
-  local Voxel = V.require("VoxelState")
-  local angle = Voxel.angle or 0
-  local north, south, side = ViewBox.footprint(
-    angle, vw, vh, ViewBox.MAX_REACH * (vh or 288))
-  -- the ground the bottom edge lands on is not the southernmost thing under
-  -- it: what STANDS there reaches into the frame from further south (see
-  -- lift). Added before the row's multiplier, so FIT carries it too -- it is
-  -- a correction to the honest answer, not margin around it.
-  south = south + ViewBox.lift(angle) + ViewBox.SOUTH_PAD
-  north, south, side = north * frac, south * frac, side * frac
-  -- The rectangle around it. Off-centre in z, because the trapezoid is:
-  -- the camera looks NORTH from south of its focus, so there is far more
-  -- picture ahead of the view centre than behind it -- at 35 degrees
-  -- roughly twice as much, at 75 the whole frame.
-  --
-  -- The same floor Diorama.radius keeps: a box smaller than a couple of
-  -- tiles is not a viewport, it is a hole the player is standing in.
-  local rx = math.max(24, side)
-  local rz = math.max(24, (north + south) * 0.5)
-  local bent = curved()
-  local fade = bent and math.max(1, math.min(rx, rz) * ViewBox.FADE_FRAC) or 0
-  ViewBox.cull = {
-    x = cx, y = 0, z = cy - (north - south) * 0.5,
-    -- `r` is what the ball and the pillar kinds are sized by and the box
-    -- is not; carried so the cut table has one shape whoever made it
-    r = math.max(rx, rz), rx = rx, rz = rz,
-    -- a zero band is a hard edge: half a pixel of ramp, which is one pixel
-    -- of antialiasing rather than a stair (Diorama says the same)
-    invFade = 1 / math.max(fade, 0.5),
-    kind = (function() local ok,d=pcall(V.require,"Diorama"); return (ok and d and d.BOX) or "box" end)(),
-  }
-  return ViewBox.cull
+-- Open a flat frame on `map` about the view centre. Returns the cut for the
+-- scene shader (see Voxel3D.cull): a round one at RENDER DIST's range, or nil
+-- when the row leaves the world whole.
+function ViewBox.frame(map, cx, cy, vw, vh, level)
+  footprint = nil
+  local left = ViewBox.appliesTo(level) and orbitLeft() or 0
+  if left > 0.001 then
+    local angle = V.require("VoxelState").angle or 0
+    local north, south, side = ViewBox.footprint(
+      angle, vw, vh, ViewBox.MAX_REACH * (vh or 288))
+    -- the ground the bottom edge lands on is not the southernmost thing
+    -- under it: what STANDS there reaches into the frame from further south
+    -- (see lift)
+    south = south + ViewBox.lift(angle) + ViewBox.SOUTH_PAD
+    north, south, side = north / left, south / left, side / left
+    -- Off-centre in z, because the trapezoid is: the camera looks NORTH from
+    -- south of its focus, so there is far more picture ahead of the view
+    -- centre than behind it.
+    footprint = { x = cx, z = cy - (north - south) * 0.5,
+                  rx = math.max(24, side),
+                  rz = math.max(24, (north + south) * 0.5) }
+  end
+  local range = ViewBox.range(map)
+  if not range then return nil end
+  return { x = cx, y = 0, z = cy, r = range, invFade = 1 / ViewBox.FADE,
+           kind = ViewBox.ROUND }
 end
 
 function ViewBox.stop()
-  ViewBox.cull = nil
+  footprint = nil
 end
 
--- ------- the coarse half of the cut
---
 -- Whether anything inside the world-pixel rectangle (x0, z0)-(x1, z1) can
--- be inside this frame's box. True whenever there is no box, so a caller
+-- be on screen this frame. True whenever there is no footprint, so a caller
 -- may guard every draw with it unconditionally.
 function ViewBox.shows(x0, z0, x1, z1)
-  local c = ViewBox.cull
+  local c = footprint
   if not c then return true end
   local pad = ViewBox.PAD
   return x0 - pad <= c.x + c.rx and x1 + pad >= c.x - c.rx
@@ -365,29 +314,14 @@ end
 
 -- The same question about a connected neighbour, in the shape VoxelScene
 -- keeps them: { map, ox, oy } with the offset in world pixels and the map's
--- own size in blocks of 32 (the shape prefetch's masks are built from).
+-- own size in blocks of 32 (the shape prefetch's masks are built from). A
+-- map out of RENDER DIST's range is never shown.
 function ViewBox.showsMap(nb)
   if not (nb and nb.map and nb.map.def) then return true end
+  if away[nb.map.id] then return false end
   return ViewBox.shows(nb.ox or 0, nb.oy or 0,
                        (nb.ox or 0) + (nb.map.def.width or 0) * 32,
                        (nb.oy or 0) + (nb.map.def.height or 0) * 32)
-end
-
--- What the shadow pass has to notice: WHICH neighbours it drew is now a
--- function of the row, and the row is the one input to that the sun's own
--- signature does not already carry (the centre, the view size and the
--- rung are all in it). Widening the box brings a neighbour back into the
--- light's frustum, and a map recorded without it must be redrawn.
-function ViewBox.signature()
-  return ViewBox.frac() or 0
-end
-
-function ViewBox.row()
-  return ViewBox.setting:row()
-end
-
-function ViewBox.sync(value)
-  ViewBox.setting:sync(value)
 end
 
 return ViewBox

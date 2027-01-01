@@ -651,11 +651,6 @@ applyFull = function(level)
   -- the horizon flat. The curve bends the world away from a walking player,
   -- which fights a fixed diorama framing
   WorldCurve.setting:setIndex(1, Game)
-  -- and the world cut to the window it is framed in (lib/ViewBox). FULL is
-  -- the model-on-a-table read and the sides are most of what makes it one:
-  -- a slab of Kanto with edges, rather than a map whose corners happen to
-  -- fall off the frame.
-  ViewBox.setting:setIndex(1, Game)
   -- and the water reflecting everything it can: FULL is the diorama at its
   -- most photographed, and a lake with the sky and the shoreline in it is
   -- most of what makes the model read as being outdoors
@@ -752,10 +747,6 @@ local SETTINGS = {
     "Bends the world down over the horizon, until a town sits on top of its "
     .. "own little planet.",
     cat = "world" },
-  { ViewBox.setting,
-    "How far out the camera bothers to draw, which only changes the picture "
-    .. "above about 63 degrees where the horizon comes into view.",
-    cat = "world" },
   { Water.setting,
     "Reflections on water: SKY is the sun, moon and sky alone, and FULL "
     .. "adds the shoreline and trees behind it.",
@@ -800,7 +791,7 @@ local SETTINGS = {
 
   -- ------- PERFORMANCE -- what the look COSTS, which is a different question
   --
-  -- All three are `full`, and all three for the same reason: FULL is a preset
+  -- All of these are `full`, and all for the same reason: FULL is a preset
   -- for the diorama, not a licence to spend whatever the machine it happens
   -- to be running on has got. The player decides what their hardware can
   -- carry, from inside FULL like anywhere else.
@@ -817,6 +808,13 @@ local SETTINGS = {
   { Shadows.setting,
     "Real cast shadows from the sun, and the first thing to switch off on a "
     .. "phone or an old machine.",
+    cat = "perf", full = true },
+  -- `full` for the same reason again: how many maps are held is a question
+  -- about the machine's memory, and FULL must not undo the answer.
+  { ViewBox.setting,
+    "How far the outdoor world is built and drawn. SHORT and MEDIUM use less "
+    .. "memory, so pick one if the game closes when you walk between areas. "
+    .. "FAR builds every nearby map.",
     cat = "perf", full = true },
   -- Marked `full` for the opposite reason the battle rows are: this is not a
   -- knob on the look at all, it is what the look COSTS.
