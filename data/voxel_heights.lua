@@ -3357,6 +3357,20 @@ return {
         slab = 0, frontEave = 0 },
     },
     TILESET_LIGHTHOUSE = {
+      -- tools/lighthouse.py: the planters along the walls, the low one under
+      -- the windows, and the keeper's table in the lighthouse's own blues
+      { id = "lighthouse_planter", vox = "lighthouse_planter", ground = 46,
+        tiles = { { 90, 91 }, { 76, 77 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "lighthouse_planter_low", vox = "lighthouse_planter_low", ground = 46,
+        tiles = { { 78, 78 }, { 76, 77 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
+      { id = "ship_dining_s_p1", vox = "ship_dining_s_p1", maps = { "OLIVINE_LIGHTHOUSE_6F" },
+        tiles = { { 9, 10, 10, 12 }, { 25, 26, 44, 28 }, { 25, 64, 65, 28 }, { 25, 80, 81, 28 }, { 20, 130, 130, 53 }, { 11, 128, 129, 11 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- <furniture> preview8s: models folded from the tile art (furn.py)
       { id = "ship_dining", vox = "ship_dining",
         tiles = { { 9, 10, 10, 12 }, { 25, 26, 44, 28 }, { 25, 64, 65, 28 }, { 25, 80, 81, 28 }, { 25, 44, 26, 28 }, { 25, 44, 44, 28 }, { 25, 64, 65, 28 }, { 25, 80, 81, 28 }, { 20, 130, 130, 53 }, { 11, 128, 129, 11 } },
