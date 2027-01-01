@@ -1,7 +1,7 @@
 {
   "id": "CRYSTAL_VOXEL",
   "name": "Crystal Voxel",
-  "version": "1.20.3",
+  "version": "1.21.0",
   "api": 2,
   "github": "wollip-art/Crystal-Voxel",
   "entry": "main.lua",
