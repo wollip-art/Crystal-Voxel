@@ -9,6 +9,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Rock and boulders in dark caves have the colours of their tiles instead of darker ones.
 - The walls of Diglett's Cave follow their tile art: two rows of rounded stones, one stepped back above the other, the way Victory Road's cliffs are made. The same goes for the other caves with one floor: Mt. Moon, Rock Tunnel B1F, Dragon's Den 1F, Blaine's gym on the Seafoam Islands, Silver Cave's item rooms and three of the Whirl Islands.
 - In Red, Blue and Yellow, Diglett's Cave has the same two rows, and the rocks in Mt. Moon 1F and Rock Tunnel are solid instead of hollow on top.
+- The waterfalls' own tile art runs down between the white streaks, in the same steps and at the same pace as in 2D.
 
 ## 1.20.2
 
