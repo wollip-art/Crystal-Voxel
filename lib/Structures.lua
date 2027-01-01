@@ -68,7 +68,7 @@ local RING = 12
 -- beside buildCylinders because forMap's grid resolve reads it too.)
 -- iPad patch: chosen on the 3D BORDER setting (4, 8 or 12 tiles; 8 by
 -- default) rather than fixed at 4 -- a portrait window sees much further
--- past the map edge, and the black backdrop (lib/VoidBackdrop) starts where
+-- past the map edge, and the country beyond (lib/Horizon) starts where
 -- this band ends. Always a multiple of 4, as the canopy scan below
 -- requires, and never past RING. Read once, on the first map built, and
 -- held for the session: a change takes effect after a full restart.
@@ -173,7 +173,7 @@ end
 
 -- The analysed/meshed ring in tiles: the classic 12, or wider when the
 -- 3D BORDER setting asks for a deeper band than that (the EXPERIMENTAL rungs).
--- ChunkMesher and VoidBackdrop read the same answer.
+-- ChunkMesher and Horizon read the same answer.
 function Structures.ringTiles()
   return math.max(12, Structures.roundRing())
 end
@@ -364,7 +364,10 @@ function Structures.forMap(map)
     -- every house and lab stood on. Past the room there is now nothing at
     -- all, so the scene's black void shows (VoxelScene.skyFor). A cave's
     -- border is rock, not black, so Mt. Moon keeps its rock all round.
-    if indoorVoid and void and void[t] then return nil end
+    -- Nor is there any floor in the air round the Tin Tower's roof.
+    if (indoorVoid or map.id == "TIN_TOWER_ROOF") and void and void[t] then
+      return nil
+    end
     return t
   end
   local shapeAt, tileAt, ringKeep = {}, {}, {}

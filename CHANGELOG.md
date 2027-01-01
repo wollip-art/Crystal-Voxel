@@ -2,12 +2,20 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
-## Unreleased
+## 1.21.4
 
 - ROTATE CAM is now on by default: the right stick turns the map around you, and clicking it swings back to north. If you already chose ON or OFF, your choice is kept. A control you have bound to the right stick or its click keeps working instead of the camera.
-- Weather outdoors: rain with splashes and a grey sky, fog with drifting mist, and leaves on the wind (red in Ecruteak, petals in Cherrygrove). On AUTO it changes every eight minutes and differs by area: the Lake of Rage is mostly rainy, Lavender Town often foggy, and forest routes see the most leaves. Rooms, caves and battles have none.
+- The world no longer ends. Past the edge of every outdoor map the sea, the forest or the cliffs around it carry on to the horizon and fade into the sky, whichever way you turn the camera. Cinnabar, Cianwood and Olivine stand in open sea, Mt. Moon's cliffs rise into mountains, and the roof of the Tin Tower looks down on the forest round Ecruteak.
+- RENDER DIST on MEDIUM and SHORT fades far maps into the same country instead of into empty sky.
+- The backgrounds of 3D battles outdoors carry on past the map's edge too.
+- The sea has no pale line where the map's own water stops.
+- The sky is new. It goes all the way round you, so turning the camera looks around it instead of dragging it along: clouds drift past, the sun and moon keep their place, and at night there are twinkling stars, the Milky Way and now and then a shooting star.
+- Sunrise and sunset are warm towards the sun and violet on the other side of the sky, clouds catch the colour of the hour, and the sun sinks behind the treetops instead of blinking out.
+- The moon is round, with craters, and the same moon shows in the water.
+- The far pine ridges turn at the same speed as the sky.
+- Weather outdoors: rain with splashes, fog with drifting mist, and leaves on the wind (red in Ecruteak, petals in Cherrygrove). In rain and fog the whole sky clouds over, the sun and moon go behind it and the light turns flat. On AUTO it changes every eight minutes and differs by area: the Lake of Rage is mostly rainy, Lavender Town often foggy, and forest routes see the most leaves. Rooms, caves and battles have none.
 - Gusts of wind pass over the land now and then: trees lean, tall grass bends and flowers dance, then it goes still again.
-- The new WEATHER row picks one: AUTO, RAIN, FOG, LEAVES, WIND (a breeze under a clear sky) or OFF. OFF looks and runs exactly as before.
+- The new WEATHER row picks one: AUTO, RAIN, FOG, LEAVES, WIND (a breeze under a clear sky) or OFF. With OFF the sky is clear and the air is still.
 - The light is more dramatic. Sunlit ground is warm and shadows are deep and blue, and walls, roofs, trees and cliffs are darker on the side turned away from the sun, wherever the sun is and however you turn the camera.
 - Dawn and dusk have long shadows and a low gold sun. They used to have no shadows at all.
 - At night the moon throws cool light with darker shadows, and up to four nearby doorways cast wider pools of warm light instead of two.
@@ -25,12 +33,6 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - On the Fast Ship, the red cabin doors stand in the wall, and the cabin computer and the captain's chair are modelled.
 - The potted palms underground are palms in brown pots instead of green balls.
 - Terrain meshes rebuild once after upgrading.
-## Next release
-
-- The sky is new. It goes all the way round you, so turning the camera looks around it instead of dragging it along: clouds drift past, the sun and moon keep their place, and at night there are twinkling stars, the Milky Way and now and then a shooting star.
-- Sunrise and sunset are warm towards the sun and violet on the other side of the sky, clouds catch the colour of the hour, and the sun sinks behind the treetops instead of blinking out.
-- The moon is round, with craters, and the same moon shows in the water.
-- The far pine ridges turn at the same speed as the sky.
 
 ## 1.21.3
 

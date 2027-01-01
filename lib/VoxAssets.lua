@@ -667,6 +667,56 @@ function VoxAssets.mesh(name)
 end
 
 -- A mesh of some of a model's voxels, around (cx, cy, cz).
+-- The model at a fraction of its resolution, for copies far away: every
+-- `f` x `f` x `f` voxels become one, in the colour most of them have, where
+-- at least a third are filled. Returns its quads and its size in big voxels.
+function VoxAssets.coarse(name, f)
+  local model = VoxAssets.load(name)
+  if not model then return nil end
+  local rows = VoxAssets.paletteRows()
+  local hit = model.coarse
+  if hit and hit.rows == rows and hit.f == f then return hit.quads, hit end
+  local buf = readFile(name)
+  local source = buf and MagicaVoxel.parse(buf)
+  if not source then return nil end
+  local sx, sy = math.ceil(source.sx / f), math.ceil(source.sy / f)
+  local sz = math.ceil(source.sz / f)
+  local solid, cells = {}, {}
+  -- only a shell may be stored, so what it encloses counts as filled: walk
+  -- each column between its lowest and highest voxel
+  local low, high, colour = {}, {}, {}
+  for _, v in ipairs(source.voxels) do
+    local c = v.y * source.sx + v.x
+    if not low[c] or v.z < low[c] then low[c] = v.z end
+    if not high[c] or v.z > high[c] then high[c] = v.z end
+    local k = (math.floor(v.z / f) * sy + math.floor(v.y / f)) * sx
+              + math.floor(v.x / f)
+    colour[k] = colour[k] or {}
+    colour[k][v.c] = (colour[k][v.c] or 0) + 1
+  end
+  for c, z0 in pairs(low) do
+    local x, y = math.floor(c % source.sx / f), math.floor(math.floor(c / source.sx) / f)
+    for z = z0, high[c] do
+      local k = (math.floor(z / f) * sy + y) * sx + x
+      solid[k] = (solid[k] or 0) + 1
+    end
+  end
+  for k, n in pairs(solid) do
+    if n >= f * f * f / 3 and colour[k] then
+      local best, most
+      for c, m in pairs(colour[k]) do
+        if not most or m > most or (m == most and c < best) then best, most = c, m end
+      end
+      cells[#cells + 1] = { x = k % sx, y = math.floor(k / sx) % sy,
+                            z = math.floor(k / sx / sy), c = best }
+    end
+  end
+  local quads = MagicaVoxel.quads({ sx = sx, sy = sy, sz = sz, voxels = cells },
+                                  Voxel3D.FACE_SHADE, model.row, rows)
+  model.coarse = { rows = rows, f = f, quads = quads, sx = sx, sy = sy, sz = sz }
+  return quads, model.coarse
+end
+
 local function cutMesh(model, source, voxels, rows, cx, cy, cz)
   local quads = MagicaVoxel.quads({ sx = source.sx, sy = source.sy,
                                     sz = source.sz, voxels = voxels },

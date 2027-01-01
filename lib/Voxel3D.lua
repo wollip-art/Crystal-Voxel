@@ -127,7 +127,8 @@ local SHADER = [[
   uniform float pull;
   uniform float grassRoot;   // pull a blade gives up per pixel of height
   uniform vec3 curve;         // xy = the focus in world XZ, z = k; 0 = off
-  uniform vec4 fogInfo;       // density, start, heightK; density 0 = clear
+  uniform vec4 fogInfo;       // density, start, heightK, share of its own
+                              // colour a far surface keeps; density 0 = clear
   uniform vec4 movingLight; // daylight, dusk, slow wind phase, reserved
   uniform vec4 doorLights;
   uniform vec4 doorLightsFar; // the third and fourth nearest
@@ -294,7 +295,7 @@ local SHADER = [[
     if (fogInfo.x > 0.0) {
       float fogRun = max(0.0, length(w.xyz - eye) - fogInfo.y);
       vFog = (1.0 - exp(-fogInfo.x * fogRun))
-             * exp(-max(w.y, 0.0) * fogInfo.z);
+             * exp(-max(w.y, 0.0) * fogInfo.z) * (1.0 - fogInfo.w);
     }
 #ifdef VOXEL_CULL
     // THE DIORAMA'S VIEWPORT (see lib/Diorama) is measured per FRAGMENT,
@@ -1398,9 +1399,12 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   pcall(sh.send, sh, "fireflyNight", Voxel3D.fireflyNight or 0)
   -- and the map's haze (see Voxel3D.fog), density 0 when there is none
   local fog = Voxel3D.fog
+  -- distance haze (lib/Horizon) wears the sky's colour at the horizon, which
+  -- is only settled once this frame's camera is
+  if fog and fog.sky then fog.color = Sky.haze() end
   pcall(sh.send, sh, "fogColor", (fog and fog.color) or { 0, 0, 0 })
   pcall(sh.send, sh, "fogInfo", fog and
-        { fog.density or 0, fog.start or 0, fog.heightK or 0, 0 }
+        { fog.density or 0, fog.start or 0, fog.heightK or 0, fog.keep or 0 }
         or { 0, 0, 0, 0 })
   -- and the viewport (see Voxel3D.cull), kind 0 when there is none --
   -- which is every frame that neither a headset's diorama (lib/Diorama)
@@ -1671,6 +1675,19 @@ end
 -- shader and an ordinary terrain draw before they start moving canvases.
 function Voxel3D.depthReadable()
   return (active and held and held.depth) and true or false
+end
+
+-- Run `draw` with the viewport's cut lifted: the country round the maps
+-- (lib/Horizon) is what shows where RENDER DIST has faded a map out.
+function Voxel3D.whole(draw)
+  local cut, sh = Voxel3D.cull, activeShader
+  if not (cut and sh) then return draw() end
+  Voxel3D.cull = nil
+  pcall(sh.send, sh, "cullShape", { 0, 0, 0 })
+  local ok, err = pcall(draw)
+  Voxel3D.cull = cut
+  pcall(sh.send, sh, "cullShape", { cut.r, cut.invFade, cut.kind })
+  if not ok then error(err, 0) end
 end
 
 -- Whether what is drawn next carries the voxel wireframe. false for the

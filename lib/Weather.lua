@@ -188,14 +188,39 @@ function Weather.applyLight(w, Voxel3D)
   Voxel3D.SHADOW_ALPHA = Voxel3D.SHADOW_ALPHA * (1 - 0.6 * c)
 end
 
+-- and the contrast LIGHTING puts on top (Lighting.frame's answer, or nil):
+-- with the sun behind cloud no wall has a bright side and no low gold light.
+function Weather.softenLight(w, light)
+  local c = w.cloud
+  if c <= 0 or not light then return end
+  light.dir[4] = light.dir[4] * (1 - 0.6 * c)
+  light.flare = light.flare * (1 - c)
+  for i = 1, 3 do
+    light.key[i] = light.key[i] + (1 - light.key[i]) * 0.7 * c
+    light.shade[i] = light.shade[i] + (1 - light.shade[i]) * 0.5 * c
+  end
+end
+
 -- The haze, in the shape Voxel3D.fog takes, or nil. `span` is how far the eye
 -- stands from what it looks at, so the same share of the picture goes soft at
--- every zoom.
-function Weather.haze(w, span)
+-- every zoom. `distance` is the clear day's own haze (Horizon.fog) or nil:
+-- the weather closes in from that and keeps its colour, the sky's at the
+-- horizon, which is grey by then. So the far country, the sea and the sky
+-- still meet without a seam.
+function Weather.haze(w, span, distance)
   local thick = math.max(w.fog, w.rain * 0.3)
-  if thick <= 0 then return nil end
-  return { color = shade(HAZE, 1, w.light), density = 1.5 * thick / span,
-           start = span * 0.82, heightK = 0.006 }
+  if thick <= 0 then return distance end
+  local density, start = 1.5 * thick / span, span * 0.82
+  if not distance then
+    return { color = shade(HAZE, 1, w.light), density = density,
+             start = start, heightK = 0.006, sea = true }
+  end
+  local t = math.min(1, thick / 0.3)
+  local function ease(a, b) return a + (b - a) * t end
+  return { density = ease(distance.density, density),
+           start = ease(distance.start, start),
+           heightK = ease(distance.heightK, 0.006),
+           keep = ease(distance.keep, 0), sky = true }
 end
 
 -- Lay the cloud over the sky, first thing inside the scene pass: nothing but

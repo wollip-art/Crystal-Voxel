@@ -456,6 +456,8 @@ precision highp float;
 #endif
 uniform mat4 vp;
 uniform vec3 eye;
+uniform vec4 seaFog;         // distance haze: its colour, and its density
+uniform float seaFogStart;   // and how far from the eye it begins
 uniform vec2 screen;         // the canvas, in pixels
 uniform float cell;          // one diorama pixel, in canvas pixels
 uniform float pxAngle;       // radians of view one screen pixel subtends
@@ -502,8 +504,6 @@ uniform float sunDark;
 uniform float sunBias;
 uniform vec2 sunTexel;
 uniform vec3 dayTint;
-uniform vec3 fogColor;       // the haze, as the scene shader has it
-uniform vec4 fogInfo;        // density, start, heightK; density 0 = clear
 @LIGHTING@
 
 // the frame as it stood before the water went down, and its depth. The
@@ -1135,10 +1135,6 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
 #ifdef VOXEL_GRID
   rgb *= 1.0 - gridDark * columnSeam(hit, sheet, axis);
 #endif
-  if (fogInfo.x > 0.0) {
-    float fogRun = max(0.0, length(sheet - eye) - fogInfo.y);
-    rgb = mix(rgb, fogColor, 1.0 - exp(-fogInfo.x * fogRun));
-  }
   // and the diorama's rim, over the finished surface. Per FRAGMENT here,
   // where the scene shader answers per vertex: this stage already carries
   // the world position it marched with, so the exact answer is free --
@@ -1146,6 +1142,11 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
   float cull = dioramaCull(vec3(vBent.x, vBent.y + bendDrop(vBent.xz),
                                 vBent.z));
   if (cull <= 0.0) discard;
+  // the same haze the scene shader lays over the land (see Voxel3D.fog)
+  if (seaFog.w > 0.0) {
+    float run = max(0.0, length(vBent - eye) - seaFogStart);
+    rgb = mix(rgb, seaFog.rgb, 1.0 - exp(-seaFog.w * run));
+  }
   return vec4(rgb, cull) * color;
 }
 #endif
@@ -1318,6 +1319,11 @@ function Water.begin(ctx)
                     or { 0, 0, 0 })
   send("cullRect", cull and { cull.rx or cull.r, cull.rz or cull.r }
                    or { 0, 0 })
+  local fog = V.require("Voxel3D").fog
+  local haze = fog and (fog.sky or fog.sea) and fog.color
+  send("seaFog", haze and { haze[1], haze[2], haze[3], fog.density }
+                 or { 0, 0, 0, 0 })
+  send("seaFogStart", haze and fog.start or 0)
   send("screen", { ctx.screen[1], ctx.screen[2] })
   send("cell", math.max(1, ctx.cell or 1))
   -- how much of the view one screen pixel is worth: what sets the relief
@@ -1339,10 +1345,6 @@ function Water.begin(ctx)
   local texel = 1 / ShadowMap.res
   send("sunTexel", { texel, texel })
   send("dayTint", Voxel3D.tint or { 1, 1, 1 })
-  local fog = Voxel3D.fog
-  send("fogColor", fog and fog.color or { 0, 0, 0 })
-  send("fogInfo", fog and { fog.density or 0, fog.start or 0,
-                            fog.heightK or 0, 0 } or { 0, 0, 0, 0 })
   V.require("Lighting").send(sh, Voxel3D.light, Voxel3D.eye)
 
   send("rays", level >= 2 and 1 or 0)
@@ -1413,6 +1415,13 @@ function Water.sendSky(sh, ctx)
     send("glowAmt", 0)
     return
   end
+  -- the cloud that hides it in the sky (see Sky.overcast) hides it here
+  local clear = 1 - math.max(0, math.min(1, Sky.overcast or 0))
+  if clear < 0.5 then
+    send("bodyOn", 0)
+    send("glowAmt", 0)
+    return
+  end
   local amt, glowColor = DayNight.glow()
   local h = ctx.screen[2]
   -- this camera's canvas pixels per radian, for the glow's reach
@@ -1430,7 +1439,7 @@ function Water.sendSky(sh, ctx)
   send("bodyCore", shade(1))
   send("bodyMain", shade(twilight and 3 or 2))
   send("bodyDark", shade(3))
-  send("glowAmt", (not body.moon) and (amt or 0) or 0)
+  send("glowAmt", (not body.moon) and (amt or 0) * clear or 0)
   send("glowColor", glowColor
        and { glowColor[1] / 255, glowColor[2] / 255, glowColor[3] / 255 }
        or { 1, 0.88, 0.66 })
@@ -1440,8 +1449,14 @@ end
 -- Draw one water mesh with `model` applied. Mirrors Voxel3D.draw, minus the
 -- camera-ward pull (a flat sheet has nothing to lean over) and the separate
 -- sun transform (water is terrain: the sun saw the same matrix).
-function Water.draw(mesh, texture, model)
+-- `whole`: RENDER DIST does not cut this sheet (lib/Horizon's sea).
+function Water.draw(mesh, texture, model, whole)
   if not (active and mesh) then return end
+  local cut = V.require("Voxel3D").cull
+  if cut then
+    pcall(active.send, active, "cullShape",
+          whole and { 0, 0, 0 } or { cut.r, cut.invFade, cut.kind })
+  end
   if texture then mesh:setTexture(texture) end
   pcall(active.send, active, "model", "row", model or Mat4.identity())
   -- Per draw rather than per pass, and read off the TEXTURE rather than

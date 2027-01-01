@@ -575,6 +575,8 @@ function BattleScene.render(state, arena, textures, token, drawActors)
   if not (state and state.map and arena) then return nil end
   if not Voxel3D.available() then return nil end
   tickTiles()
+  -- no WEATHER in a fight (see lib/Weather), so none left in its sky either
+  V.require("Sky").overcast = 0
 
   -- the floor the fight is staged on: normally the player's own, sometimes
   -- another floor of the same cave or building (see BattleArena)
@@ -615,6 +617,11 @@ function BattleScene.render(state, arena, textures, token, drawActors)
   -- of field -- because none of it is about the terrain; what changes is
   -- which geometry the two passes draw.
   local discs = arena.discs and true or false
+  -- the country past the host map's edge, as the walk there shows it
+  local horizon = outdoor and not discs and V.require("Horizon") or nil
+  if horizon then
+    Voxel3D.fog = Voxel3D.fog or horizon.fog(host)
+  end
 
   -- shares the free-roam mode's request/evict bookkeeping, so a battle warms
   -- exactly the meshes walking around would have and nothing extra
@@ -680,6 +687,7 @@ function BattleScene.render(state, arena, textures, token, drawActors)
   -- selected actor renderer. Native cards and this mod's Stadium actors must
   -- then stay out of both the shadow and colour passes.
   local cards = drawActors and {} or monCards(arena, groundY, textures)
+  if horizon then horizon.prepare(host, atlasFor) end
   local mirrorField = not discs and V.require("Gen2").active()
   if mirrorField then
     for _,card in ipairs(cards) do card.caster=reflectedCaster(cam,card.model) end
@@ -748,6 +756,7 @@ function BattleScene.render(state, arena, textures, token, drawActors)
       V.require("StadiumStage").draw(arena, groundY)
     else
     if mirrorField then Voxel3D.mirrorField(true) end
+    if horizon then horizon.draw(host) end
     Voxel3D.draw(terrain, atlasFor(host), nil)
     for i, nb in ipairs(neighbors) do
       Voxel3D.draw(nbMesh[i], atlasFor(nb.map),
@@ -767,6 +776,11 @@ function BattleScene.render(state, arena, textures, token, drawActors)
     -- the tile art. The battle is a stage set, and stage water is painted.
     -- (No mirror also means the mons need no second draw into one -- they
     -- just composite over the water below, like everything else on the set.)
+    if horizon then
+      local sea = {}
+      horizon.addSea(host, sea)
+      for _, d in ipairs(sea) do Voxel3D.draw(d[1], d[2], d[3]) end
+    end
     if water then Voxel3D.draw(water, atlasFor(host)) end
     for i, nb in ipairs(neighbors) do
       if nbWater and nbWater[i] then
