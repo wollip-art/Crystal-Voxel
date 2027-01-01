@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.3
+
+- Add-ons made for Dramatic Shape load again without an update. Voxel 3D Pokedex works in Red, Blue and Yellow. VoxelVR loads, but current versions of the game block the system access it needs to reach a headset. The launcher may still say they need `DRAMATIC_SHAPE`; you can ignore that.
+
 ## 1.20.2
 
 - The mod's identifier is now `CRYSTAL_VOXEL` instead of `DRAMATIC_SHAPE`. Import this version, start the game once, and it takes over your settings and save data and switches the old copy off. You can then delete the old copy.

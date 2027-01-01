@@ -226,9 +226,10 @@ loads LuaJIT FFI or an OpenXR loader (sandbox-safe / Android-friendly).
 
 ### Install both
 
-> VoxelVR 1.0.0 looks for the mod under its old identifier, `DRAMATIC_SHAPE`, so
-> it does not start with Crystal Voxel 1.20.2 or later. Until VoxelVR is updated,
-> use Crystal Voxel 1.20.1 for VR.
+> **VoxelVR 1.0.0 cannot start a headset on current versions of the game.** It
+> loads and its VR row shows up, but the game (checked on 0.4.18) no longer lets
+> any mod use LuaJIT FFI, which VoxelVR needs to reach OpenXR. Only VoxelVR's
+> author and the game's developers can change that.
 
 1. Install this mod (**CRYSTAL_VOXEL**).
 2. Import [VoxelVR 1.0.0](https://github.com/scottcandy34/VoxelVR) the same
@@ -243,6 +244,13 @@ loads LuaJIT FFI or an OpenXR loader (sandbox-safe / Android-friendly).
 - This mod enabled (VoxelVR depends on it)
 
 Without VoxelVR, everything else in this mod works as usual.
+
+## Add-ons made for Dramatic Shape
+
+Add-ons that ask for this mod under its old identifier, `DRAMATIC_SHAPE`, work
+unmodified. [**Voxel 3D Pokedex**](https://github.com/DavidSchuchert/gen1-voxel-dex)
+(Red, Blue and Yellow) opens Pokedex entries as a 3D device. The launcher still
+says such an add-on needs `DRAMATIC_SHAPE`; ignore that and switch it on.
 
 ## Credits
 
