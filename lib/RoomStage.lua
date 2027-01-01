@@ -1,4 +1,5 @@
--- The Elite Four's rooms, Lance's hall and the Hall of Fame, built as rooms.
+-- The Elite Four's rooms, Lance's hall, the Hall of Fame and the arena in
+-- Olivine Gym, built as rooms.
 --
 -- Their drawings stack floors: a ledge with stairs in front of the far door,
 -- a stepped dais, platforms over water, lava or nothing at all. Tile classes
@@ -32,9 +33,10 @@ local ROOMS = {
   KARENS_ROOM = { kind = "elite" },   -- its pit is in Structures
   LANCES_ROOM = { kind = "lance" },
   HALL_OF_FAME = { kind = "fame" },
+  OLIVINE_GYM = { kind = "sand" },
 }
 local TILESETS = { elite = "TILESET_ELITE_FOUR_ROOM", lance = "TILESET_CHAMPIONS_ROOM",
-                   fame = "TILESET_ICE_PATH" }
+                   fame = "TILESET_ICE_PATH", sand = "TILESET_CHAMPIONS_ROOM" }
 
 local function roomOf(map)
   local room = map and ROOMS[map.id]
@@ -49,6 +51,10 @@ local LEDGE, WALL = 16, 48             -- the far ledge, and the wall on it
 local DAIS, KERB = 8, 16               -- Lance's dais: height, width of steps
 local PAD = 3                          -- where you stand at the machine
 
+-- Jasmine's arena: a bank of rocks round a floor of sand, steps up the south
+local BANK = 16
+local BX0, BZ0, BX1, BZ1 = 48, 32, 112, 80   -- the sand; the rocks reach 16 on
+
 -- How high the floor is at world pixel (x, z); nil in every other map.
 function RoomStage.lift(map, x, z)
   local room = roomOf(map)
@@ -58,6 +64,11 @@ function RoomStage.lift(map, x, z)
     if z >= 96 then return 0 end
     local onto = math.min(x - 56, 104 - x) / 8   -- off the side of the steps
     return LEDGE * (96 - z) / 32 * clamp(onto, 0, 1)
+  elseif room.kind == "sand" then
+    if x <= BX0 - 8 or x >= BX1 + 8 or z < BZ0 then return 0 end
+    if z <= BZ1 then return BANK end
+    return BANK * clamp((BZ1 + 16 - z) / 16, 0, 1)
+                * clamp(math.min(x - 56, 104 - x) / 8, 0, 1)
   elseif room.kind == "lance" then
     return DAIS * clamp(math.min(x - 16, 144 - x, 96 - z) / KERB, 0, 1)
   end
@@ -68,7 +79,8 @@ end
 -- Where the east wall begins, for ShadowMap.castEdge: it casts nothing.
 function RoomStage.shadowEdge(map)
   local room = roomOf(map)
-  return room and (room.kind == "lance" and 137.5 or 157.5) or nil
+  if not room or room.kind == "sand" then return nil end
+  return room.kind == "lance" and 137.5 or 157.5
 end
 
 -- Takes the tiles `build` draws out of the mesher. Returns the `pit` the
@@ -89,6 +101,9 @@ function RoomStage.shape(map, keyOf, shapeAt, tileAt)
     clear(0, 0, tw, 12)
     clear(0, 12, 2, th - 2)
     clear(tw - 2, 12, tw, th - 2)
+    return nil
+  elseif room.kind == "sand" then
+    clear(4, 4, 16, 12)
     return nil
   end
   clear(0, 0, tw, 10)
@@ -499,7 +514,71 @@ local function fame(map, P)
   end
 end
 
-local KINDS = { elite = elite, lance = lance, fame = fame }
+-- --------------------------------------------------- Jasmine's sand arena --
+
+-- The bank is drawn from above: two courses of rocks each way, sloping down
+-- from the sand. Each rock bulges out of the dark line around it, so the art
+-- lies on the very stones it draws.
+local function sand(map, P)
+  local function id(x, y) return map:tileAt(x, y) end
+  local W, D = BX1 - BX0 + 32, BZ1 - BZ0 + 16
+  -- where the middle of a rock sits in its tile
+  local WEST, EAST, SOUTH = { 4, 6 }, { 3, 6 }, { 4.5, 2 }
+  local function rock(u, v, c)
+    local a = math.abs((u - c[1] + 3.5) % 8 - 4)
+    local b = math.abs((v - c[2] + 3.5) % 8 - 4)
+    local r = math.sqrt(a * a + b * b)
+    return r < 1.6 and 4 or r < 2.7 and 3 or r < 3.6 and 2 or r < 4.3 and 1 or 0
+  end
+  local function steps(u, v) return v >= D - 16 and u >= 32 and u < W - 32 end
+  -- how far out from the sand, 0..16; the north corners are drawn cut off
+  local function out(u, v)
+    local side = math.max(16 - u, u - (W - 16), 0) * 16 / clamp(v + 3, 3, 16)
+    return clamp(math.max(side, v - (D - 16)), 0, 16)
+  end
+  local function H(u, v)
+    if steps(u, v) then return nil end
+    local o = out(u + 0.5, v + 0.5)
+    if o <= 0 or o >= 16 then return 0 end
+    local south = v + 0.5 - (D - 16)
+    if south > 0 and (u == 31 or u == W - 32) then return 0 end   -- beside the steps
+    -- (the fractions only keep two slopes from being cut as one face)
+    if south >= o then return rock(u, v, SOUTH) end
+    if u < 16 then return rock(u, v, WEST) + 0.01 end
+    return rock(u, v, EAST) + 0.02
+  end
+  local function at(u, v, n)
+    -- the rocks bulge square to the slope, both ways at a corner
+    local o = out(u, v)
+    local x = o > 0 and math.max(16 - u, u - (W - 16), 0) / 16 or 0
+    local z = o > 0 and math.max(v - (D - 16), 0) / 16 or 0
+    local far = math.max(x, z, 0.001)
+    x, z = 0.7 * n * x / far, 0.7 * n * z / far
+    return { BX0 - 16 + u + (u < 16 and -x or x), BANK - o + 0.7 * n, BZ0 + v + z }
+  end
+  local art = function(tu, tv) return id(tu + 4, tv + 4) end
+  local edge = { 0.8, 0.8, 0.85, 0.78 }
+  P.field { w = W, h = D, rim = 0, edge = edge, tile = art,
+    at = at, H = H }
+  P.field { w = 32, h = 16, rim = 0, edge = edge, at = floorAt(64, BZ1, 0),
+    tile = function(tu, tv) return art(tu + 4, tv + 6) end,
+    H = function(_, v) return 14 - 4 * math.floor(v / 4) end }
+  local riser = art(4, 6)
+  P.plain({ 64, BANK, BZ1 }, { 96, BANK, BZ1 }, { 96, 14, BZ1 }, { 64, 14, BZ1 }, riser, 4, 3, 0.8)
+  for _, x in ipairs { 64, 96 } do
+    P.plain({ x, BANK, BZ1 }, { x, 0, BZ1 + 16 }, { x, 0, BZ1 }, { x, 0, BZ1 }, 68, 4, 7, 0.7)
+  end
+  -- its back is the same rocks, standing behind the sand
+  P.field { w = BX1 - BX0, h = BANK, rim = 0,
+    at = function(u, v, n) return { BX1 - u, BANK - v, BZ0 - n } end,
+    tile = function() return 68 end, shade = footed(BANK, 10, 0.5),
+    H = function(u, v) return rock(u, v, SOUTH) > 2 and 1 or 0 end }
+  for _, e in ipairs { { BX0, BX0 - 3 }, { BX1, BX1 + 3 } } do
+    P.plain({ e[1], BANK, BZ0 }, { e[2], 0, BZ0 }, { e[1], 0, BZ0 }, { e[1], 0, BZ0 }, 68, 4, 2, 0.5)
+  end
+end
+
+local KINDS = { elite = elite, lance = lance, fame = fame, sand = sand }
 
 -- After the models are placed. `data` is the tileset's picture. Leaves
 -- `S.stage`, which ChunkMesher calls with its `push`.

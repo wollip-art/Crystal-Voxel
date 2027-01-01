@@ -13,6 +13,9 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - The hole in its floor is a real hole with splintered boards, and the ladder down stands in the broken floor.
 - Around the floor stand the scorched remains of the outer walls, with two fallen beams. Light falls in through the burnt roof, and ash drifts down.
 - In its basement the cliffs no longer turn into plain blocks once the ladder up has appeared. The stairs are stone steps, the two small mounds are as low as they are drawn, and light shines down through the hole above.
+- Olivine Gym matches its drawing. Jasmine stands on a raised floor of sand with a bank of rocks round it, and you climb real steps to reach her; it used to be a pit behind a wall. The boulders are round and lit from the top left as drawn, and the pink pipes along both sides are ribbed and round with closed ends instead of boxes.
+- 3D battles in Olivine Gym are fought on the runner in front of the steps, not inside the rocks.
+- Terrain meshes rebuild once after upgrading.
 
 ## 1.21.4
 
