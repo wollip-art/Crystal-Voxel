@@ -726,12 +726,27 @@ Voxel3D.camera = nil
 -- player would otherwise climb out of the top of the frame (VoxelScene).
 Voxel3D.lift = 0
 
+-- The highest the orbit's horizon is ever taken to be, as a fraction of the
+-- frame (see the orbit's fan in viewProjection).
+Voxel3D.HORIZON_MIN = 0.09
+
 -- This frame's camera RAY FAN, set by viewProjection alongside vp: the
--- world direction a canvas point looks along (see Sky.paint's `ray`).
--- Present for every free-pitch camera -- the VR eyes bring theirs
--- (VRRig.eyeCamera), a placed eye/focus camera gets one built -- and nil
--- for the orbit, whose frame-hung sky is the classic look.
-Voxel3D.skyRayLive = nil
+-- world direction a canvas point looks along (see Sky.paint's `fan`). The VR
+-- eyes bring theirs (VRRig.eyeCamera); every other camera gets one built.
+-- nil only for a camera with no sideways to speak of.
+Voxel3D.skyFan = nil
+
+-- The fan of a camera looking along `f` with `r` to its right and `u` up, all
+-- unit vectors, and the tangents of its half-angles.
+local function rayFan(fx, fy, fz, rx, ry, rz, ux, uy, uz, tanX, tanY)
+  return {
+    base = { fx - rx * tanX + ux * tanY,
+             fy - ry * tanX + uy * tanY,
+             fz - rz * tanX + uz * tanY },
+    du = { rx * 2 * tanX, ry * 2 * tanX, rz * 2 * tanX },
+    dv = { ux * -2 * tanY, uy * -2 * tanY, uz * -2 * tanY },
+  }
+end
 
 -- ------- which way, and how steeply, this camera looks
 --
@@ -785,7 +800,7 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
     if cam.view and cam.proj then
       Voxel3D.fovY = cam.fov
       -- the VR eyes bring their fan with them (VRRig.eyeCamera)
-      Voxel3D.skyRayLive = cam.skyRay
+      Voxel3D.skyFan = cam.skyRay
       return Mat4.mul(Mat4.mul(Mat4.scale(1, -1, 1), cam.proj), cam.view)
     end
     local dx = eye[1] - focus[1]
@@ -801,12 +816,8 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
     -- the same clip-space Y flip the orbit needs, for the same reason: we
     -- bypass LOVE's transform_projection and canvas coordinates run Y down
     proj = Mat4.mul(Mat4.scale(1, -1, 1), proj)
-    -- The camera's RAY FAN, for the sky's skybox path (Sky.paint's `ray`):
-    -- a placed camera with a FREE PITCH -- the first-person rig, steered
-    -- by a mouse on the flat screen -- must not hang its gradient off the
-    -- frame, or looking up and down drags the bands with the view. Built
-    -- from the very basis the view below is: forward, the true right, the
-    -- true up, and the symmetric frustum's tangents.
+    -- The ray fan, from the very basis the view below is: forward, the true
+    -- right, the true up, and the symmetric frustum's tangents.
     local upv = cam.up or { 0, 1, 0 }
     local fx, fy, fz = -dx / dist, -dy / dist, -dz / dist
     local crx = fy * upv[3] - fz * upv[2]
@@ -820,15 +831,10 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
       local cuz = crx * fy - cry * fx
       local tanY = math.tan(cam.fov / 2)
       local tanX = tanY * (vw / vh)
-      Voxel3D.skyRayLive = {
-        base = { fx - crx * tanX + cux * tanY,
-                 fy - cry * tanX + cuy * tanY,
-                 fz - crz * tanX + cuz * tanY },
-        du = { crx * 2 * tanX, cry * 2 * tanX, crz * 2 * tanX },
-        dv = { cux * -2 * tanY, cuy * -2 * tanY, cuz * -2 * tanY },
-      }
+      Voxel3D.skyFan = rayFan(fx, fy, fz, crx, cry, crz,
+                              cux, cuy, cuz, tanX, tanY)
     else
-      Voxel3D.skyRayLive = nil
+      Voxel3D.skyFan = nil
     end
     -- world up by default, so the horizon stays level -- a placed camera
     -- that rolled with its own pitch would tip the whole arena. A caller
@@ -837,10 +843,6 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
     -- orbit's steep end degenerates against a straight-down view.
     return Mat4.mul(proj, Mat4.lookAt(eye, focus, cam.up or { 0, 1, 0 }))
   end
-
-  -- the orbit: a fixed pitch per rung, and the classic frame-hung sky --
-  -- no ray fan wanted
-  Voxel3D.skyRayLive = nil
 
   local a = Voxel.angle
   local focal = Voxel.FOCAL
@@ -865,6 +867,17 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
   -- when looking straight down, +Y is screen-up when looking level. Never
   -- parallel to the view direction, so there is no degenerate a = 0 case.
   local up = { -math.cos(a) * sb, math.sin(a), -math.cos(a) * cb }
+
+  -- The sky's fan. At the steep rungs the true horizon is above the frame and
+  -- the void past the map's edge would be looking at the ground; there the sky
+  -- is seen by a camera tipped up until its horizon is HORIZON_MIN down the
+  -- frame, which is also where the pines stand (drawPines).
+  local tanY = 1 / (2 * focal)
+  local down = math.min(math.pi / 2 - a,
+                        math.atan((1 - 2 * Voxel3D.HORIZON_MIN) * tanY))
+  local sd, cd = math.sin(down), math.cos(down)
+  Voxel3D.skyFan = rayFan(-sb * cd, -sd, -cb * cd, cb, 0, -sb,
+                          -sb * sd, cd, -cb * sd, tanY * vw / vh, tanY)
 
   local proj = Mat4.perspective(fov, vw / vh,
                                 math.max(1, dist * 0.05), dist * 4 + 4096)
@@ -1010,105 +1023,6 @@ Voxel3D.glassNight = 0
 Voxel3D.glassPhase = 0
 Voxel3D.glassGlint = 0
 
--- The sun or moon disc's place on this camera's canvas, or nil when the
--- body is set, on the southern half of the sky, or behind the camera.
---
--- The direction comes from DayNight (true bearing, squashed elevation) and
--- goes through the SAME matrix the geometry is drawn with, as a point at
--- infinity -- exactly how horizonY finds the vanishing line. So the disc's
--- azimuth is honest: it stands over the point on the horizon its shadows
--- point away from, at every pitch, fov, window shape and zoom.
---
--- Must run after beginScene has set Voxel3D.vp for this frame's camera.
-function Voxel3D.skyBody(w, h)
-  local m = Voxel3D.vp
-  local b = m and DayNight.body()
-  if not b then return nil end
-  local x = m[1] * b.dx + m[2] * b.dy + m[3] * b.dz
-  local y = m[5] * b.dx + m[6] * b.dy + m[7] * b.dz
-  local ww = m[13] * b.dx + m[14] * b.dy + m[15] * b.dz
-  if ww <= 1e-6 then return nil end
-  local amt, color = DayNight.glow()
-  return {
-    x = (x / ww * 0.5 + 0.5) * w,
-    y = (y / ww * 0.5 + 0.5) * h,
-    -- the body's WORLD direction, for the skybox path: a ray-fan caller
-    -- measures the twilight glow by the angle between a pixel's ray and
-    -- this, so the glow is pinned to the sky like the bands are (see
-    -- Sky.paint's glowDir)
-    dx = b.dx, dy = b.dy, dz = b.dz,
-    moon = b.moon,
-    glowAmt = amt,
-    glowColor = color,
-  }
-end
-
--- ------- the VR sky's world-anchored pieces
---
--- Both exist because a headset showed the shortcuts: a gradient painted
--- off the frame moved with the head that carried the frame, and a
--- screen-space disc re-snapped its cell grid with every head movement
--- and held its face square to the canvas instead of to the world. The
--- gradient's fix rides the camera record itself (skyRay -- see VRRig and
--- Sky's useRay path); the disc's is below.
-
--- The sun or moon as a QUAD IN THE WORLD: the baked cell art
--- (Sky.discImage) on a square spanned about the hour's direction, its
--- corners projected through this very eye -- so the disc is pinned to
--- the sky like the terrain is to the ground, stable under every head
--- motion, its face upright over the world. Runs inside beginScene's sky
--- window, before the depth mode is set, so the world draws over it.
-local discMesh = nil
-
-local function drawWorldDisc(w, h)
-  local b = DayNight.body()
-  if not (b and b.dy and b.dy > 0.005) then return end
-  local amt = DayNight.glow()
-  local img = Sky.discImage(b.moon, Sky.discLooming(amt, b.moon))
-  if not img then return end
-  local m = Voxel3D.vp
-  if not m then return end
-  local hl = math.sqrt(b.dx * b.dx + b.dz * b.dz)
-  if hl < 1e-6 then return end
-  -- right = horizontal, perpendicular to the direction; up completes it
-  local rx, rz = b.dz / hl, -b.dx / hl
-  local ux = -rz * b.dy
-  local uy = rz * b.dx - rx * b.dz
-  local uz = rx * b.dy
-  local ul = math.sqrt(ux * ux + uy * uy + uz * uz)
-  if ul < 1e-6 then return end
-  ux, uy, uz = ux / ul, uy / ul, uz / ul
-  if uy < 0 then ux, uy, uz = -ux, -uy, -uz end
-  -- apparent size is an ANGLE, the same fraction of the view the flat
-  -- screen's disc takes of its frame; the low sun looms exactly as there
-  local ang = Sky.DISC_FRAC * (Voxel3D.fovY or 1)
-  if Sky.discLooming(amt, b.moon) then ang = ang * 1.4 end
-  local k = math.tan(ang)
-  local verts = {}
-  local corners = { { -1, -1, 0, 1 }, { 1, -1, 1, 1 },
-                    { 1, 1, 1, 0 }, { -1, 1, 0, 0 } }
-  for i, c in ipairs(corners) do
-    local vx = b.dx + (rx * c[1] + ux * c[2]) * k
-    local vy = b.dy + (uy * c[2]) * k
-    local vz = b.dz + (rz * c[1] + uz * c[2]) * k
-    local x = m[1] * vx + m[2] * vy + m[3] * vz
-    local y = m[5] * vx + m[6] * vy + m[7] * vz
-    local ww = m[13] * vx + m[14] * vy + m[15] * vz
-    if ww <= 1e-6 then return end
-    verts[i] = { (x / ww * 0.5 + 0.5) * w, (y / ww * 0.5 + 0.5) * h,
-                 c[3], c[4] }
-  end
-  pcall(function()
-    if not discMesh then
-      discMesh = love.graphics.newMesh(4, "fan", "stream")
-    end
-    discMesh:setVertices(verts)
-    discMesh:setTexture(img)
-    love.graphics.setColor(1, 1, 1, 1)
-    love.graphics.draw(discMesh)
-  end)
-end
-
 -- ----------------------------------------------------------------- scene --
 
 -- Begin the 3D pass into a `w` x `h` pixel canvas centred on world
@@ -1160,30 +1074,59 @@ local function pineRidge(layer)
   return mesh
 end
 
-local function drawPines(w,h,sky,hy,cx)
+-- Where there is open sea out there the ridges sink out of sight: how much
+-- land stands at a bearing (north 0, east pi/2), 0..1, from lib/Horizon when
+-- it is there.
+local function landAt(az)
+  local ok, v = pcall(function() return V.require("Horizon").landAt(az) end)
+  return ok and type(v)=="number" and math.max(0,math.min(1,v)) or 1
+end
+
+local function drawPines(w,h,sky,hy,cx,aspect)
   local g=love.graphics
   g.push("all")
   g.origin();g.setShader();g.setDepthMode()
   local ok=pcall(function()
-    local line=math.max(Voxel3D.camera and 0.052*h or 0.09*h,hy or 0)
-    -- ROTATE CAM sweeps the ridges past, whole spans per full turn so that
-    -- coming round to north lands them where they started.
+    local line=math.max((Voxel3D.camera and 0.052 or Voxel3D.HORIZON_MIN)*h,hy or 0)
+    -- ROTATE CAM sweeps the ridges past with the sky behind them: a turn is
+    -- 2*pi*h pixels at the middle of the frame, and the scales below make
+    -- that 4, 3 and (nearly) 2 whole spans, so that coming round to north
+    -- lands them where they started.
     local turn=Voxel3D.camera and 0 or -V.require("SpinCam").angle()
+    -- One column over land all round; where some of the view is open sea, a
+    -- strip for each step down, and none at all over the water.
+    local look,columns,all=Voxel3D.lookFlat,{},true
+    for i=0,63 do
+      local a=math.atan2(look[1],-look[3])+math.atan((((i+.5)/64)*2-1)*aspect*math.tan((Voxel3D.fovY or 1)/2))
+      local land=landAt(a)
+      all=all and land>=1
+      if land>.02 then
+        local x0=math.floor(i*w/64)
+        columns[#columns+1]={x0,math.floor((i+1)*w/64)-x0,land}
+      end
+    end
+    if all then columns={{0,w,1}} end
     -- Reuse the far ridge at a different scale, phase and parallax.
     for i=0,2 do
-      local scale=h/(i==0 and 360 or i==1 and 265 or 197)
+      local scale=h/(i==0 and 326 or i==1 and 245 or 180)
       local span=512*scale
-      local x=-(((turn*512*(i==0 and 1 or i==1 and 2 or 3)/(2*math.pi)+cx*(i==0 and 0.017 or i==1 and 0.035 or 0.07)+(i==0 and 193 or 0))*scale)%span)
+      local x=-(((turn*512*(i==0 and 4 or i==1 and 3 or 2)/(2*math.pi)+cx*(i==0 and 0.017 or i==1 and 0.035 or 0.07)+(i==0 and 193 or 0))*scale)%span)
       local y=line+h*(i==0 and -0.087 or i==1 and -0.055 or -0.014)
       local v=i==0 and 0.78 or i==1 and 0.67 or 0.46
       -- Atmospheric perspective: far crowns approach sky blue while
       -- the nearer ridge keeps the cool green of the pine models.
       local haze=(2-i)*.18
-      g.setColor(sky[1]*(v*.46+haze*.64),sky[2]*(v+.075),sky[3]*(v+.09)+sky[2]*haze*.24,sky[4] or 1)
+      local cr,cg,cb=sky[1]*(v*.46+haze*.64),sky[2]*(v+.075),sky[3]*(v+.09)+sky[2]*haze*.24
       local mesh=pineRidge(math.max(1,i))
-      while x<w do
-        g.draw(mesh,x,math.floor(y),0,scale,scale)
-        x=x+span
+      g.setColor(cr,cg,cb,sky[4] or 1)
+      for _,c in ipairs(columns) do
+        local top=math.floor(y+(1-c[3])*.17*h)
+        if #columns>1 then g.setScissor(c[1],0,c[2],h) end
+        local at=x
+        while at<w do
+          if at<c[1]+c[2] and at+span+10*scale>c[1] then g.draw(mesh,at,top,0,scale,scale) end
+          at=at+span
+        end
       end
     end
   end)
@@ -1243,16 +1186,13 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   -- screen. The sky's dither grid is cut to it, and so is the water's --
   -- one number, so the two break up on the same checkerboard.
   Voxel3D.cell = w / math.max(1, vw or w)
-  -- A FREE-PITCH camera's sky is ANCHORED IN SPACE, where the orbit's is
-  -- glued to the frame. One discriminator: skyRayLive, set by
-  -- viewProjection above for every camera whose pitch the player steers
-  -- -- the VR eyes and the flat first-person rig alike. With a fan, the
-  -- gradient is a SKYBOX (every pixel takes its band, and its GBC
-  -- checker, from its ray's true elevation -- no motion of the camera
-  -- moves a band, only the clock recolours them) and the sun or moon
-  -- hangs in the WORLD (drawWorldDisc). Without one -- the orbit, whose
-  -- pitch is the rung's -- the classic frame-hung painting stands.
-  local skyRay = Voxel3D.skyRayLive
+  -- Which way this camera faces decides the sky's colours round sunrise and
+  -- sunset, and the caller dressed `sky` before there was a camera to ask.
+  -- One that can look up also gets a taller arc for the sun to ride.
+  local orbit = Voxel3D.camera == nil
+  DayNight.ELEV_SQUASH = (orbit or slot == "battle") and 0.06 or 0.35
+  Sky.face(Voxel3D.lookFlat)
+  if sky and (sky.bands or sky.outdoor) then Sky.dress(sky) end
   local hy = Voxel3D.horizonY(h)
   -- DIORAMA-MR: the background is a CHROMA KEY, so there is no sky at all
   -- -- not a green one painted over, but no bands, no disc and no haze,
@@ -1269,24 +1209,14 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
     love.graphics.clear(sky[1], sky[2], sky[3], sky[4] or 1, true, true)
     -- The sky goes down here, in the one window in this function where a
     -- rectangle is just a rectangle: the depth mode and the scene shader are
-    -- both set below. Sky.paint puts them aside anyway -- beginScene is not the
-    -- only thing that has ever left a shader bound.
-    --
-    -- w / vw is this frame's pixels per WORLD pixel, which is the size a diorama
-    -- pixel is on screen: the sky's dither grid is cut to that, so its squares
-    -- are the same size as the world's own and follow every resize and zoom.
-    -- The banded sky also hangs the hour's sun or moon (skyBody projects it
-    -- through this very camera); a flat sky has no bands and hangs nothing.
-    if skyRay and sky.bands then
-      Sky.paint(w, h, sky, nil, Voxel3D.cell, Voxel3D.skyBody(w, h),
-                nil, nil, skyRay)
-      drawWorldDisc(w, h)
-    else
-      Sky.paint(w, h, sky, hy, Voxel3D.cell,
-                sky.bands and Voxel3D.skyBody(w, h) or nil)
+    -- both set below.
+    if sky.bands then
+      Sky.paint(w, h, sky, Voxel3D.skyFan, Voxel3D.lookFlat,
+                orbit and Sky.ORBIT_SPAN or slot == "battle" and Sky.BATTLE_SPAN
+                or Sky.ELEV_SPAN, hy)
     end
-    if sky.pines and (not skyRay or slot == "battle") and not ridges.disabled then
-      drawPines(w,h,sky,hy,cx)
+    if sky.pines and (orbit or slot == "battle") and not ridges.disabled then
+      drawPines(w, h, sky, hy, cx, vw / vh)
     end
   else
     love.graphics.clear(0, 0, 0, 0, true, true)

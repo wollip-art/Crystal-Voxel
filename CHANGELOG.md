@@ -2,6 +2,13 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Next release
+
+- The sky is new. It goes all the way round you, so turning the camera looks around it instead of dragging it along: clouds drift past, the sun and moon keep their place, and at night there are twinkling stars, the Milky Way and now and then a shooting star.
+- Sunrise and sunset are warm towards the sun and violet on the other side of the sky, clouds catch the colour of the hour, and the sun sinks behind the treetops instead of blinking out.
+- The moon is round, with craters, and the same moon shows in the water.
+- The far pine ridges turn at the same speed as the sky.
+
 ## 1.21.3
 
 - The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.

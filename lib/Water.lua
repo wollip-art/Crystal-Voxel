@@ -20,7 +20,7 @@
 --   the sun,     hung by ANGLE rather than by screen position, because a
 --   the moon     reflected body is usually off the top of the frame and a
 --                projected point is meaningless out there. The angular
---                radius is Sky.discRadius converted through the camera's own
+--                radius is Sky.discAngle, the sky's own
 --                field of view, so the disc on the water is exactly as big
 --                as the disc in the sky -- craters, dithered rim, the
 --                sunset's loom and all. This is also the specular: a low sun
@@ -683,8 +683,8 @@ float crater(vec2 p, vec2 c, float r) {
 //
 // By ANGLE, not by screen position: the reflected direction usually
 // projects off the top of the frame entirely, where screen distances stop
-// meaning anything. bodyAng is Sky.discRadius run back through the camera's
-// field of view, so this disc is the same size as the painted one.
+// meaning anything. bodyAng is Sky.discAngle, so this disc is the same size
+// as the painted one.
 vec3 bodyAt(vec3 d, vec3 c, float parity) {
   if (bodyOn <= 0.0) return c;
   float ang = acos(clamp(dot(d, bodyDir), -1.0, 1.0));
@@ -703,8 +703,8 @@ vec3 bodyAt(vec3 d, vec3 c, float parity) {
   if (bodyMoon > 0.5) {
     // disc-local coordinates: a frame built off world up, so the craters
     // sit on the moon the same way round every night
-    vec3 t1 = normalize(cross(vec3(0.0, 1.0, 0.0), bodyDir));
-    vec2 dc = vec2(dot(d, t1), dot(d, cross(bodyDir, t1))) / bodyAng;
+    vec3 t1 = normalize(cross(bodyDir, vec3(0.0, 1.0, 0.0)));
+    vec2 dc = vec2(dot(d, t1), dot(d, cross(t1, bodyDir))) / bodyAng;
     float k = 0.0;
 //@CRATERS
     if (k > 0.0) { disc = bodyDark; }
@@ -1152,7 +1152,7 @@ local function craterSource()
   local out = {}
   for _, c in ipairs(Sky.MOON_CRATERS) do
     out[#out + 1] = ("    k += crater(dc, vec2(%.4f, %.4f), %.4f);")
-      :format(c[1], c[2], Sky.CRATER_FRAC)
+      :format(c[1], c[2], c[3])
   end
   return table.concat(out, "\n")
 end
@@ -1399,14 +1399,8 @@ function Water.sendSky(sh, ctx)
   end
   local amt, glowColor = DayNight.glow()
   local h = ctx.screen[2]
-  local cell = math.max(1, ctx.cell or 1)
-  -- Sky sizes the disc in canvas pixels; out here the reflected body is
-  -- usually off the top of the frame, where a pixel is not a unit any more
-  -- -- so it is converted to the ANGLE it subtends through this camera's
-  -- own field of view, which is the same number wherever it is looked at.
+  -- this camera's canvas pixels per radian, for the glow's reach
   local perRadian = h / math.max(1e-4, ctx.fov or 1)
-  local rpx = Sky.discRadius(h, cell,
-                             { moon = body.moon, glowAmt = amt })
   local shades = Sky.discShades(body.moon)
   local function shade(i)
     local c = shades[i] or shades[#shades] or { 255, 255, 255 }
@@ -1416,7 +1410,7 @@ function Water.sendSky(sh, ctx)
   send("bodyOn", 1)
   send("bodyMoon", body.moon and 1 or 0)
   send("bodyDir", { body.dx, body.dy, body.dz })
-  send("bodyAng", rpx / perRadian)
+  send("bodyAng", Sky.discAngle(body.moon, amt))
   send("bodyCore", shade(1))
   send("bodyMain", shade(twilight and 3 or 2))
   send("bodyDark", shade(3))
