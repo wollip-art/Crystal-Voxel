@@ -2,6 +2,11 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.2
+
+- Burned Tower looks burnt out. From above you see into its two upper floors, open to the sky: charred walls broken off at every height, a hole burnt through the floorboards, snapped beams and heaps of ash, over the ground floor and gilded eave that survived. The dirt bank round its yard has no gaps.
+- Johto's fences are joined when they run north to south, instead of standing as separate posts.
+
 ## 1.20.1
 
 - Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.
