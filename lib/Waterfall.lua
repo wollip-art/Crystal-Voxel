@@ -14,6 +14,9 @@
 -- foam takes the light, haze, curve and depth like everything else. Clear
 -- texels are discarded, which is how the foam thins out into the lake and
 -- the pool, and how the droplets at the foot of a tier come and go.
+--
+-- Between the streaks runs the game's own waterfall tile, scrolled by the
+-- clock that scrolls it in 2D.
 
 local V = ...
 local MetalUniforms = V.require("MetalUniforms")  -- iPad/Metal shader fix
@@ -59,6 +62,13 @@ local PAINT = [[
   uniform vec3 foam;
   uniform vec3 spray;
   uniform vec3 deep;
+  uniform Image art;         // the waterfall tile, its shades spread to 0..1
+  uniform float fallen;      // how many pixels it has scrolled down
+
+  vec3 tile(vec2 p) {
+    float shade = Texel(art, vec2(p.x, p.y - fallen) / 8.0).r;
+    return mix(deep, spray, shade * 0.85);
+  }
 
   vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
     float kind = floor(vFall.x + 0.5);
@@ -92,24 +102,24 @@ local PAINT = [[
     float at = vFall.y / max(vFall.z, 1.0);
     float need;
     if (kind < 0.5) need = mix(0.90, 0.56, at);
-    else if (kind < 1.5) need = mix(0.40, 0.61, clamp(vFall.y / 5.0, 0.0, 1.0));
-    else if (kind < 2.5) need = mix(0.60, 0.50, at);
+    else if (kind < 1.5) need = mix(0.46, 0.69, clamp(vFall.y / 5.0, 0.0, 1.0));
+    else if (kind < 2.5) need = mix(0.65, 0.56, at);
     else {
       // the churn below spreads in an arc, thinnest by the banks
       need = 0.40 + 0.55 * at + 0.25 * max(0.0, 1.0 - vFall.w / 10.0) * at;
     }
     if (edge < 0.0) {
       if (kind > 2.5) return vec4(0.0);
-      return vec4(a > 0.84 ? spray : deep, 1.0);
+      return vec4(tile(p), 1.0);
     }
     // white water piles up along the gap
     need -= 0.5 * max(0.0, 1.0 - edge / 5.0);
     if (n > need) return vec4(foam, 1.0);
-    if (n > need - 0.10) return vec4(spray, 1.0);
-    // blue between the streaks: the game's own water is all but black in
-    // some caves. The lake and the pool keep theirs
+    if (n > need - 0.05) return vec4(spray, 1.0);
+    // the tile in this file's blues, not its own: the game's water is all but
+    // black in some caves. The lake and the pool keep theirs
     if (kind < 0.5 || kind > 2.5) return vec4(0.0);
-    return vec4(deep * (n < 0.34 ? 0.72 : 1.0), 1.0);
+    return vec4(tile(p), 1.0);
   }
 #endif
 ]]
@@ -153,6 +163,51 @@ local function noiseTexture()
     noise = ok and img or false
   end
   return noise or nil
+end
+
+-- ------- the game's waterfall tile
+
+-- Its art as an 8x8 texture running from 0 at the tile's darkest shade to 1
+-- at its lightest, and how far it drops each time the game's tile clock
+-- ticks (the tileset's own program: 3 pixels). Flat water if it has neither.
+local function tileArt(map, f)
+  local id = map:tileAt(f.x0 / 8, f.z0 / 8)
+  local data = love.image.newImageData(8, 8)
+  local ok, err = pcall(function()
+    local sheet, tileset = Gen2.world:atlasFor(map.def)
+    local perRow = tileset.tilesPerRow or 16
+    local made, canvas = PixelCanvas.new(8, 8)
+    assert(made, canvas)
+    love.graphics.push("all")
+    love.graphics.reset()
+    love.graphics.setCanvas(canvas)
+    love.graphics.clear(0, 0, 0, 1)
+    love.graphics.draw(sheet, -(id % perRow) * 8, -math.floor(id / perRow) * 8)
+    love.graphics.pop()
+    local raw = canvas:newImageData()
+    canvas:release()
+    local lo, hi = 1, 0
+    raw:mapPixel(function(_, _, r, g, b, a)
+      lo, hi = math.min(lo, r), math.max(hi, r)
+      return r, g, b, a
+    end)
+    if hi > lo then
+      data:mapPixel(function(x, y)
+        return (raw:getPixel(x, y) - lo) / (hi - lo), 0, 0, 1
+      end)
+    end
+  end)
+  if not ok and V.log then V.log:error("Waterfall tile: %s", tostring(err)) end
+  local image = love.graphics.newImage(data)
+  image:setFilter("nearest", "nearest")
+  image:setWrap("repeat", "repeat")
+  local anim = map.tileset.anim
+  for _, frame in ipairs(anim and anim.frames or {}) do
+    if frame.tile == id and frame.scroll then
+      return image, frame.scroll.v or 0
+    end
+  end
+  return image, 0
 end
 
 -- ------- finding the falls
@@ -317,13 +372,15 @@ local function build(map)
                           "triangles", "static")
   if not okP then return nil end
   mesh:setVertexMap(paintMap)
+  local art, fall = tileArt(map, falls[1])
   return { falls = falls, canvas = canvas, paint = mesh, w = W, h = H,
+           art = art, fall = fall,
            skin = Voxel3D.newMesh(skin, skinMap) }
 end
 
 local function drop(b)
   if not b then return end
-  for _, k in ipairs({ "canvas", "paint", "skin", "banks" }) do
+  for _, k in ipairs({ "canvas", "paint", "skin", "banks", "art" }) do
     if b[k] and b[k].release then pcall(b[k].release, b[k]) end
   end
 end
@@ -535,6 +592,8 @@ local function step(map, me)
   sh:send("foam", c.foam)
   sh:send("spray", c.spray)
   sh:send("deep", c.deep)
+  sh:send("art", b.art)
+  sh:send("fallen", (Gen2.world.animTimer or 0) * b.fall % 8)
   love.graphics.draw(b.paint)
   love.graphics.pop()
   if spot then banks(b, now) else b.bankQuads = 0 end
