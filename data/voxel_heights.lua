@@ -197,9 +197,10 @@ local CAVE = {
     tiles = { 22, 36, 34, 35, 50, 51, 42, 43, 58, 59 },
     stairs = { 54, 55 },
     floor = 22,
-    -- an exit's light falls into the rock south of the room: keep that
-    -- many rows open behind it, or the rock swallows the doorway
-    exits = { 26, 27 }, exit_rows = 3,
+    -- a way out leads on into the rock south of the room: that many rows are
+    -- open from its own on, or the lesser number with another room behind
+    -- (cave_exit.vox and cave_exit_short.vox stand in them)
+    exits = { 26, 27 }, exit_rows = { 7, 5 },
   },
 }
 
@@ -4001,13 +4002,8 @@ return {
       { vox = "tower_lift_side", -7, 0, 0 },
       { vox = "tower_lift_side", 64, 0, 0, rotation = 2 },
     },
-    -- both ways out: trodden earth, and a natural arch across the
-    -- slot they leave by (tools/tohjo_falls.py)
+    -- its two ways out are placed by lib/CaveRock.lua
     TOHJO_FALLS = {
-      { vox = "cave_exit_floor", 192, -0.9, 232 },
-      { vox = "cave_exit", 192, 0, 256 },
-      { vox = "cave_exit_floor", 384, -0.9, 232 },
-      { vox = "cave_exit", 384, 0, 256 },
       -- stones along the pools where the drawing has a strip of bank
       { vox = "cave_bank", 152, -2, 224 },
       { vox = "cave_bank", 344, -2, 192 }, { vox = "cave_bank", 344, -2, 224 },

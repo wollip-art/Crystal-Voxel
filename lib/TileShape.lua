@@ -357,18 +357,33 @@ local function authoredRockTop(tilesetId)
   local spec = entry and entry.rock_top
   if type(spec) ~= "table" then return nil end
   return { tiles = setOf(spec.tiles), stairs = setOf(spec.stairs),
-           floor = spec.floor, exits = setOf(spec.exits), exitRows = spec.exit_rows or 0 }
+           floor = spec.floor, exits = setOf(spec.exits), exitRows = spec.exit_rows or { 0, 0 } }
 end
 
--- Whether the rock at (tx, ty) stands: false in the short passage that
--- runs south from an exit.
-local function rockStands(map, rock, tx, ty)
-  for dy = 1, rock.exitRows do
-    local above = map:tileAt(tx, ty - dy)
-    if rock.exits[above] then return false end
-    if not rock.tiles[above] then break end
+-- The passage that runs south into the rock from a way out (profile
+-- `rock_top.exits`): how many tile rows of it are open, the exit's included.
+local function exitRows(map, rock, tx, ty)
+  for dy = 1, rock.exitRows[1] do
+    if not rock.tiles[map:tileAt(tx, ty + dy)] then return rock.exitRows[2] end
   end
-  return true
+  return rock.exitRows[1]
+end
+
+-- The row of the exit whose passage the rock at (tx, ty) is open for, or nil
+-- where it stands.
+local function exitOf(map, rock, tx, ty)
+  for dy = 1, rock.exitRows[1] - 1 do
+    local above = map:tileAt(tx, ty - dy)
+    if rock.exits[above] then
+      return dy < exitRows(map, rock, tx, ty - dy) and ty - dy or nil
+    end
+    if not rock.tiles[above] then return nil end
+  end
+end
+
+function TileShape.exitRows(map, tx, ty)
+  local rock = TileShape.forMap(map).rockTop
+  return rock and rock.exits[map:tileAt(tx, ty)] and exitRows(map, rock, tx, ty) or nil
 end
 
 local function shapeFor(class, heights, authored)
@@ -924,7 +939,10 @@ local function storeyAt(map, tx, ty)
     local s = TileShape.forMap(map)[map:tileAt(tx, ty)]
     if s and s.class == "cylinder" then return 0, nil, top end
   end
-  local row = levels[math.max(1, math.min(#levels, ty + 1))]
+  -- a way out stays level as far as it runs
+  local rock = TileShape.forMap(map).rockTop
+  local from = rock and rock.tiles[map:tileAt(tx, ty)] and exitOf(map, rock, tx, ty)
+  local row = levels[math.max(1, math.min(#levels, (from or ty) + 1))]
   local b = row:byte(math.max(1, math.min(#row, tx + 1)))
   if b == 45 then return 0, "lip", top end
   if b == 61 then return 0, "rock", top end
@@ -1096,7 +1114,7 @@ function TileShape.at(map, shapes, tile, tx, ty)
       if rock and map:isWaterCell(cx, cy) then return shapes.classes.water end
       if v then return shapes.classes.ground end
       if rock and rock.tiles[tile] then
-        return rockStands(map, rock, tx, ty) and s or shapes.classes.ground
+        return exitOf(map, rock, tx, ty) and shapes.classes.ground or s
       end
       if map:isWalkableCell(cx, cy) then return shapes.classes.ground end
     end

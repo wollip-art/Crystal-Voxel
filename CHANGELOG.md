@@ -2,6 +2,12 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.3
+
+- Cliffs in the caves with upper floors follow their tile art, like Victory Road's: a row of rounded stones for every row drawn, ending where you stop walking. This covers Union Cave, Dark Cave, Slowpoke Well, Mt. Mortar, Rock Tunnel 1F, Silver Cave, the Whirl Islands and Burned Tower's basement. Tall cliffs in Silver Cave, Mt. Mortar and the Whirl Islands rise all the way up in stones, with their cave mouths cut into the foot.
+- Every cave exit that was a flat yellow tile is a rock arch over a path of trodden earth, like the ones in Tohjo Falls.
+- Rock and boulders in dark caves have the colours of their tiles instead of darker ones.
+
 ## 1.20.2
 
 - The mod's identifier is now `CRYSTAL_VOXEL` instead of `DRAMATIC_SHAPE`. Import this version, start the game once, and it takes over your settings and save data and switches the old copy off. You can then delete the old copy.
