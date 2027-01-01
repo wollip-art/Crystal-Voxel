@@ -20,7 +20,9 @@ local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod",
   -- side entrances (Buildings.sideEntrances)
   "side_door",
   -- the sliding doors (lib/TowerDoors.lua)
-  "tower_door", "mart_lift_leaf", "gate_door" }
+  "tower_door", "mart_lift_leaf", "gate_door",
+  -- Burned Tower: the hole in its floor, the basement's steps
+  "burned_hole", "cave_steps" }
 local models = {}
 local palettes = {}
 local paletteIndex = {}
@@ -171,7 +173,7 @@ local function profileForName(name)
     return { kind = "bg", slot = 6, keep = { [6] = true, [7] = true } }
   end
   if name and name:match("^cave_exit")
-      or name == "cave_bank" or name == "cave_spires" then
+      or name == "cave_bank" or name == "cave_spires" or name == "cave_steps" then
     -- the cave's own rock; the trodden earth between keeps its colours
     return { kind = "bg", slot = 2,
              keep = { [5] = true, [6] = true, [7] = true, [8] = true } }

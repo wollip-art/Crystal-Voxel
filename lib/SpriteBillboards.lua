@@ -52,8 +52,57 @@ local function buildCard(def, frame)
   return Voxel3D.newMesh(verts, indices)
 end
 
+-- The BIG DOLLS: the bedroom's Snorlax, Onix and Lapras, and the Snorlax
+-- asleep outside Vermilion. The game draws those four 32x32 out of a sheet
+-- that holds only the pieces (src/world/gen2/Npc.lua, drawBig and
+-- drawBigAsym), so one 16x16 frame of it is a quarter of the doll. The card is
+-- put together from the same pieces: { x, y, tile, mirrored }, y from the top,
+-- in 8px tiles four to a sheet frame.
+local BIG = { sym = {}, asym = nil }
+for t = 0, 7 do
+  local x, y = (t % 2) * 8, math.floor(t / 2) * 8
+  BIG.sym[#BIG.sym + 1] = { x, y, t, false }
+  BIG.sym[#BIG.sym + 1] = { 24 - x, y, t, true }
+end
+
+-- Onix has no mirror line, so the game keeps a table of its own for it.
+local function bigPieces(kind)
+  if kind == "asym" and not BIG.asym then
+    local list = {}
+    for _, row in ipairs(require("src.world.gen2.Npc").BIG_DOLL_ASYM) do
+      list[#list + 1] = { row[2], row[1], row[4], row[3] }
+    end
+    BIG.asym = list
+  end
+  return BIG[kind]
+end
+
+-- Laid out around the same pivot as the 16px card, so it reaches 8px further
+-- to either side and stands twice as tall. No two pieces overlap, which the
+-- passes below count on.
+local function buildBig(def, kind)
+  local img = Assets.image(def.image)
+  if not img then return nil end
+  local iw, ih = img:getDimensions()
+  local verts, indices = {}, {}
+  for n, p in ipairs(bigPieces(kind)) do
+    local sx, sy = (p[3] % 2) * 8, math.floor(p[3] / 2) * 8
+    local u0, u1 = (sx + 0.02) / iw, (sx + 7.98) / iw
+    local v0, v1 = (sy + 0.02) / ih, (sy + 7.98) / ih
+    if p[4] then u0, u1 = u1, u0 end
+    local x, y = p[1] - 8, 24 - p[2]
+    verts[#verts + 1] = { x, y, 0, u0, v1, 1 }
+    verts[#verts + 1] = { x + 8, y, 0, u1, v1, 1 }
+    verts[#verts + 1] = { x + 8, y + 8, 0, u1, v0, 1 }
+    verts[#verts + 1] = { x, y + 8, 0, u0, v0, 1 }
+    Voxel3D.pushQuad(indices, n - 1)
+  end
+  return Voxel3D.newMesh(verts, indices)
+end
+
 -- The card for one (sprite def, frame index), or nil (headless / no
--- image), cached like every other derived GPU object.
+-- image), cached like every other derived GPU object. A big doll's frame is
+-- the name of its layout, "sym" or "asym".
 --
 -- The solid draw, the sun pass and the player's occlusion silhouette all
 -- take THIS mesh. That the three agree is load-bearing, not tidiness: the
@@ -64,7 +113,8 @@ end
 function SpriteBillboards.mesh(def, frame)
   local key = def.image .. "#" .. frame
   if meshes[key] == nil then
-    local ok, m = pcall(buildCard, def, frame)
+    local ok, m = pcall(type(frame) == "string" and buildBig or buildCard,
+                        def, frame)
     meshes[key] = (ok and m) or false
   end
   return meshes[key] or nil

@@ -2,6 +2,22 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.21.5
+
+- The big Snorlax, Onix and Lapras dolls show whole. Only their top left quarter was drawn. The Snorlax asleep outside Vermilion had the same fault.
+- The pink, polka dot and Pikachu beds are beds, and the Magnaplant, Tropicplant and Jumboplant are potted plants. They were all plain blocks.
+- The Pikachu, Clefairy and Jigglypuff posters hang flat on the wall instead of bulging out of it.
+- Dolls and trophies stand on the table instead of sinking into it.
+- Putting a carpet, bed or plant away no longer leaves black holes in the bedroom floor.
+- The inside of the Burned Tower is rebuilt from its tiles. The logs are round and charred with rings on their cut tops (they had Sprout Tower's yellow ones), and the fallen rocks are the smooth boulders the tiles draw.
+- The hole in its floor is a real hole with splintered boards, and the ladder down stands in the broken floor.
+- Around the floor stand the scorched remains of the outer walls, with two fallen beams. Light falls in through the burnt roof, and ash drifts down.
+- In its basement the cliffs no longer turn into plain blocks once the ladder up has appeared. The stairs are stone steps, the two small mounds are as low as they are drawn, and light shines down through the hole above.
+- Olivine Gym matches its drawing. Jasmine stands on a raised floor of sand with a bank of rocks round it, and you climb real steps to reach her; it used to be a pit behind a wall. The boulders are round and lit from the top left as drawn, and the pink pipes along both sides are ribbed and round with closed ends instead of boxes.
+- 3D battles in Olivine Gym are fought on the runner in front of the steps, not inside the rocks.
+- Terrain meshes rebuild once after upgrading.
+- People standing behind a table, counter, couch, fence or sign stay behind it. Their feet were drawn on top of it, as with the farmer at Moomoo Farm.
+
 ## 1.21.4
 
 - ROTATE CAM is now on by default: the right stick turns the map around you, and clicking it swings back to north. If you already chose ON or OFF, your choice is kept. A control you have bound to the right stick or its click keeps working instead of the camera.
