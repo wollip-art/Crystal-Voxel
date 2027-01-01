@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.21.1
+
+- In 3D battles, Pokémon sprites now receive the same move distortions, screen shakes and palette effects as in 2D. Surf's waves reach the opponent's sprite along with its name and HP bar.
+
 ## 1.21.0
 
 - Crystal Voxel now targets Gold, Silver and Crystal only. Both Johto and Kanto remain supported. Use the legacy 1.20.3 build for Red, Blue or Yellow.
