@@ -1172,6 +1172,15 @@ function OverworldBattle.sideTexture(battle, side)
   local saved = {}
   for k, v in pairs(OFF[side]) do saved[k] = battle[k]; battle[k] = v end
   texturing = side
+  -- The trainer who scrolls back in after the fight rests two tiles right of
+  -- the slot (_ScrollTrainerPicAfterBattle), which cuts the pic off at the
+  -- canvas edge. Take that rest offset out so the whole pic lands on the
+  -- anchor; the send-out slide ends a full pic away (64) and is left alone.
+  local foeSlide = side == "enemy" and battle.showEnemyTrainer
+    and battle.picOff and battle.picOff.foe or nil
+  local rest = foeSlide and foeSlide.to or 0
+  if not (rest > 0 and rest < 56) then foeSlide = nil end
+  if foeSlide then foeSlide.x = foeSlide.x - rest end
 
   -- ------- no shiny tint here any more
   --
@@ -1190,6 +1199,7 @@ function OverworldBattle.sideTexture(battle, side)
   end)
 
   texturing = nil
+  if foeSlide then foeSlide.x = foeSlide.x + rest end
   for k in pairs(OFF[side]) do battle[k] = saved[k] end
   g.setScissor, g.intersectScissor, g.getScissor =
     setScissor, intersectScissor, getScissor
