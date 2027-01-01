@@ -2,6 +2,11 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.3
+
+- The walls of Diglett's Cave follow their tile art: two rows of rounded stones, one stepped back above the other, the way Victory Road's cliffs are made. The same goes for the other caves with one floor: Mt. Moon, Rock Tunnel B1F, Dragon's Den 1F, Blaine's gym on the Seafoam Islands, Silver Cave's item rooms and three of the Whirl Islands.
+- In Red, Blue and Yellow, Diglett's Cave has the same two rows, and the rocks in Mt. Moon 1F and Rock Tunnel are solid instead of hollow on top.
+
 ## 1.20.2
 
 - The mod's identifier is now `CRYSTAL_VOXEL` instead of `DRAMATIC_SHAPE`. Import this version, start the game once, and it takes over your settings and save data and switches the old copy off. You can then delete the old copy.

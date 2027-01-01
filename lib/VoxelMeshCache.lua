@@ -169,6 +169,7 @@ local SOURCE_FILES = {
   "data/kanto_cliffs.lua",
   "lib/CaveRock.lua",
   "data/cave_rock.lua",
+  "data/cave_rock_flat.lua",
   "data/voxel_heights.lua",
 }
 
