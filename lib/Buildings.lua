@@ -2008,6 +2008,7 @@ function Buildings.placeModels(S, map)
       S.voxPlacements[#S.voxPlacements + 1] = {
         quads = quads, ox = p[1], oy = p[2], oz = p[3], scale = 1,
         rotation = p.rotation, width = m.sx, depth = m.sy, height = m.sz,
+        tint = p.tint,
       }
     end
   end

@@ -1,32 +1,28 @@
 #!/usr/bin/env python3
 """Build what stands in Tohjo Falls (data/voxel_heights.lua `placedModels`).
 
-    tools/tohjo_falls.py   writes cave_exit.vox, its ground cave_exit_floor,
-                           cave_bank and cave_spires to assets/vox/
+    tools/tohjo_falls.py   writes cave_exit, cave_exit_light, cave_bank and
+                           cave_spires to assets/vox/
 
-cave_exit is the way out, seen from inside. The room's south
-wall is open there, a slot one cell wide through 16px rock. Boulders line it, a
-natural arch spans it, and a path of trodden earth leads up it into the dark,
-as at the entrance outside. The arch stands far enough back that, looked down on from the south, it never covers whoever is leaving.
+cave_exit is the way out on the south side of a room, seen from inside: one
+cell wide, two deep. Its yellow is a model of its own, so that the rock can be
+shaded like the storey it is cut into (`tint`). It follows the drawing; see cave_exit() below.
 
 cave_bank is the stony edge of a pool, cave_spires a clump of stalagmites for
 the ledges nobody walks on.
 
-x runs east, y south, z up. The exit's own cell is x 16-31, y 0-15 of the
-rock, and the floor model starts a cell and a half further north.
+x runs east, y south, z up.
 """
 import math, os
 
 import cave_mouth
 
-SX, SY, SZ = 48, 56, 27
-MID = 23.5
-ROCK = 16                       # the storey the slot is cut through
-ARCH = 27.0                     # how far back the arch stands
-# lightest to darkest: the cave's own four; then trodden earth, kept as it is.
-# Nothing here is lit from outside: the same model serves day and night.
+DEEP = 32                       # how far the exit is cut into the rock
+ROCK = 16                       # and the storey it is cut through
+# lightest to darkest: the cave's own four; then the exit tile's yellow and the
+# grey speckled into it, kept as drawn
 PALETTE = [(123, 115, 197), (99, 74, 123), (66, 33, 41), (16, 8, 16),
-           (158, 112, 84), (128, 88, 70), (98, 66, 58), (34, 22, 26)]
+           (247, 247, 90), (132, 115, 148)]
 LIGHT = (-0.38, 0.42, 0.82)
 
 
@@ -34,101 +30,49 @@ def hash2(x, y, z=0):
     return ((x * 73856093) ^ (y * 19349663) ^ (z * 83492791)) % 1000 / 1000
 
 
-def stones():
-    """(x, y, z, radius, height) of every stone: two courses along each side
-    of the slot, a ring of them for the arch, a few lying on top."""
-    out = []
-    for side in (-1, 1):
-        for course, (z, r) in enumerate(((3, 4.6), (10, 4.4), (14.6, 3.9))):
-            y, i = 3.5 + course * 1.5, 0
-            while y < SY - 3:
-                grow = 0.85 + 0.35 * hash2(i, course * 7 + side + 3)
-                # the top course is uneven, and low where the room begins
-                drop = 0
-                if course == 2:
-                    drop = 3 if y < 7 else 4.5 * hash2(i + 5, side + 9) ** 1.5
-                    grow *= 0.8 + 0.5 * hash2(i, side + 4)
-                out.append((MID + side * (10.6 + 1.2 * hash2(i, course, side + 2)), y,
-                            z - drop, r * grow, r * grow * 0.95))
-                y += r * grow * 1.45
-                i += 1
-    for i in range(9):          # the arch, foot to foot
-        a = math.pi * i / 8
-        r = 4.4 + 1.5 * hash2(i, 11) + (1.2 if i in (0, 1, 7, 8) else 0)
-        out.append((MID - 11.2 * math.cos(a), ARCH + 4 * hash2(i, 5) - 2,
-                    6.5 + 10.6 * math.sin(a) ** 0.8, r, r * 0.85))
-    out += [(9.5, 11, 16, 3.3, 3.6), (38.0, 14, 16, 3.6, 4.0), (8.6, 38, 16, 4.4, 4.6),
-            (38.6, 42, 16, 3.4, 3.4), (40.5, 29, 16, 2.4, 2.2), (6.5, 26, 16, 2.8, 2.8)]
-    return out
+# TILESET_CAVE's own drawings, a (lightest) to d (black): the stones of its rock
+# faces ($26) and its plain rock ($16)
+STONE = "cdcbbbca abdddcaa abccdcaa bccdcdbb cbccdcbb bcdcddbc cdcddddc dddbbccd".split()
+PLAIN = "bababaaa abcbabab babacaba aaababaa babababa abababcb aaaababa aaababaa".split()
+# how far the rock reaches in from either side, from the exit's far end: the
+# drawing's rounded corners. Beyond them it is the one-pixel outline
+CORNER = [7, 5, 4, 3, 3, 2, 2, 2]
+LIT, HALF = 5, 6
 
 
-def rock():
-    full = {}
-    for cx, cy, cz, r, h in stones():
-        for x in range(max(0, int(cx - r)), min(SX, int(cx + r) + 2)):
-            for y in range(max(0, int(cy - r)), min(SY, int(cy + r) + 2)):
-                for z in range(max(0, int(cz - h)), min(SZ, int(cz + h) + 2)):
-                    n = ((x - cx) / r, (y - cy) / r, (z - cz) / h)
-                    d = math.sqrt(sum(a * a for a in n))
-                    u = abs(x - MID)
-                    if d >= 1 or u < 6.2 and z < 13 - (u / 6.2) ** 3 * 2:
-                        continue
-                    # nothing in the plane of the room's own wall
-                    if y == 0 and u > 8:
-                        continue
-                    if (x, y, z) not in full or d < full[x, y, z][0]:
-                        full[x, y, z] = (d, n)
+def cave_exit():
+    """The way out as its tile ($1A $1B) draws it: a shallow bay of yellow
+    light, speckled where it meets the room, its far corners rounded and a
+    black line round it. Here the bay is cut a storey deep into the rock."""
+    def shade(art, a, b):
+        return "abcd".index(art[b % 8][a % 8]) + 1
+
+    def inset(y):
+        back = DEEP - 1 - y
+        return DEEP if back < 1 else CORNER[back - 1] if back <= len(CORNER) else 1
+
+    def rock(x, y):
+        return not (0 <= x < 16 and y >= 0) or min(x, 15 - x) < inset(y)
     v = {}
-    for (x, y, z), (d, n) in full.items():
-        u = abs(x - MID)
-        c = ink(n, d, x, y, z)
-        if u < 10.5 or z > ROCK - 3:      # the rest is lost in the rock
-            v[x, y, z] = c
-    # the slot's sides behind the stones
-    for x in (14, 15, 32, 33):
-        for y in range(1, SY):
-            for z in range(ROCK - 1):
-                if (x, y, z) not in v:
-                    v[x, y, z] = 3 if hash2(x, y, z) < 0.75 else 4
-    # the end of the slot, as dark as the entrance looks from outside
-    for x in range(16, 32):
-        for z in range(ROCK - 3):
-            v[x, SY - 1, z] = 8
-    return v
-
-
-FY = 24                         # of the floor model lies in the room
-
-
-def floor():
-    """Trodden earth: a worn path up the slot, dark at its far end, and
-    breaking up into crumbs where it meets the room's own floor."""
-    v = {}
-    w, h = 48, FY + SY
-    for x in range(w):
-        for j in range(h):
-            y = j - FY
-            u = abs(x - MID)
-            if y >= 0:
-                if u > 8:
-                    continue
-            elif u > 7.5 - y * 0.32:
+    for x in range(16):
+        for y in range(DEEP):
+            if not rock(x, y):
+                # the speckled rows are three pixels deep in the drawing
+                v[x, y, 0] = HALF if y < 6 and (x + y) % 2 else LIT
                 continue
-            speck = hash2(x // 2, j // 2, 5)
-            t = y + (speck - 0.5) * 9
-            if t > 46:
-                c = 8
-            elif t > 36:
-                c = 7
-            elif y >= 0:
-                c = 6 if speck < 0.45 + (u / 8) ** 2 * 0.4 else 5
-            else:
-                # the room's own floor shows between the last of it
-                if (x + j) % 2 or hash2(x, j, 9) > 0.95 + y / 14 - max(0, u - 5) * 0.05:
-                    continue
-                c = 6 if y > -6 else 7
-            v[x, j, 0] = c
-    return v, (w, h, 1)
+            edge = y and any(not rock(x + i, y + j) for i in (-1, 0, 1) for j in (-1, 0, 1)
+                             if 0 <= x + i < 16 and y + j < DEEP)
+            for z in range(ROCK + 1):
+                side = 0 < inset(y) < DEEP and min(x, 15 - x) < 2
+                v[x, y, z] = shade(STONE, y if side else x, 15 - z)
+            v[x, y, ROCK] = 4 if edge or min(x, 15 - x) == 0 and inset(y) == 1 \
+                else shade(PLAIN, x, y)
+    # seen from the room, the same light stands in the wall at the end
+    for (x, y, z) in [p for p in v if 0 < p[2] < 12]:
+        u = min(x, 15 - x)
+        if u >= 3 and y >= DEEP - 7 and z < 12 - max(0, 5 - u):
+            v[x, y, z] = HALF if z > 7 and (x + z) % 2 else LIT
+    return v
 
 
 def ink(n, d, x, y, z):
@@ -183,7 +127,9 @@ def spires():
 
 if __name__ == "__main__":
     cave_mouth.PALETTE = PALETTE
-    cave_mouth.save("cave_exit", (SX, SY, SZ), rock())
-    cave_mouth.save("cave_exit_floor", *reversed(floor()))
+    way_out = cave_exit()
+    size = (16, DEEP, ROCK + 1)
+    cave_mouth.save("cave_exit", size, {p: c for p, c in way_out.items() if c < LIT})
+    cave_mouth.save("cave_exit_light", size, {p: c for p, c in way_out.items() if c >= LIT})
     cave_mouth.save("cave_bank", (8, 32, 5), bank())
     cave_mouth.save("cave_spires", (24, 18, 22), spires())

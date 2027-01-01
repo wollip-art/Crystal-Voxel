@@ -4001,13 +4001,13 @@ return {
       { vox = "tower_lift_side", -7, 0, 0 },
       { vox = "tower_lift_side", 64, 0, 0, rotation = 2 },
     },
-    -- both ways out: trodden earth, and a natural arch across the
-    -- slot they leave by (tools/tohjo_falls.py)
+    -- both ways out, cut into the rock in the shape of their tile
+    -- (tools/tohjo_falls.py)
     TOHJO_FALLS = {
-      { vox = "cave_exit_floor", 192, -0.9, 232 },
-      { vox = "cave_exit", 192, 0, 256 },
-      { vox = "cave_exit_floor", 384, -0.9, 232 },
-      { vox = "cave_exit", 384, 0, 256 },
+      { vox = "cave_exit", 208, -0.9, 256, tint = 0.69 },
+      { vox = "cave_exit_light", 208, -0.9, 256 },
+      { vox = "cave_exit", 400, -0.9, 256, tint = 0.69 },
+      { vox = "cave_exit_light", 400, -0.9, 256 },
       -- stones along the pools where the drawing has a strip of bank
       { vox = "cave_bank", 152, -2, 224 },
       { vox = "cave_bank", 344, -2, 192 }, { vox = "cave_bank", 344, -2, 224 },
