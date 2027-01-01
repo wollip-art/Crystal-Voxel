@@ -2,7 +2,7 @@
 
 Crystal Voxel draws the overworld of the [Pokémon Gen 1 Recompilation
 Project](https://github.com/bryanthaboi/pokemon-gen1-recomp-project) as a 3D
-voxel diorama. It supports Red, Blue, Yellow, Gold, Silver and Crystal, and is
+voxel diorama. It supports Gold, Silver and Crystal in both Johto and Kanto, and is
 tuned to run on M1 chip iPads.
 
 It is an independent derivative fork of Dramatic Shape 1.9.2. Its mod identifier
@@ -20,13 +20,17 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
   night. Rooms without matching windows receive no rays
 - Water reflections, distance haze and an adjustable tree border past the map edge
 
+## Game compatibility
+
+Version 1.21.0 targets Gold, Silver and Crystal only. For Red, Blue or Yellow, keep the 1.20.3 dual-generation build. Both builds use the same mod ID, so keep the legacy ZIP for rollback and install only one build at a time.
+
 ## Install or update
 
 > **iOS users must fully close G1R after installing or updating this mod.** Open the App Switcher, swipe the G1R preview up to close it, then launch G1R again. Returning to the Home Screen alone leaves G1R running.
 
 1. Back up your saves and keep your previous mod ZIP. Use a compatible host with mod API 2 and your own game data.
 2. Import this ZIP through the Mods manager. If installing manually, place manifest.json directly inside mods/CRYSTAL_VOXEL/ in a clean folder.
-   - Coming from 1.20.1 or earlier, or from Dramatic Shape: leave the old copy where it is and start the game once. Crystal Voxel takes over its settings and save data and switches it off. You can then delete the old copy from the Mods manager.
+   - Coming from 1.20.1 or earlier, or from Dramatic Shape: leave the old copy where it is and start the game once. Crystal Voxel takes over its settings and save data and switches it off for Gold, Silver and Crystal. Keep the old copy if you still use it for other games.
 3. Fully close and restart the game. Enable the 3D overworld. For a quick lighting check, compare Day and Night in the Goldenrod Flower Shop using DAYTIME. Sync follows your local clock.
 4. To roll back, disable this build, enable the previous copy (or import its ZIP) and restart.
 
@@ -46,8 +50,7 @@ a screenshot with any visual bug report. Leave out saves and ROMs.
 
 ## Controls
 
-Every key is free-roam only, and each one is also a row on the OPTIONS
-menu.
+Use these keys in free roam. VOXEL and T-SHIFT are in Options. Other settings are on the mod manager page.
 
 | control | does |
 | --- | --- |
@@ -250,13 +253,6 @@ loads LuaJIT FFI or an OpenXR loader (sandbox-safe / Android-friendly).
 - This mod enabled (VoxelVR depends on it)
 
 Without VoxelVR, everything else in this mod works as usual.
-
-## Add-ons made for Dramatic Shape
-
-Add-ons that ask for this mod under its old identifier, `DRAMATIC_SHAPE`, work
-unmodified. [**Voxel 3D Pokedex**](https://github.com/DavidSchuchert/gen1-voxel-dex)
-(Red, Blue and Yellow) opens Pokedex entries as a 3D device. The launcher still
-says such an add-on needs `DRAMATIC_SHAPE`; ignore that and switch it on.
 
 ## Credits
 

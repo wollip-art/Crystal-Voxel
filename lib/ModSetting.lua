@@ -168,10 +168,7 @@ function ModSetting:sync(value)
   self.index = indexOf(self, value)
 end
 
--- The label of the rung actually in force, which is not the stored one when
--- that rung has been gated away (see get). Its own entry point because a
--- caller can want the label without wanting a row: SettingsMenu puts one
--- setting's rung on the second line of the CATEGORY that contains it.
+-- Label the effective rung after applying its availability check.
 function ModSetting:valueLabel()
   local i = self:read()
   return self.labels[self:allows(i) and i or 1]

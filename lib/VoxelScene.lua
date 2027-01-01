@@ -389,22 +389,6 @@ local YAW = {
   left = -math.pi / 2,
 }
 
--- The ground height a cell stands at, so a character on a ledge stands on
--- top of it rather than sunk into it. Uses the same bottom-left collision
--- tile the engine walks on (Map:cellTile).
--- Gen 2 Edition: whether `map` is one of Gen 2's (its cellTile speaks
--- collision bytes). Probed once, through the adapter, like spriteYOffset.
-local gen2MapProbe = nil
-local function isGen2Map(map)
-  if gen2MapProbe == nil then
-    local ok, G2 = pcall(V.require, "Gen2")
-    gen2MapProbe = (ok and G2 and G2.active) and G2 or false
-  end
-  if not gen2MapProbe then return false end
-  local ok, on = pcall(gen2MapProbe.active)
-  return (ok and on and map and map.tileAt) and true or false
-end
-
 local function groundAt(map, cellX, cellY, entity)
   -- Off the map, cellTile border-extends into the map's borderBlock --
   -- which on maps ringed with trees is a RAISED tile. The only entity
@@ -415,33 +399,28 @@ local function groundAt(map, cellX, cellY, entity)
   -- exactly one step -- the "hops like a ledge" seam bug.
   if not map:inBounds(cellX, cellY) then return 0 end
   local shapes = TileShape.forMap(map)
-  local s
-  if isGen2Map(map) then
-    local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
-    if lift and lift > 0 then return lift end
-    if entity and entity.px and entity.py then
-      local sink = TileShape.wellSink(map, entity.px, entity.py)
-      if sink > 0 then return -sink end
-    end
-    -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
-    -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
-    -- in most Johto tilesets -- so every character stood one full cell up
-    -- in the air. Ask the cell's own lower-left 8x8 tile instead (the one
-    -- Gen 1's cellTile answers), through TileShape.at so conditional
-    -- classes (shore water and the like) resolve as the mesh did.
-    local tx, ty = cellX * 2, cellY * 2 + 1
-    local ok, t = pcall(map.tileAt, map, tx, ty)
-    if not (ok and t) then return 0 end
-    -- Elm's freestanding computer is drawn over the walkable cell north
-    -- of its desk. Its screen art is a billboard, not a floor elevation.
-    -- Keep the actor at ground height so the usual depth/ghost pass can
-    -- show the silhouette behind the computer instead of lifting it.
-    if map.id == "ELMS_LAB" and t >= 129 and t <= 132
-       and map:isWalkableCell(cellX, cellY) then return 0 end
-    s = TileShape.at(map, shapes, t, tx, ty)
-  else
-    s = shapes[map:cellTile(cellX, cellY)]
+  local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
+  if lift and lift > 0 then return lift end
+  if entity and entity.px and entity.py then
+    local sink = TileShape.wellSink(map, entity.px, entity.py)
+    if sink > 0 then return -sink end
   end
+  -- Gen 2 Edition preview7: Gen 2's map:cellTile answers a COLL_* byte,
+  -- not a tile id, and the floor byte (0) looked up as tile 0 -- a WALL
+  -- in most Johto tilesets -- so every character stood one full cell up
+  -- in the air. Ask the cell's own lower-left 8x8 tile instead (the one
+  -- Gen 1's cellTile answers), through TileShape.at so conditional
+  -- classes (shore water and the like) resolve as the mesh did.
+  local tx, ty = cellX * 2, cellY * 2 + 1
+  local ok, t = pcall(map.tileAt, map, tx, ty)
+  if not (ok and t) then return 0 end
+  -- Elm's freestanding computer is drawn over the walkable cell north
+  -- of its desk. Its screen art is a billboard, not a floor elevation.
+  -- Keep the actor at ground height so the usual depth/ghost pass can
+  -- show the silhouette behind the computer instead of lifting it.
+  if map.id == "ELMS_LAB" and t >= 129 and t <= 132
+     and map:isWalkableCell(cellX, cellY) then return 0 end
+  local s = TileShape.at(map, shapes, t, tx, ty)
   if not s then return 0 end
   -- a recessed class (water) still supports whatever stands on it; only
   -- raised ground lifts the model.  Stairs never do: the class height is
@@ -449,21 +428,18 @@ local function groundAt(map, cellX, cellY, entity)
   -- warp fires as they step in -- lifting them onto the geometry read as
   -- climbing an invisible block
   if s.art == "stair" then return 0 end
-  if isGen2Map(map) then
-    -- A model's visual height isn't a new walkable floor. Only genuine
-    -- low contact surfaces grant a small lift (at most 1/4 cell).
-    -- Item balls are props, not characters: preserve display items on
-    -- counters/desks (e.g. the starter balls) without lifting the player.
-    if entity and entity.def and entity.def.sprite == "SPRITE_POKE_BALL"
-       and (s.class == "counter" or s.class == "desk" or s.class == "table") then
-      return math.max(0, s.h or 0)
-    end
-    if s.class == "ledge" or s.class == "stool" or s.class == "bed" then
-      return math.min(4, math.max(0, s.h or 0))
-    end
-    return 0
+  -- A model's visual height isn't a new walkable floor. Only genuine
+  -- low contact surfaces grant a small lift (at most 1/4 cell).
+  -- Item balls are props, not characters: preserve display items on
+  -- counters/desks (e.g. the starter balls) without lifting the player.
+  if entity and entity.def and entity.def.sprite == "SPRITE_POKE_BALL"
+     and (s.class == "counter" or s.class == "desk" or s.class == "table") then
+    return math.max(0, s.h or 0)
   end
-  return s.h > 0 and s.h or 0
+  if s.class == "ledge" or s.class == "stool" or s.class == "bed" then
+    return math.min(4, math.max(0, s.h or 0))
+  end
+  return 0
 end
 
 VoxelScene.YAW = YAW
@@ -938,21 +914,7 @@ local function drawContacts(posed)
   Voxel3D.endShadows()
 end
 
--- Gen 2 Edition preview5: Gold/Silver/Crystal place an entity 8 px higher
--- on its cell than Gen 1 does (Gen 2 draws a sprite at py - 4, Gen 1 at
--- py + 4), and this pass was tuned on Gen 1 -- so under a Gen 2 boot every
--- character and object stood half a cell north: the player inside a
--- building's wall on its doorstep, Pokemon Center customers on the counter.
--- The same 8 px puts them back on their own cell.
-local gen2Probe = nil
 local function spriteYOffset()
-  if gen2Probe == nil then
-    local ok, G2 = pcall(V.require, "Gen2")
-    gen2Probe = (ok and G2 and G2.active) and G2 or false
-  end
-  if not gen2Probe then return 0 end
-  local ok, on = pcall(gen2Probe.active)
-  if not (ok and on) then return 0 end
   -- preview7: tilt-aware. A card stands at its cell's middle and leans
   -- back with the camera, so the steeper the view the further north its
   -- head reads -- at 50 degrees a customer in front of the Pokemon Center
@@ -992,7 +954,7 @@ end
 -- that is not a staircase (a boat shoved off a bank).
 local storeyMap = nil
 local function followStorey(map, me)
-  local goal = me and isGen2Map(map) and TileShape.rockLift(map, 0, 0) and me.gh or 0
+  local goal = me and TileShape.rockLift(map, 0, 0) and me.gh or 0
   local lift = Voxel3D.lift
   if map ~= storeyMap or math.abs(goal - lift) < 0.25 then lift = goal
   else lift = lift + (goal - lift) * 0.25 end
@@ -1480,7 +1442,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- falls through the leaves -- night reaches a forest floor.
   local outdoor = state.map.def and Map.isOutdoor(state.map.def) or false
   DayNight.applyRig(outdoor)
-  Voxel3D.outdoorMap = outdoor and isGen2Map(state.map) and state.map or nil
+  Voxel3D.outdoorMap = outdoor and state.map or nil
   Voxel3D.tint = (not outdoor and V.require("RoomLight").ambient(state.map))
                   or DayNight.tint(outdoor or DayNight.isCanopy(state.map))
   -- and the window glass: the tileset's own panes (found in its art --
@@ -1669,7 +1631,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- Not with the SHADOWS row off, though: that is a player saying no
   -- shadows, and standing the fallback in would answer a machine that
   -- cannot have them (see lib/Shadows).
-  if Shadows.enabled() and Voxel3D.shadowsActive() and isGen2Map(state.map) then
+  if Shadows.enabled() and Voxel3D.shadowsActive() then
     drawContacts(posed)
   elseif Shadows.enabled() and not Voxel3D.shadowsActive() then
     Voxel3D.beginShadows()
