@@ -548,16 +548,16 @@ local crystalFlights = {
   TILESET_PLAYERS_ROOM = { {64,65,80,81,"well_n"} },
   TILESET_HOUSE = { {76,77,92,93,"well_w",0x72} },
   TILESET_TRADITIONAL_HOUSE = { {76,77,92,93,"well_w",0x72} },
-  TILESET_ELITE_FOUR_ROOM = { {64,65,66,67,"well_e",0x72} },
-  TILESET_LIGHTHOUSE = { {39,40,55,56,"well_w",0x72} },
+  TILESET_ELITE_FOUR_ROOM = { {64,65,66,67,"well_e",0x72}, {44,45,60,61,"climb_w",0x72} },
+  TILESET_LIGHTHOUSE = { {39,40,55,56,"well_w",0x72}, {41,42,57,58,"climb_e",0x72} },
   TILESET_PORT = { {3,4,30,31,"well_w",0x72} },
-  TILESET_UNDERGROUND = { {44,45,60,61,"well_w",0x72} },
-  TILESET_GATE = { {12,13,28,29,"stair_n"}, {88,89,90,91,"well_e",0x72} },
-  TILESET_FACILITY = { {50,51,67,68,"stair_n"}, {48,49,24,25,"well_e",0x72} },
+  TILESET_UNDERGROUND = { {44,45,60,61,"well_w",0x72}, {42,43,58,59,"climb_e",0x72} },
+  TILESET_GATE = { {12,13,28,29,"stair_n"}, {88,89,90,91,"well_e",0x72}, {80,81,82,83,"climb_w",0x72} },
+  TILESET_FACILITY = { {50,51,67,68,"stair_n"}, {48,49,24,25,"well_e",0x72}, {16,17,32,33,"climb_w",0x72} },
   TILESET_MART = { {4,5,20,21,"stair_n"}, {2,3,18,19,"well_n"}, {135,136,151,152,"hatch_n"} },
   TILESET_MANSION = { {10,11,26,27,"stair_n"}, {8,9,24,25,"well_n"}, {163,164,179,180,"well_n"} },
   TILESET_POKECENTER = { {68,69,84,85,"stair_w",0x72}, {66,67,82,83,"well_w",0x72} },
-  TILESET_POKECOM_CENTER = { {34,35,50,51,"stair_n"} },
+  TILESET_POKECOM_CENTER = { {34,35,50,51,"stair_n"}, {68,69,84,85,"stair_w",0x72} },
   TILESET_RADIO_TOWER = { {12,13,28,29,"stair_n"}, {14,15,30,31,"well_n"} },
   TILESET_TOWER = { {12,13,28,29,"stair_n_tall",0x72}, {14,15,30,31,"well_s",0x72} },
 }
@@ -565,6 +565,9 @@ local crystalFlightTiles = {}
 local crystalFlightShapes = {
   stair_n = {class="stair_n", h=6, art="stair", flat=false, authored=true, solidFlight=true},
   stair_w = {class="stair_w", h=6, art="stair", flat=false, authored=true, solidFlight=true},
+  -- side-on flights in the middle of a floor: outlined like their drawing
+  climb_w = {class="stair_w", h=10, climb=true, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
+  climb_e = {class="stair_e", h=10, climb=true, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
   stair_n_tall = {class="stair_n", h=12, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
   -- a hole in the floor: level with it for its neighbours, `well` px deep
   well_s = {class="stair_down_n", h=0, well=10, art="stair", flat=false, authored=true, solidFlight=true, nosing=true},
@@ -605,7 +608,8 @@ end
 
 -- How far below the floor a character at world pixels (px, py) stands on a
 -- flight leading down: half its depth in the middle of the cell, easing to
--- nothing at the edge, so walking in or out follows the steps.
+-- nothing at the edge, so walking in or out follows the steps. Negative on a
+-- side-on flight leading up, which lifts them the same way.
 function TileShape.wellSink(map, px, py)
   if not crystalFlightTiles[map.tileset.id] then return 0 end
   local x0, y0 = math.floor(px / 16), math.floor(py / 16)
@@ -616,6 +620,9 @@ function TileShape.wellSink(map, px, py)
       if s and s.well then
         local over = (1 - math.abs(px / 16 - cx)) * (1 - math.abs(py / 16 - cy))
         sink = sink + s.well / 2 * over
+      elseif s and s.climb then
+        local over = (1 - math.abs(px / 16 - cx)) * (1 - math.abs(py / 16 - cy))
+        sink = sink - s.h / 2 * over
       end
     end
   end

@@ -20,13 +20,13 @@ local LOD_NAMES = { "crystal_pine_short_lod", "crystal_pine_tall_lod",
   -- side entrances (Buildings.sideEntrances)
   "side_door",
   -- the sliding doors (lib/TowerDoors.lua)
-  "tower_door" }
+  "tower_door", "mart_lift_leaf", "gate_door" }
 local models = {}
 local palettes = {}
 local paletteIndex = {}
 -- Models that fill a gap in a plain wall: their top takes the shade of the
 -- wall tops beside it (ChunkMesher's VOLUME_TOP_SHADE).
-local WALL_PIECES = { mart_lift_door = true }
+local WALL_PIECES = { mart_lift_frame = true, gate_doorway = true, ship_door = true }
 local paletteUses = {}
 local paletteShades = {}
 local paletteProfiles = {}
@@ -176,7 +176,8 @@ local function profileForName(name)
     return { kind = "bg", slot = 2,
              keep = { [5] = true, [6] = true, [7] = true, [8] = true } }
   end
-  if name and name:match("^crystal_ledge_") then
+  if name == "port_bollard" then return { kind = "bg", slot = 1 } end
+  if name and (name:match("^crystal_ledge_") or name == "rock_mound") then
     return { kind = "bg", slot = 6 }
   end
   return nil

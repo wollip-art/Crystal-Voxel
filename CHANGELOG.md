@@ -2,6 +2,18 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- Stairs that lead up are real steps in the lighthouse, Team Rocket's base, the Goldenrod Underground, the Underground Path, the port passages and Blackthorn Gym, and you climb them as you walk on. The ladder out of the Ruins of Alph stands up too.
+- Doors slide open when you walk up to them: the department stores' elevators, the gatehouses' north doors and the elevator in the Battle Tower's lobby.
+- The round orange "trees" in Goldenrod, Azalea, Routes 33 and 34 and by the Battle Tower are the rocks their tiles draw.
+- The cliff south-west of the Battle Tower is two terraces of rock instead of a plain block.
+- The ports' mooring posts are smooth and round-headed, and Kanto's white stone posts have a rounded top.
+- Goldenrod Dept. Store's roof has a low railing and open sky around it instead of tall blue walls, with coin telescopes, capsule machines and a drinks machine modelled after their tiles. Celadon Mansion's roof has its lattice fence at the right height.
+- On the Fast Ship, the red cabin doors stand in the wall, and the cabin computer and the captain's chair are modelled.
+- The potted palms underground are palms in brown pots instead of green balls.
+- Terrain meshes rebuild once after upgrading.
+
 ## 1.21.3
 
 - The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.
