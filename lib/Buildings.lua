@@ -182,13 +182,23 @@ end
 -- neighbours the one whose tile the row uses more often wins, which is
 -- what reaches past a gable's sloped corner (a 4x2 house draws its door
 -- against the slope: the corner is unique to the row, the wall beside it
--- is not) for the wall the back should actually wear.
+-- is not) for the wall the back should actually wear. Short of that an
+-- inner column beats the building's corner post, and a dead heat goes to
+-- the row's commonest tile: Ecruteak's hall draws a window on either side
+-- of its door, and the wall behind should not show two more.
+--
+-- An entrance too big to borrow its way out of (the Battle Tower's porch,
+-- the Radio Tower's gateway) is authored instead: the template's `backTiles`
+-- names, per row, the tiles the back wears there, `false` leaving a cell as
+-- it is. Each must be a tile the drawing itself uses. These may also close
+-- an opening the drawing leaves, which is why they skip the silhouette test.
 --
 -- Returns a SPARSE map, sprite index -> sprite index, empty entries meaning
 -- "unchanged"; nil when the drawing has no front-only tile at all, which is
 -- most of them.
-local function backMap(tiles, bw, bh, W, inside, frontOnly)
-  if not frontOnly then return nil end
+local function backMap(tiles, bw, bh, W, inside, frontOnly, backTiles)
+  if not (frontOnly or backTiles) then return nil end
+  frontOnly = frontOnly or {}
   local donor, any = {}, false
   for r = 1, bh do
     local row = tiles[r]
@@ -205,7 +215,14 @@ local function backMap(tiles, bw, bh, W, inside, frontOnly)
         local l, rt = c - 1, c1 + 1
         local pick = nil
         if l >= 1 and rt <= bw then
-          pick = ((freq[row[rt]] or 0) > (freq[row[l]] or 0)) and rt or l
+          local fl, fr = freq[row[l]] or 0, freq[row[rt]] or 0
+          pick = fr > fl and rt or l
+          if fl == fr and row[l] ~= row[rt] then
+            if l == 1 and rt < bw then pick = rt end
+            for k = 2, bw - 1 do
+              if (freq[row[k]] or 0) > (freq[row[pick]] or 0) then pick = k end
+            end
+          end
         elseif l >= 1 then
           pick = l
         elseif rt <= bw then
@@ -223,7 +240,7 @@ local function backMap(tiles, bw, bh, W, inside, frontOnly)
       end
     end
   end
-  if not any then return nil end
+  if not (any or backTiles) then return nil end
 
   local back = {}
   for cell, dc in pairs(donor) do
@@ -244,6 +261,26 @@ local function backMap(tiles, bw, bh, W, inside, frontOnly)
         -- wall's bottom course continuous.
         if not inside[j] then j = j - W end
         if j >= 0 and inside[j] then back[i] = j end
+      end
+    end
+  end
+  if backTiles then
+    local cellOf = {}
+    for r = bh, 1, -1 do
+      for c = bw, 1, -1 do cellOf[tiles[r][c]] = { r - 1, c - 1 } end
+    end
+    for r, row in pairs(backTiles) do
+      for c, id in ipairs(row) do
+        local from = id and cellOf[id]
+        if from then
+          for oy = 0, 7 do
+            for ox = 0, 7 do
+              local j = (from[1] * 8 + oy) * W + from[2] * 8 + ox
+              back[((r - 1) * 8 + oy) * W + (c - 1) * 8 + ox] =
+                inside[j] and j or nil
+            end
+          end
+        end
       end
     end
   end
@@ -453,7 +490,8 @@ local function read(t, data, perRow, frontOnly)
     end
   end
   return { W = W, H = H, col = col, ax = ax, ay = ay, inside = inside,
-           back = backMap(tiles, bw, bh, W, inside, frontOnly) }
+           back = backMap(tiles, bw, bh, W, inside, frontOnly,
+                          t.backTiles) }
 end
 
 -- --------------------------------------------------------------- measure --
@@ -1412,7 +1450,11 @@ local function model(sp, pr, t, doors)
       -- voxel over their own plot
       sy, i = sy - 1, i - W
     end
-    if not sp.inside[i] then return nil end
+    if not sp.inside[i] then
+      -- an opening only the back closes (see `backTiles`), dark within
+      if z > 1 or not (back and back[i]) then return nil end
+      return z == 0 and back[i] or pr.shadeTexel[BLACK]
+    end
     if z == D - 1 then
       if pr.recess[i] then return nil end
       return i
@@ -1647,8 +1689,9 @@ end
 -- would. Three tests, each of them load-bearing:
 --
 --   the destination is a GATE tileset  -- what makes a building a gate house
---     rather than a house with a back door. GATE and FOREST_GATE both, so
---     the Viridian Forest pair count; the Safari rest houses are on GATE
+--     rather than a house with a back door (on the north face a back door is
+--     exactly what is wanted, so there any warp will do). GATE and
+--     FOREST_GATE both, so the Viridian Forest pair count; the Safari rest houses are on GATE
 --     too and are excluded by the next test, their warps being drawn doors
 --     already.
 --   Gen 1: the cell is not already a door tile -- a south entrance IS drawn, as a
@@ -1666,7 +1709,7 @@ end
 -- A route gate often stands on one map while the warp into its far side is
 -- on the next (Violet City's door is in Route 31's gate house). List those
 -- warps too, with the offset that brings them into this map's cells.
-local function lateralNeighbourWarps(map, out)
+local function neighbourWarps(map, out)
   local conns = map.def and map.def.connections
   if not conns then return out end
   local Gen2 = V.require("Gen2")
@@ -1674,9 +1717,18 @@ local function lateralNeighbourWarps(map, out)
   for dir, conn in pairs(conns) do
     local id = conn.mapId or conn.map
     local def = world and world.maps and world.maps[id]
-    local m = (dir == "east" or dir == "west") and def and def.warps
-              and Gen2.mapFor(world, id)
-    if m then
+    local m = dir ~= "south" and def and def.warps and Gen2.mapFor(world, id)
+    if m and dir == "north" then
+      -- a gate cut by the border stands with its back on the map to the
+      -- north, and so is entered from there; only the rows a building could
+      -- reach back over matter
+      local dx, dy = (conn.offset or 0) * 2, -def.height * 2
+      for _, w in ipairs(def.warps) do
+        if w.y + dy >= -6 and m:cellCollision(w.x, w.y) == 0x70 then
+          out[#out + 1] = { warp = w, map = m, dx = dx, dy = dy }
+        end
+      end
+    elseif m then
       local dx = dir == "west" and -def.width * 2 or map.def.width * 2
       local dy = (conn.offset or 0) * 2
       for _, w in ipairs(def.warps) do
@@ -1723,7 +1775,7 @@ local function sideDoorsAt(S, map, tileset, tx, ty, bw, bh, t)
     for i, w in ipairs(warps) do
       entries[i] = { warp = w, map = map, dx = 0, dy = 0 }
     end
-    if gen2 then lateralNeighbourWarps(map, entries) end
+    if gen2 then neighbourWarps(map, entries) end
     S.sideWarps = entries
   end
   for _, e in ipairs(entries) do
@@ -1740,13 +1792,19 @@ local function sideDoorsAt(S, map, tileset, tx, ty, bw, bh, t)
     local johto = wset == "TILESET_JOHTO" or wset == "TILESET_JOHTO_MODERN"
     local mat = gen2 and johto and map:tileAt(x*2,y*2)==64
     local lateral = gen2 and (mat or expected=="e" or expected=="w")
-    if (gate or gen2) and (lateral or map:isWalkableCell(x,y))
+    if (lateral or map:isWalkableCell(x,y))
        and (gen2 or not map:isDoorTileCell(x,y)) then
       local lx = (x + e.dx) * 16 - tx * 8
       local lz = (y + e.dy) * 16 - (ty * 8 + zShift)
       local side, off
-      if gate and lz == -16 and lx >= 0 and lx + DOOR <= width then
+      -- a north door needs no gate behind it: a warp against the back wall
+      -- is a back door whatever it opens into (Celadon Mansion's), and in
+      -- Gen 2 the byte $70 says so
+      if (gate or not gen2 or expected == "n") and lz == -16
+         and lx >= 0 and lx + DOOR <= width then
         side, off = "n", lx
+      elseif not (gate or gen2) then
+        side = nil
       elseif lx == -16 and lz >= 0 and lz + DOOR <= depth then
         side, off = "w", lz
       elseif lx == width and lz >= 0 and lz + DOOR <= depth then

@@ -3955,6 +3955,17 @@ return {
     PLATEAU = { 11, 12, 27, 28 },
     -- the Safari Zone gate's double door, 42/43 over 58/59.
     FOREST = { 42, 43, 58, 59 },
+    -- Gen 2. Johto: the doorway 55/56 over 57/58, the traditional houses'
+    -- slatted door 39/40 over 41/42, the POKe (8/9) and MART (24/25) signs
+    -- over their bracket 23, and the GYM lettering 35/36.
+    TILESET_JOHTO = { 8, 9, 23, 24, 25, 35, 36, 39, 40, 41, 42,
+                      55, 56, 57, 58 },
+    -- the same, less the slatted door: 39-42 are rock here
+    TILESET_JOHTO_MODERN = { 8, 9, 23, 24, 25, 35, 36, 55, 56, 57, 58 },
+    TILESET_BATTLE_TOWER_OUTSIDE = { 8, 9, 23, 24, 25, 35, 36,
+                                     55, 56, 57, 58 },
+    -- Kanto keeps Gen 1's ids
+    TILESET_KANTO = { 11, 12, 27, 28, 47, 63, 66, 67, 68, 69, 74 },
   },
 
   -- THE DOOR A GATE HOUSE IS ENTERED BY FROM ANY SIDE BUT THE SOUTH.
@@ -4360,6 +4371,8 @@ return {
           {   1,   2,  57,  58,   2,   2,   2,  22 },
         },
         roofRows = 16, roofBack = 7, roofFront = 9, roofCycle = { 5, 8 },
+        -- the whole gate, back to the mats it is entered from up north
+        depth = 8, zLead = 4,
         slab = 4, frontEave = 4, ledge = nil,
       },
       {
@@ -4603,6 +4616,12 @@ return {
           { 80, 83, 53, 53 },
           { 80, 83, 53, 53 },
           { 32, 37, 6, 6 },
+        },
+        -- the gateway is on the front only: windows down to the ground
+        backTiles = {
+          [22] = { false, 38, 38, 38 },
+          [23] = { false, 33, 29, 33 },
+          [24] = { false, 38, 38, 38 },
         },
       },
       {
@@ -5801,6 +5820,7 @@ return {
         },
       },
       {
+        depth = 8, zLead = 4,  -- as johto_gate_seam_front_modern
         frontEave = 4,
         id = "gen2_block_brick_clipped",
         roofBack = 2,
@@ -7948,6 +7968,18 @@ return {
           { 187, 128, 129, 141, 169, 176, 177, 178, 178, 178, 178, 178, 178, 179, 180, 170, 142, 143, 140, 191 },
           { 6, 187, 188, 189, 171, 159, 208, 185, 181, 182, 181, 182, 185, 211, 173, 172, 189, 190, 191, 6 },
           { 6, 6, 6, 6, 6, 6, 209, 186, 183, 184, 183, 184, 186, 210, 6, 6, 6, 6, 6, 6 },
+        },
+        -- no porch or glass doors behind: the floors run on, and the round
+        -- stairwell comes down to the ground
+        backTiles = {
+          [17] = { false, false, 129, 141, 141, 141, 130, 131, 132, 133,
+                   134, 132, 139, 129, 141, 141, 141, 130 },
+          [18] = { false, false, 144, 145, 145, 145, 146, 147, 148, 149,
+                   150, 148, 156, 144, 145, 145, 145, 146 },
+          [19] = { false, false, false, false, 189, 189, 189, 131, 132, 133,
+                   134, 132, 139, 189, 189, 189 },
+          [20] = { false, false, false, false, false, false, false, 147, 148,
+                   149, 150, 148, 156 },
         },
       },
       {

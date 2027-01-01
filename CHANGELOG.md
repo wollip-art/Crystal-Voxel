@@ -11,6 +11,8 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - In Red, Blue and Yellow, Diglett's Cave has the same two rows, and the rocks in Mt. Moon 1F and Rock Tunnel are solid instead of hollow on top.
 - The waterfalls' own tile art runs down between the white streaks, in the same steps and at the same pace as in 2D.
 - Add-ons made for Dramatic Shape load again without an update. Voxel 3D Pokedex works in Red, Blue and Yellow. VoxelVR loads, but current versions of the game block the system access it needs to reach a headset. The launcher may still say they need `DRAMATIC_SHAPE`; you can ignore that.
+- Buildings no longer wear a mirrored copy of their front on the back. Doors, MART and POKé signs and GYM lettering are on the back only where there is a way in, such as a gate or the back door of Celadon's mansion. Everywhere else the back is plain wall and windows. In Red, Blue and Yellow, houses you can enter from behind now have that back door.
+- The gates between Route 35 and Goldenrod City, and Route 43 and Mahogany Town, are full depth. They used to stop short of the mats you enter them from.
 
 ## 1.20.2
 
