@@ -1027,6 +1027,15 @@ return {
   -- Models stood by position, in world pixels: x, height, z
   -- (Buildings.placeModels). Side walls stand outside the room's edge.
   placedModels = {
+    -- what the fire left of its outer walls, in the black round the floor
+    BURNED_TOWER_1F = {
+      { vox = "burned_wall_n", 32, 0, -5 },
+      { vox = "burned_wall_w", 27, 0, 0 },
+      { vox = "burned_wall_e", 288, 0, 0 },
+      { vox = "burned_floor_edge", 32, -32, 256 },
+      { vox = "burned_beam_a", 190, 0, -4 },   -- down onto the heap of rock
+      { vox = "burned_beam_b", 29, 0, 53 },
+    },
     BATTLE_TOWER_BATTLE_ROOM = {
       { vox = "tower_steel_side", -7, 0, 0 },
       { vox = "tower_steel_side", -7, 0, 64 },
@@ -3625,6 +3634,12 @@ return {
         slab = 0, frontEave = 0 },
     },
     TILESET_TOWER = {
+      -- Burned Tower: the ladder down, its top rungs in the broken floor
+      { id = "burned_ladder", vox = "ladder", ground = 2, maps = { "BURNED_TOWER_1F" },
+        tiles = { { 68, 69 }, { 84, 85 } },
+        voxOffset = { 0, -19, 0 }, voxUnder = "ladder_hole",
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- A side wall running out of a front wall: its first log is drawn
       -- over the front logs' lower half, which left them no match and
       -- raised a scrambled box each side of it.

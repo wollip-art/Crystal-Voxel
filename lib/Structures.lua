@@ -427,7 +427,7 @@ function Structures.forMap(map)
   -- The black around a tower floor is outside the building, not a floor of
   -- its own: leave it unbuilt, as the border beyond it is.  Reached from the
   -- map's edge only; black tiles inside a drawing (the pillar) stay.
-  if tower then
+  if tower or map.id == "BURNED_TOWER_1F" then
     local queue = {}
     local function reach(x, y)
       if x < 0 or y < 0 or x >= tw or y >= th then return end
@@ -514,6 +514,29 @@ function Structures.forMap(map)
       for x = 0, tw - 1 do
         if map:tileAt(x, y) == 1 then
           shapeAt[keyOf(x, y)] = drop
+        end
+      end
+    end
+  end
+
+  -- Burned Tower: the floor the rival's battle breaks is a hole you look
+  -- down, a plank's thickness and then the dark (94 over 1, as drawn).
+  local broken
+  if map.id == "BURNED_TOWER_1F" and def.tileset == "TILESET_TOWER" then
+    pit = { depth = 32, face = { 2, 94, 1, 1 }, foot = 0.3 }
+    local drop = { class="void", art="flat", flat=true, h=-pit.depth,
+                   authored=true, pit=true }
+    for y = 0, th - 2 do
+      for x = 0, tw - 2 do
+        if tileAt[keyOf(x, y)] == 94 and tileAt[keyOf(x + 1, y)] == 94
+           and map:tileAt(x, y + 1) == 1 and x % 2 == 0 then
+          broken = { x = x * 8, z = y * 8 }
+          for dy = 0, 1 do
+            for dx = 0, 1 do
+              local k = keyOf(x + dx, y + dy)
+              shapeAt[k], tileAt[k] = drop, 1
+            end
+          end
         end
       end
     end
@@ -623,6 +646,16 @@ function Structures.forMap(map)
         bookcaseBox = {} }
   Buildings.build(S, map, pixels(tileset), perRow)
   RoomStage.build(S, map, pixels(tileset), perRow)
+  if broken then
+    local quads, m = V.require("VoxAssets").quads("burned_hole")
+    if quads and #quads > 0 then
+      S.voxPlacements = S.voxPlacements or {}
+      S.voxPlacements[#S.voxPlacements + 1] = {
+        quads = quads, ox = broken.x, oy = -12, oz = broken.z, scale = 1,
+        width = m.sx, depth = m.sy, height = m.sz,
+      }
+    end
+  end
 
   -- Fold doors into their buildings. A door cell is WALKABLE (the player
   -- steps onto it to warp), so it resolves to ground and punches a hole in

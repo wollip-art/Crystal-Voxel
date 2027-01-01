@@ -62,15 +62,42 @@ local function caveFor(map)
   end
 end
 
+-- A ladder a script adds later (Burned Tower, once the beasts have fled)
+-- stands on floor: the map is still the one its cliffs were made from.
+local LADDER = { [40] = 1, [41] = 1, [56] = 1, [57] = 1 }
 local function sameTiles(map, cave)
   if map.def.width * 4 ~= cave.w or map.def.height * 4 ~= cave.h then return false end
-  local sum = 0
+  local sum, bare = 0, 0
   for y = 0, cave.h - 1 do
     for x = 0, cave.w - 1 do
-      sum = (sum * 31 + (map:tileAt(x, y) or 0)) % 1000003
+      local t = map:tileAt(x, y) or 0
+      sum = (sum * 31 + t) % 1000003
+      bare = (bare * 31 + (LADDER[t] or t)) % 1000003
     end
   end
-  return sum == cave.sum
+  return sum == cave.sum or bare == cave.sum
+end
+
+-- Stone steps where the drawing has them (54 55), one to each line it rules,
+-- instead of the mesher's smooth ramp. They climb one storey to the north.
+local STEPPED = { BURNED_TOWER_B1F = true }
+local function steps(S, map, stamp)
+  local quads, m = VoxAssets.quads("cave_steps")
+  if not (STEPPED[map.id] and quads and #quads > 0) then return end
+  for ty = 0, map.def.height * 4 - 1, 2 do
+    for tx = 0, map.def.width * 4 - 1, 2 do
+      if map:tileAt(tx, ty) == 54 and map:tileAt(tx + 1, ty + 1) == 55 then
+        local top = (TileShape.storeyAt(map, tx, ty) or 2) * 8
+        for y = ty, ty + 1 do
+          for x = tx, tx + 1 do stamp(S, map, {}, x, y, 1, 1, { ground = 1 }) end
+        end
+        S.voxPlacements[#S.voxPlacements + 1] = {
+          quads = quads, ox = tx * 8, oy = top - 16, oz = ty * 8, scale = 1,
+          width = m.sx, depth = m.sy, height = m.sz,
+        }
+      end
+    end
+  end
 end
 
 -- Every way out drawn as a strip of light in the rock south of a room is a
@@ -110,6 +137,7 @@ function CaveRock.build(S, map, stamp)
   if not (rock and sameTiles(map, cave)) then return end
   local rows = VoxAssets.paletteRows()
   S.voxPlacements = S.voxPlacements or {}
+  steps(S, map, stamp)
   for i = 1, #cave, cave.storeys and 4 or 3 do
     local cx, cy = cave[i], cave[i + 1]
     -- the stones along a rock's far edge lie on it: that cell stays rock

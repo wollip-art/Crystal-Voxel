@@ -7,6 +7,8 @@
 --   WINDOWS   the glass follows the clock: pale sky by day, warm at
 --             sunset, deep blue at night (the shafts follow too: gold in
 --             the evening, a faint moonbeam at night).
+--   RUINS     where a roof has burnt through (RUINS below), light falls
+--             in from above onto the floor and ash drifts down through it.
 --   HEALING   the Center's machine glows while it heals, pulsing with the
 --             balls' own flash.
 --
@@ -30,10 +32,23 @@ local WINDOWS = {
   HOUSE = { [36] = true },
 }
 
+-- Rooms open to the sky: `top` is how high the light comes in, then one
+-- { x, z, floor height, width, strength } a shaft, in world pixels, naming
+-- the spot it lands on. `ash` is how many flakes are in the air.
+local RUINS = {
+  BURNED_TOWER_1F = { top = 64, ash = 44,
+    { 150, 216, 0, 44, 1.0 }, { 246, 152, 0, 36, 0.9 },
+    { 148, 44, 0, 40, 0.9 }, { 74, 150, 0, 30, 0.8 } },
+  -- through the hole the player fell in by, onto the spot they landed on
+  BURNED_TOWER_B1F = { top = 84, ash = 14, near = 30,
+    { 168, 154, 16, 34, 1.3 } },
+}
+
 local SHADER = [[
   varying vec2 vAB;
   varying float vKind;
   varying float vFade;
+  varying float vNear;
 #ifdef VERTEX
   uniform mat4 vp;
   uniform vec3 curve;
@@ -47,6 +62,7 @@ local SHADER = [[
     vAB = LightData.xy;
     vKind = LightData.z;
     vFade = 1.0;
+    vNear = 1000.0;
     vec3 p = vertex_position.xyz;
     if (rayDrift.z > 0.0 && (vKind < 1.5 || vKind > 3.5)) {
       float run = max(0.0, p.z - 16.0);
@@ -55,7 +71,20 @@ local SHADER = [[
       vFade *= smoothstep(0.0, 5.0, min(p.x, rayDrift.z-p.x));
       p.x = clamp(p.x, 0.0, rayDrift.z);
     }
-    if (vKind > 3.5) {
+    if (vKind > 5.5 && vKind < 6.5) {
+      // a flake of ash: sinking, swaying, and round again from the top
+      float ph = LightData.w;
+      float fall = fract(ph * 0.618 - time * (0.022 + 0.014 * fract(ph * 1.7)));
+      vFade = smoothstep(0.0, 0.12, fall) * (1.0 - smoothstep(0.8, 1.0, fall));
+      p.x += sin(time * 0.5 + ph * 3.0) * 5.0;
+      p.z += cos(time * 0.37 + ph * 5.0) * 4.0;
+      p.y *= fall;
+      p += axisR * (LightData.x * 0.7) + axisU * (LightData.y * 0.7);
+      vFade *= smoothstep(30.0, 80.0, (vp * vec4(p, 1.0)).w);
+    } else if (vKind > 4.5) {
+      // a shaft from a broken roof and its pool: as strong as it says
+      vFade = LightData.w;
+    } else if (vKind > 3.5) {
       // a dust mote: a tiny billboard wandering inside the beam
       float ph = LightData.w;
       float t = time * 0.35;
@@ -69,6 +98,9 @@ local SHADER = [[
       p += axisR * (LightData.x * glowSize) + axisU * (LightData.y * glowSize);
     }
     vec4 w = vec4(p, 1.0);
+    vec4 seen = vp * w;
+    // a shaft the camera stands in or beside is not a pane across the view
+    if (vKind > 4.5 && vKind < 5.5) vNear = seen.w;
     if (curve.z > 0.0) {
       vec2 cd = w.xz - curve.xy;
       w.y -= dot(cd, cd) * curve.z;
@@ -102,6 +134,17 @@ local SHADER = [[
       return vec4(glow.rgb, a) * color;
     } else if (vKind < 3.5) {
       return vec4(pane.rgb, pane.a) * color;
+    } else if (vKind > 6.5) {
+      float r = clamp(length(ab), 0.0, 1.0);
+      return vec4(beam.rgb, (1.0 - r * r) * (1.0 - r) * 0.5 * beam.a * vFade) * color;
+    } else if (vKind > 5.5) {
+      float r = clamp(length(ab), 0.0, 1.0);
+      return vec4(mix(beam.rgb, vec3(0.8), 0.6), (1.0 - r) * vFade * (0.35 + 0.5 * beam.a)) * color;
+    } else if (vKind > 4.5) {
+      float side = sin(3.14159 * clamp(ab.x, 0.0, 1.0));
+      float a = side * side * smoothstep(0.0, 0.35, ab.y) * (1.0 - 0.45 * ab.y)
+                * smoothstep(40.0, 110.0, vNear);
+      return vec4(beam.rgb, a * 0.3 * beam.a * vFade) * color;
     }
     float r = clamp(length(ab), 0.0, 1.0);
     float a = (1.0 - r) * (1.0 - r) * vFade * beam.a;
@@ -226,6 +269,33 @@ local function build(map)
     quad(panes, gv(x0 + 1, yB), gv(x1 - 1, yB), gv(x1 - 1, yT), gv(x0 + 1, yT), 3)
     np = np + 1
   end
+  local ruin = RUINS[map.id]
+  for _, s in ipairs(ruin or {}) do
+    local x, z, y, r, power = s[1], s[2], s[3] + 0.3, s[4] / 2, s[5]
+    local up, lx, lz = ruin.top, x - ruin.top * 0.3, z - ruin.top * 0.25
+    -- two sheets crossed, leaning with the light on the rocks
+    quad(light, { lx - r * 0.8, up, lz }, { lx + r * 0.8, up, lz },
+         { x + r, y, z }, { x - r, y, z }, 5, power)
+    quad(light, { lx, up, lz - r * 0.8 }, { lx, up, lz + r * 0.8 },
+         { x, y, z + r }, { x, y, z - r }, 5, power * 0.5)
+    local a = r * 1.25
+    quad(light, { x - a, y, z - a, -1, -1 }, { x + a, y, z - a, 1, -1 },
+         { x + a, y, z + a, 1, 1 }, { x - a, y, z + a, -1, 1 }, 7, power)
+    nl = nl + 3
+  end
+  for i = 1, ruin and ruin.ash or 0 do
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    local u = math.floor(seed / 65536) % 1000 / 1000
+    seed = (seed * 1103515245 + 12345) % 2147483648
+    local v = math.floor(seed / 65536) % 1000 / 1000
+    local x, z = 36 + u * 248, 8 + v * 244
+    if ruin.near then                      -- only round its one shaft
+      x, z = ruin[1][1] + (u * 2 - 1) * ruin.near, ruin[1][2] + (v * 2 - 1) * ruin.near
+    end
+    local function av(a, b) return { x, ruin.top * 0.9, z, a, b } end
+    quad(light, av(-1, -1), av(1, -1), av(1, 1), av(-1, 1), 6, u * 40 + i)
+    nl = nl + 1
+  end
   return { light = newMesh(light, nl), panes = newMesh(panes, np), windows=#wins }
 end
 
@@ -317,6 +387,10 @@ function RoomLight.draw(state)
     local elevation=math.max(0,math.sin(math.pi*t/DayNight.DAY_LEN))
     drift={kx*11,1.45-.55*elevation,map.def.width*32}
     beam[4]=beam[4]*math.min(1,elevation*5)
+  end
+  if RUINS[map.id] then
+    -- daylight from high up, paler than a window's
+    for i, c in ipairs({ 0.86, 0.86, 0.98 }) do beam[i] = beam[i] * 0.45 + c * 0.55 end
   end
   local glowC = { 1.0, 0.55, 0.78, 0 }
   local cx, cy, cz
