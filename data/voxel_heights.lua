@@ -4001,7 +4001,7 @@ return {
       { vox = "tower_lift_side", -7, 0, 0 },
       { vox = "tower_lift_side", 64, 0, 0, rotation = 2 },
     },
-    -- both ways out: daylight on the ground, and a natural arch across the
+    -- both ways out: trodden earth, and a natural arch across the
     -- slot they leave by (tools/tohjo_falls.py)
     TOHJO_FALLS = {
       { vox = "cave_exit_floor", 192, -0.9, 232 },

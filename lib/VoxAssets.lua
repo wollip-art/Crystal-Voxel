@@ -169,7 +169,7 @@ local function profileForName(name)
   end
   if name == "cave_exit" or name == "cave_exit_floor"
       or name == "cave_bank" or name == "cave_spires" then
-    -- the cave's own rock, with the daylight from outside on it
+    -- the cave's own rock; the trodden earth between keeps its colours
     return { kind = "bg", slot = 1,
              keep = { [5] = true, [6] = true, [7] = true, [8] = true } }
   end

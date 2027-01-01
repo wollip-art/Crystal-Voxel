@@ -4,7 +4,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 
 ## 1.20.2
 
-- Tohjo Falls is polished inside and out. Both ways out are rocky arches with daylight falling in, instead of flat yellow tiles; the ledges are straight and made of stone all round, with stalagmites on them and wet stones along the pools. Outside on Route 27 the mountain rises in steps to the height of its cave entrances and a little above.
+- Tohjo Falls is polished inside and out. Both ways out are rocky arches over a path of trodden earth, instead of flat yellow tiles; the ledges are straight and made of stone all round, with stalagmites on them and wet stones along the pools. Outside on Route 27 the mountain rises in steps to the height of its cave entrances and a little above.
 
 ## 1.20.1
 

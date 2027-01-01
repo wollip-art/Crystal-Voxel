@@ -4,10 +4,10 @@
     tools/tohjo_falls.py   writes cave_exit.vox, its ground cave_exit_floor,
                            cave_bank and cave_spires to assets/vox/
 
-cave_exit is the way out, seen from inside. The room's south wall is open there, a slot one cell wide through 16px rock.
-Boulders line it, and a natural arch spans it; the daylight
-beyond falls up the slot and into the room. The arch stands far enough back
-that, looked down on from the south, it never covers whoever is leaving.
+cave_exit is the way out, seen from inside. The room's south
+wall is open there, a slot one cell wide through 16px rock. Boulders line it, a
+natural arch spans it, and a path of trodden earth leads up it into the dark,
+as at the entrance outside. The arch stands far enough back that, looked down on from the south, it never covers whoever is leaving.
 
 cave_bank is the stony edge of a pool, cave_spires a clump of stalagmites for
 the ledges nobody walks on.
@@ -23,9 +23,10 @@ SX, SY, SZ = 48, 56, 27
 MID = 23.5
 ROCK = 16                       # the storey the slot is cut through
 ARCH = 27.0                     # how far back the arch stands
-# lightest to darkest: the cave's own four; then daylight, kept as it is
+# lightest to darkest: the cave's own four; then trodden earth, kept as it is.
+# Nothing here is lit from outside: the same model serves day and night.
 PALETTE = [(123, 115, 197), (99, 74, 123), (66, 33, 41), (16, 8, 16),
-           (255, 248, 214), (250, 226, 150), (226, 184, 112), (160, 118, 96)]
+           (158, 112, 84), (128, 88, 70), (98, 66, 58), (34, 22, 26)]
 LIGHT = (-0.38, 0.42, 0.82)
 
 
@@ -81,9 +82,6 @@ def rock():
     for (x, y, z), (d, n) in full.items():
         u = abs(x - MID)
         c = ink(n, d, x, y, z)
-        # the daylight on whatever faces it
-        if z < ROCK - 1 and u < 8 and hash2(x, y, z) < (y - 26) / 34:
-            c = 8 if c > 2 else 7
         if u < 10.5 or z > ROCK - 3:      # the rest is lost in the rock
             v[x, y, z] = c
     # the slot's sides behind the stones
@@ -92,10 +90,10 @@ def rock():
             for z in range(ROCK - 1):
                 if (x, y, z) not in v:
                     v[x, y, z] = 3 if hash2(x, y, z) < 0.75 else 4
-    # and outside itself, at the end of the slot
+    # the end of the slot, as dark as the entrance looks from outside
     for x in range(16, 32):
         for z in range(ROCK - 3):
-            v[x, SY - 1, z] = 5 if z > 4 else 6
+            v[x, SY - 1, z] = 8
     return v
 
 
@@ -103,8 +101,8 @@ FY = 24                         # of the floor model lies in the room
 
 
 def floor():
-    """Daylight on the ground: white outside the arch, gold under it, and
-    breaking up into specks where it runs out in the room."""
+    """Trodden earth: a worn path up the slot, dark at its far end, and
+    breaking up into crumbs where it meets the room's own floor."""
     v = {}
     w, h = 48, FY + SY
     for x in range(w):
@@ -117,18 +115,18 @@ def floor():
             elif u > 7.5 - y * 0.32:
                 continue
             speck = hash2(x // 2, j // 2, 5)
-            t = y + (speck - 0.5) * 9 - (u / 8) ** 2 * 3
-            if t > 30:
-                c = 5
-            elif t > 13:
-                c = 6
-            elif y >= 0:
+            t = y + (speck - 0.5) * 9
+            if t > 46:
+                c = 8
+            elif t > 36:
                 c = 7
+            elif y >= 0:
+                c = 6 if speck < 0.45 + (u / 8) ** 2 * 0.4 else 5
             else:
                 # the room's own floor shows between the last of it
-                if (x + j) % 2 or hash2(x, j, 9) > 0.95 + y / 26 - max(0, u - 5) * 0.05:
+                if (x + j) % 2 or hash2(x, j, 9) > 0.95 + y / 14 - max(0, u - 5) * 0.05:
                     continue
-                c = 7 if y > -9 else 8
+                c = 6 if y > -6 else 7
             v[x, j, 0] = c
     return v, (w, h, 1)
 
