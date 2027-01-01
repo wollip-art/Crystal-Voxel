@@ -482,6 +482,19 @@ function Structures.forMap(map)
     end
   end
 
+  -- Victory Road's hole to the floor below: a shaft with rock sides
+  if map.id == "VICTORY_ROAD" and def.tileset == "TILESET_CAVE" then
+    pit = { depth = 32, face = { 38, 38, 16, 16 } }
+    local shaft = { class="void", art="flat", flat=true, h=-pit.depth,
+                    authored=true, pit=true }
+    for y = 0, th - 1 do
+      for x = 0, tw - 1 do
+        local k = keyOf(x, y)
+        if map:tileAt(x, y) == 16 then shapeAt[k], tileAt[k] = shaft, 16 end
+      end
+    end
+  end
+
   -- Indoor warps are walkable for the game, but their two rows of
   -- door art belong on a vertical face. Match complete drawings only.
   -- Keep these overrides local to the mesh, never the collision map.

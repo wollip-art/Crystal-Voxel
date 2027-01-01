@@ -166,6 +166,8 @@ local SOURCE_FILES = {
   "lib/TileShape.lua",
   "lib/KantoCliffs.lua",
   "data/kanto_cliffs.lua",
+  "lib/CaveRock.lua",
+  "data/cave_rock.lua",
   "data/voxel_heights.lua",
 }
 

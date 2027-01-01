@@ -2174,6 +2174,7 @@ function Buildings.build(S, map, data, perRow)
   -- before any map mesh bakes UVs (see VoxAssets.preloadProfile)
   pcall(VoxAssets.preloadProfile)
   V.require("KantoCliffs").build(S, map, Buildings.stamp)
+  V.require("CaveRock").build(S, map, Buildings.stamp)
   Buildings.placeModels(S, map)
   if not list then return Buildings.sideEntrances(S, map) end
   local voxMap = type(s.vox) == "table" and s.vox or {}
