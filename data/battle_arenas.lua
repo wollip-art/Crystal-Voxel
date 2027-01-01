@@ -22,7 +22,7 @@
 -- The entries below are generated; regenerate with
 --
 --   SHOT_DIR=.scratchpad/arenas \
---   POKEPORT_DRIVER=mods/DramaticShapeVoxelMod/tests/arena_pick.lua love .
+--   POKEPORT_DRIVER=mods/CRYSTAL_VOXEL/tests/arena_pick.lua love .
 --
 -- To change ONE map's spot, or to go over these by eye, run the editor
 -- instead -- it is the same choice made in front of the map rather than in a
@@ -31,7 +31,7 @@
 -- battle on the spot when asked, and writes this file back a map at a time,
 -- replacing only the lines that changed and leaving every comment here alone:
 --
---   POKEPORT_DRIVER=mods/DramaticShapeVoxelMod/tests/arena_editor.lua lovec .
+--   POKEPORT_DRIVER=mods/CRYSTAL_VOXEL/tests/arena_editor.lua lovec .
 --
 -- Its export lands in .scratchpad/arena_editor/ to be diffed and copied over;
 -- ARENA_WRITE=1 points it at this file directly. A comment above an entry it

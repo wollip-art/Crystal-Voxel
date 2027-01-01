@@ -25,7 +25,7 @@ Cache.VERSION = Cache.SCHEMA_VERSION
 Cache.CHUNK_VERTICES = 4096
 Cache.VERTEX_FLOATS = 6
 Cache.VERTEX_BYTES = Cache.VERTEX_FLOATS * 4
-Cache.DIRECTORY = "dramatic_shape/voxel_mesh_cache_v"
+Cache.DIRECTORY = "crystal_voxel/voxel_mesh_cache_v"
                   .. Cache.SCHEMA_VERSION
 
 local MAX_VERTICES = 4000000

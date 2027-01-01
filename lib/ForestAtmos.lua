@@ -158,7 +158,7 @@ local function say(key, msg)
   msg = "atmos: " .. tostring(msg)
   if V and V.dlog then V.dlog(msg)
   elseif V and V.log then V.log:info("%s", msg)
-  else print("[DRAMATIC_SHAPE] " .. msg) end
+  else print("[CRYSTAL_VOXEL] " .. msg) end
 end
 
 function ForestAtmos.invalidate(mapId)

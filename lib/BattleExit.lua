@@ -134,7 +134,7 @@ function BattleExit:update()
   -- over the top of it. The flag goes back too, so a second finish() that does
   -- leave gets its own fade.
   live = nil
-  if self.battle then self.battle.dramaticShapeLeaving = nil end
+  if self.battle then self.battle.crystalVoxelLeaving = nil end
 end
 
 -- "Voxel mode is on", as the ENGINE answers it: switched on, not retired by a
@@ -162,23 +162,23 @@ end
 -- Two wraps, each idempotent so a hot reload cannot stack them.
 function BattleExit.install()
   local BattleState = require("src.battle.BattleState")
-  if not BattleState.dramaticShapeExitHook then
+  if not BattleState.crystalVoxelExitHook then
     local inner = BattleState.finish
     -- The one place a battle ends. Wrapped rather than listened for: the
     -- battle.ended event is emitted AFTER the pop, and by then the battle
     -- screen is gone and there is nothing left to fade out.
     function BattleState:finish()
-      if self.dramaticShapeLeaving or not BattleExit.wanted(self) then
+      if self.crystalVoxelLeaving or not BattleExit.wanted(self) then
         return inner(self)
       end
-      self.dramaticShapeLeaving = true
+      self.crystalVoxelLeaving = true
       BattleExit.start(self, function() inner(self) end)
     end
-    BattleState.dramaticShapeExitHook = true
+    BattleState.crystalVoxelExitHook = true
   end
 
   local Renderer = require("src.render.Renderer")
-  if not Renderer.dramaticShapeExitHook then
+  if not Renderer.crystalVoxelExitHook then
     local inner = Renderer.endFrame
     function Renderer:endFrame(zones, worldZones)
       inner(self, zones, worldZones)
@@ -194,7 +194,7 @@ function BattleExit.install()
       love.graphics.rectangle("fill", 0, 0, w, h)
       love.graphics.setColor(1, 1, 1, 1)
     end
-    Renderer.dramaticShapeExitHook = true
+    Renderer.crystalVoxelExitHook = true
   end
 end
 

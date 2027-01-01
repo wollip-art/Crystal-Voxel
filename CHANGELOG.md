@@ -2,6 +2,12 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.2
+
+- The mod's identifier is now `CRYSTAL_VOXEL` instead of `DRAMATIC_SHAPE`. Import this version, start the game once, and it takes over your settings and save data and switches the old copy off. You can then delete the old copy.
+- Later versions can be installed from the game's own Mods screen, which now checks this mod's releases.
+- Mods that ask for `DRAMATIC_SHAPE` by name, such as VoxelVR and Voxel 3D Pokedex, need an update from their authors to work with this version.
+
 ## 1.20.1
 
 - Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.

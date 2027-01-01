@@ -55,10 +55,10 @@ SettingsMenu.ROOT = "root"
 SettingsMenu.ROOT_LABEL = "CRYSTAL VOXEL.."
 
 -- Row ids live in a namespace of their own -- "menu." rather than a setting
--- key -- so they can never collide with the "DRAMATIC_SHAPE:<key>" ids the
+-- key -- so they can never collide with the "CRYSTAL_VOXEL:<key>" ids the
 -- settings rows have carried since the beginning.
 function SettingsMenu.id(catId)
-  return "DRAMATIC_SHAPE:menu." .. catId
+  return "CRYSTAL_VOXEL:menu." .. catId
 end
 
 -- ------- the categories, in menu order
@@ -94,7 +94,7 @@ local ROW_HELP = {
     .. "by a 3D camera, with the numbered rungs its angle in degrees.",
   ["pipeline:tiltshift"] = "A tilt-shift blur that sells the miniature-model "
     .. "look, sharp across the middle and softening above and below it.",
-  ["DRAMATIC_SHAPE:stadiumRom"] = "Imports the Pokemon Stadium (US) 1.0 "
+  ["CRYSTAL_VOXEL:stadiumRom"] = "Imports the Pokemon Stadium (US) 1.0 "
     .. "cartridge that 3D-BTL's STADIUM rungs need.",
 }
 
@@ -125,7 +125,7 @@ function SettingsMenu.helpFor(id)
     if SettingsMenu.id(cat.id) == id then return cat.help end
   end
   for _, entry in ipairs(settings) do
-    if "DRAMATIC_SHAPE:" .. entry[1].key == id then return entry[2] end
+    if "CRYSTAL_VOXEL:" .. entry[1].key == id then return entry[2] end
   end
   return nil
 end

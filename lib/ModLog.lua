@@ -1,4 +1,4 @@
--- Persistent, player-exportable diagnostics for Dramatic Shape.
+-- Persistent, player-exportable diagnostics for Crystal Voxel.
 -- Entries are event-based (no per-frame spam). Survives across boots via
 -- mod.storage under the key diagnostics/log.
 
@@ -31,7 +31,7 @@ function Log.new(host)
   self:info("session started; Crystal Voxel %s", tostring(ver))
   self:event("runtime", "environment", {
     api = (V.mod and V.mod.manifest and V.mod.manifest.api) or "unknown",
-    id = (V.mod and V.mod.id) or "DRAMATIC_SHAPE",
+    id = (V.mod and V.mod.id) or "CRYSTAL_VOXEL",
   })
   return self
 end
