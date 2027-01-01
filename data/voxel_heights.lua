@@ -4147,6 +4147,8 @@ return {
     -- modelled like Gen 1's gabled houses: the roof rows as depth under a
     -- pitched roof, the wall rows standing up as the facade.
     TILESET_JOHTO_MODERN = {
+      -- the fence seen from its end: posts joined by rails (lib/Sculpted.lua)
+      { id = "johto_fence_side", sculpt = "fence_side", tiles = { { 74 } } },
       -- Goldenrod's railroad behind its fences. The cells are blocked, so the
       -- rails (54) and ballast (70) rose as 16px blocks. The ballast lies flat
       -- and only the sleepers (1px) and rails (2px) stand on it; the crossings
@@ -4689,6 +4691,8 @@ return {
       },
     },
     TILESET_JOHTO = {
+      -- the fence seen from its end: posts joined by rails (lib/Sculpted.lua)
+      { id = "johto_fence_side", sculpt = "fence_side", tiles = { { 74 } } },
       -- Gen 2 Edition preview6: a route gate cut in half by a map seam --
       -- roof on the route to the north (ROUTE_35, ROUTE_46), door facade
       -- at the top of the map to the south (GOLDENROD_CITY, ROUTE_29).
@@ -4785,21 +4789,36 @@ return {
         roofRows = 32, roofBack = 7, roofFront = 8, roofCycle = { 5, 12 },
         slab = 4, frontEave = 4, ledge = nil,
       },
+      -- Burned Tower: its two upper floors stand as the burnt shell the
+      -- drawing looks down into (lib/Sculpted.lua). The front's two rows are
+      -- claimed on their own, because the dirt bank runs up beside them.
       {
-        id = "johto_bld_6",
-        -- building, e.g. ['ECRUTEAK_CITY', 9, 0]
+        id = "burned_tower", sculpt = "burned_tower", ground = 6,
         tiles = {
-          { 161, 162, 163, 164, 165, 166 },
-          { 177, 178, 179, 180, 181, 182 },
-          { 169, 170, 171, 172, 173, 174 },
-          { 185, 186, 187, 188, 189, 190 },
-          {  81,  82,  82,  82,  82,  82 },
+          { 160, 161, 162, 163, 164, 165, 166, 167 },
+          { 176, 177, 178, 179, 180, 181, 182, 183 },
+          { 168, 169, 170, 171, 172, 173, 174, 175 },
+          { 184, 185, 186, 187, 188, 189, 190, 191 },
+          { 156,  81,  82,  82,  82,  82,  82,  84 },
+        },
+        bottomRows = {
+          {  59, 155,  39,  40, 149, 150,  28,  61 },
+          {  59, 151,  41,  42, 152, 152, 153,  61 },
+        },
+        depth = 7,
+      },
+      {
+        id = "burned_tower_front", claimOnly = true, ground = 6,
+        tiles = {
           { 155,  39,  40, 149, 150,  28 },
           { 151,  41,  42, 152, 152, 153 },
         },
-        roofRows = 8, roofBack = 7, roofFront = 0, roofCycle = { 5, 8 },
-        slab = 4, frontEave = 4, ledge = nil,
       },
+      -- the bank round its yard, whole: the cell beside the yard's path lay flat
+      { id = "burned_tower_bank_w", vox = "crystal_ledge_w", maps = { "ECRUTEAK_CITY" },
+        blockIds = { [116] = true }, blockOffset = { 0, 0 }, tiles = { { 59 } } },
+      { id = "burned_tower_bank_e", vox = "crystal_ledge_e", maps = { "ECRUTEAK_CITY" },
+        blockIds = { [117] = true }, blockOffset = { 3, 0 }, tiles = { { 61 } } },
       {
         id = "johto_bld_7",
         -- tower, e.g. ['ECRUTEAK_CITY', 73, 0]

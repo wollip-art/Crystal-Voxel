@@ -52,6 +52,7 @@ local V = ...
 local Budget = V.require("BuildBudget")
 -- Gen 2 Edition preview4: MagicaVoxel models (ported from PotatoVoxel 1.9.6)
 local VoxAssets = V.require("VoxAssets")
+local Sculpted = V.require("Sculpted")
 
 local Buildings = {}
 
@@ -1298,6 +1299,7 @@ end
 -- gate's side doors are hung on the finished lookup, last of all, because
 -- they answer to the FACE rather than to any band of the drawing.
 local function model(sp, pr, t, doors)
+  if t.sculpt then return Sculpted[t.sculpt](sp, t) end
   if t.parts then return deskSetModel(sp, pr, t) end
   local W, H, D = sp.W, sp.H, pr.D
   local slab, roofRows = t.slab, t.roofRows
@@ -2268,7 +2270,7 @@ function Buildings.build(S, map, data, perRow)
             do
               -- keyed per PLACEMENT once a gate's doors are in play (see
               -- doorKey): the drawing is shared, the openings are not
-              local doors = not t.claimOnly
+              local doors = not (t.claimOnly or t.sculpt)
                             and sideDoorsAt(S, map, tileset, tx, ty, bw, bh, t)
                             or nil
               local key = tileset.id .. ":" .. index .. doorKey(doors)
@@ -2288,7 +2290,7 @@ function Buildings.build(S, map, data, perRow)
                              Buildings.sideDoorCell(tileset.id),
                              type(map.cellCollision) == "function")
                   end
-                  local pr = measure(sp, t)
+                  local pr = not t.sculpt and measure(sp, t) or nil
                   models[key] = emit(model(sp, pr, t, doors), sp,
                                      atlasW, atlasH)
                 end
