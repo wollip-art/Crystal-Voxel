@@ -399,7 +399,8 @@ local function groundAt(map, cellX, cellY, entity)
   -- exactly one step -- the "hops like a ledge" seam bug.
   if not map:inBounds(cellX, cellY) then return 0 end
   local shapes = TileShape.forMap(map)
-  local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py)
+  local lift = TileShape.rockLift(map, cellX, cellY, entity and entity.py,
+                                  entity and entity.px)
   if lift and lift > 0 then return lift end
   if entity and entity.px and entity.py then
     local sink = TileShape.wellSink(map, entity.px, entity.py)
@@ -1287,6 +1288,7 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
   if battleToken then sig = sig .. "|btl" .. tostring(battleToken) end
   if not ShadowMap.stale(sig) then return end
   if not ShadowMap.begin(cx, cy, vw, vh, true) then return end
+  ShadowMap.castEdge(V.require("RoomStage").shadowEdge(state.map))
 
   ShadowMap.draw(terrain, atlasFor(state.map), nil)
   -- The view's coarse cut, here and at every neighbour loop below

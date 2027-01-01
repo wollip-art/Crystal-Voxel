@@ -426,6 +426,9 @@ local function castShadows(state, arena, terrain, nbMesh, cx, cy, vw, vh,
   local sig = shadowSignature(state, arena, terrain, nbMesh, token)
   if not ShadowMap.stale(sig) then return end
   if not ShadowMap.begin(cx, cy, vw, vh) then return end
+  if not arena.discs then
+    ShadowMap.castEdge(V.require("RoomStage").shadowEdge(host))
+  end
 
   -- A DISC RUNG: the two discs are the only ground there is, so they are the
   -- only thing the sun has to see besides the Pokemon themselves. Everything

@@ -2,9 +2,13 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
-## Unreleased
+## 1.21.3
 
 - The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.
+- The Elite Four's rooms are real arenas. Will, Koga, Bruno and Karen have full-height walls of steel blocks on three sides, a raised ledge with real stairs up to the far door, and doors set into the wall that open onto a dark passage once you win. The platforms stand above Will's water and Bruno's lava.
+- Lance's hall has brick side walls with buttresses, a dais you climb by its steps, an arched door, and dragon head statues sculpted after their tiles. 3D battles there look up the carpet towards the dais.
+- The Hall of Fame has walls all round, and its machine and terminal are modelled after their drawings.
+- Terrain meshes rebuild once after upgrading to pick up the new rooms and doors.
 
 ## 1.21.2
 
