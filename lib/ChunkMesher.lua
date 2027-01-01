@@ -1165,6 +1165,8 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     end
   end
 
+  if S.stage then S.stage(push) end      -- lib/RoomStage.lua's rooms
+
   -- true when the rect sits entirely inside one neighbour-body rect
   local function containedInMask(x0, z0, x1, z1)
     if not masks then return false end

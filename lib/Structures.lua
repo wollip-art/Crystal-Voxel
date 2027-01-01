@@ -47,6 +47,7 @@ local V = ...
 local Assets = require("src.render.Assets")
 local Map = require("src.world.Map")
 local Buildings = V.require("Buildings")
+local RoomStage = V.require("RoomStage")
 local TileShape = V.require("TileShape")
 local Budget = V.require("BuildBudget")
 
@@ -515,6 +516,9 @@ function Structures.forMap(map)
     end
   end
 
+  -- The Elite Four's rooms, Lance's hall and the Hall of Fame
+  pit = RoomStage.shape(map, keyOf, shapeAt, tileAt) or pit
+
   -- Victory Road's hole to the floor below: a shaft with rock sides
   if map.id == "VICTORY_ROAD" and def.tileset == "TILESET_CAVE" then
     pit = { depth = 32, face = { 38, 38, 16, 16 } }
@@ -615,6 +619,7 @@ function Structures.forMap(map)
         -- where the drawing put it (see buildBookcases)
         bookcaseBox = {} }
   Buildings.build(S, map, pixels(tileset), perRow)
+  RoomStage.build(S, map, pixels(tileset), perRow)
 
   -- Fold doors into their buildings. A door cell is WALKABLE (the player
   -- steps onto it to warp), so it resolves to ground and punches a hole in

@@ -979,8 +979,10 @@ local ROCK_FLIGHT = { class = "stair_n", h = 16, art = "stair", flat = false,
 
 -- How high a character stands in a cave with a rock storey: nil when the map
 -- has none. `py` (world pixels) slides them up and down a flight; without it
--- a flight answers its middle.
-function TileShape.rockLift(map, cx, cy, py)
+-- a flight answers its middle. lib/RoomStage.lua answers for its own rooms.
+function TileShape.rockLift(map, cx, cy, py, px)
+  local stage = V.require("RoomStage").lift(map, (px or cx * 16) + 8, (py or cy * 16) + 8)
+  if stage then return stage end
   local shapes = TileShape.forMap(map)
   local rock = shapes.rockTop
   if not rock then return nil end

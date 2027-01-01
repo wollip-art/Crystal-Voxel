@@ -417,7 +417,8 @@ function BattleArena.find(map, fromX, fromY, surfing)
   -- said explicitly, because the fallback search below would otherwise go and
   -- find one of the bad spots that were already rejected by eye.
   if pick == false then return nil end
-  if overrides[map.id] == nil then
+  -- `first`: an authored spot that outranks the open ground nearby
+  if overrides[map.id] == nil and not (pick and pick.first) then
     -- Open ground close by, then open ground anywhere on this storey, and
     -- only then the gap the fight was met in.
     local here = BattleArena.nearby(map, fromX, fromY, surfing, "wide")
@@ -462,7 +463,7 @@ function BattleArena.find(map, fromX, fromY, surfing)
         -- which camera rig this spot is framed for; nil is the default long
         -- lens, "close" the short one small rooms need (see BattleCam)
         arena.cam = pick.cam
-        if overrides[map.id] ~= nil
+        if overrides[map.id] ~= nil or pick.first
            or BattleArena.clearance(host, arena) then return arena end
         spot = arena
       end

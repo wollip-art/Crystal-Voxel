@@ -119,6 +119,7 @@ ShadowMap.slack = ShadowMap.BIAS
 
 local SHADER = [[
   varying float vDepth;
+  varying float vEast;
 #ifdef VERTEX
   uniform mat4 lightVP;
   uniform mat4 model;
@@ -136,7 +137,9 @@ local SHADER = [[
     if (shade < 0.0) {
       vertex_position.x += pillarSway * smoothstep(0.0, 48.0, vertex_position.y);
     }
-    vec4 c = lightVP * (model * vertex_position);
+    vec4 w = model * vertex_position;
+    vEast = w.x;
+    vec4 c = lightVP * w;
     // the projection is orthographic, so w is 1 and clip z IS the depth,
     // linear in world units along the sun line
     vDepth = c.z * 0.5 + 0.5;
@@ -144,11 +147,12 @@ local SHADER = [[
   }
 #endif
 #ifdef PIXEL
+  uniform float eastEdge; // nothing beyond it casts; see ShadowMap.castEdge
   uniform float sprite;   // 1 while the CAST is being drawn; see ShadowMap.sprites
   vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
     // the same alpha discard the main pass uses: a sprite card casts its
     // silhouette, not its 16x16 bounding box
-    if (Texel(tex, tc).a < 0.5) discard;
+    if (Texel(tex, tc).a < 0.5 || vEast > eastEdge) discard;
     // pack into two channels: the high byte in red, the low in green.
     // Blue says WHAT cast this, which costs a channel that was zero anyway
     // and lets a surface decline one kind of caster -- water does, for the
@@ -514,10 +518,19 @@ function ShadowMap.begin(cx, cy, vw, vh, turned)
   -- the world until a cast pass says otherwise, reset per pass so one that
   -- forgot to put it back cannot leak into the next map's terrain
   pcall(sh.send, sh, "sprite", 0)
+  pcall(sh.send, sh, "eastEdge", 1e6)
   modelIdentitySent = false
   drawing = true
   ready = false
   return true
+end
+
+-- Nothing east of world x casts for the rest of this pass: a walled room's
+-- east wall stands between it and the sun and would put half its floor in
+-- the dark (RoomStage.shadowEdge). nil leaves everything casting.
+function ShadowMap.castEdge(x)
+  local sh = drawing and x and getShader()
+  if sh then pcall(sh.send, sh, "eastEdge", x) end
 end
 
 -- Draw one caster. Same signature as Voxel3D.draw minus the camera-ward
