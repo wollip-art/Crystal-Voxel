@@ -20,9 +20,28 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
   night. Rooms without matching windows receive no rays
 - Water reflections, distance haze and an adjustable tree border past the map edge
 
-## Game compatibility
+## Why Crystal Voxel is focusing on Gen 2
 
-Version 1.21.0 targets Gold, Silver and Crystal only. For Red, Blue or Yellow, keep the 1.20.3 dual-generation build. Both builds use the same mod ID, so keep the legacy ZIP for rollback and install only one build at a time.
+Starting with **1.21.0**, Crystal Voxel supports **Gold, Silver and Crystal**.
+Both **Johto and Kanto** are still here. When you take the S.S. Aqua to
+Vermilion City, you’re exploring Gen 2’s version of Kanto, with its own maps,
+buildings and tile art.
+
+The two generations give the renderer different information about the same
+scene. For example, when the mod checks the ground beneath a character,
+Gen 1 gives it a tile number. Gen 2 gives it a collision code that describes
+how the character can move. Treating that code as a tile number once made
+characters float a full square above the floor in Johto.
+
+Keeping both generations working meant maintaining separate rules for maps,
+colors and menus, then checking changes across six games. Focusing on three
+lets us spend more time matching voxel models to the original tile art,
+checking how lighting changes from day to night, and testing camera angles
+in both regions.
+
+**Playing Red, Blue or Yellow?** Keep the **1.20.3** dual-generation build.
+Both versions use the same mod ID, so install only one at a time and keep
+the previous ZIP if you plan to switch back.
 
 ## Install or update
 
@@ -42,8 +61,9 @@ Use **SHADER FX** and **SHADER FX 2** to layer presets over the finished frame. 
 
 ## Testing and bug reports
 
-Version 1.14.0-rc.1 is the last one confirmed on both Windows and iPad. Later
-versions were checked on Windows.
+Version 1.14.0-rc.1 is the last one confirmed on both Windows and iPad.
+Version 1.21.0 passed Lua and game compatibility checks on Windows.
+In-game testing is still pending.
 
 Please include the host version, device, map, camera mode, DAYTIME setting and
 a screenshot with any visual bug report. Leave out saves and ROMs.
