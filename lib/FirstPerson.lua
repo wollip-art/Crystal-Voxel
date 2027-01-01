@@ -376,6 +376,13 @@ local function frameFor(phi, wx, wz)
   return FACING_ORDER[idx + 1]
 end
 
+-- The frame a facing shows a camera standing at `bearing`, for the turned
+-- orbit (lib/SpinCam), whose cards are all seen from the one direction.
+function FirstPerson.facingFrom(facing, bearing)
+  local phi = FACING_ANGLE[facing]
+  return phi and facingOf(phi - bearing) or facing
+end
+
 -- Which of the four sprite frames an entity shows THIS eye: its facing
 -- rotated into the viewer's own frame, quantised. The flat game's frames
 -- are "how this pose looks from the south", so the apparent facing is the
@@ -547,7 +554,7 @@ function FirstPerson.update(dt)
 
   -- the right stick is a rate: radians per second, squared response so
   -- the first half of the throw aims and the rest turns
-  if driving then
+  if driving or (engagedNow and V.require("SpinCam").driving()) then
     local rx, ry = stick.x, stick.y
     local function curve(v)
       local a = math.abs(v)
@@ -575,10 +582,13 @@ local function orbitRig(cx, cy, vh)
   local a = Voxel.angle
   local dist = Voxel.FOCAL * vh
   local lift = Voxel3D.lift
-  return { cx, lift + dist * math.cos(a), cy + dist * math.sin(a) },
+  local turn = V.require("SpinCam").angle()
+  local sb, cb = math.sin(turn), math.cos(turn)
+  local out = dist * math.sin(a)
+  return { cx + out * sb, lift + dist * math.cos(a), cy + out * cb },
          { cx, lift, cy },
          2 * math.atan(1 / (2 * Voxel.FOCAL)),
-         { 0, math.sin(a), -math.cos(a) }
+         { -math.cos(a) * sb, math.sin(a), -math.cos(a) * cb }
 end
 
 local lastEye = nil                   -- frozen head pose for player-less frames

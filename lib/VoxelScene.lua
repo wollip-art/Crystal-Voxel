@@ -26,6 +26,7 @@ local Water = V.require("Water")
 local VoxelGrid = V.require("VoxelGrid")
 local DayNight = V.require("DayNight")
 local FirstPerson = V.require("FirstPerson")
+local SpinCam = V.require("SpinCam")
 local BattleBillboard = V.require("BattleBillboard")
 -- Optional: supplied by the VOXEL_VR companion mod when installed.
 -- Resolved lazily so a companion loaded after this file still works.
@@ -499,6 +500,22 @@ end
 -- continuously rather than as one of four directions, and measuring
 -- against the compass point instead flicks the card to a profile for a
 -- frame or two when the camera is spun fast (see playerFacing).
+-- ROTATE CAM's bearing, while the orbit is what the cards are seen from: a
+-- staged battle's placed camera and a headset's eyes bring their own.
+local function orbitTurn()
+  if Voxel3D.camera and FirstPerson.cardBlend() == 0 then return 0 end
+  return SpinCam.angle()
+end
+
+-- The yaw a card stands at: the orbit's own bearing, every card in parallel,
+-- easing to face the eye as a free-roam rung takes over.
+local function cardTurn(wx, wz)
+  local b, turn = FirstPerson.cardBlend(), orbitTurn()
+  if b <= 0 then return turn end
+  local d = FirstPerson.cardYaw(wx, wz) - turn
+  return turn + ((d + math.pi) % (2 * math.pi) - math.pi) * b
+end
+
 local function viewFacing(p)
   if FirstPerson.cardBlend() > 0.5 then
     if p.isPlayer then
@@ -506,6 +523,8 @@ local function viewFacing(p)
     end
     return FirstPerson.apparentFacing(p.facing, p.px + 8, p.py + 8)
   end
+  local turn = orbitTurn()
+  if turn ~= 0 then return FirstPerson.facingFrom(p.facing, turn) end
   return p.facing
 end
 
@@ -555,9 +574,8 @@ end
 local function billboardMatrix(px, py, y, mirror)
   local b = FirstPerson.cardBlend()
   local m = Mat4.translate(px + 8, y, py + 8)
-  if b > 0 then
-    m = Mat4.mul(m, Mat4.rotateY(FirstPerson.cardYaw(px + 8, py + 8) * b))
-  end
+  local turn = cardTurn(px + 8, py + 8)
+  if turn ~= 0 then m = Mat4.mul(m, Mat4.rotateY(turn)) end
   m = Mat4.mul(m, Mat4.rotateX((leanAngle() - math.pi / 2) * (1 - b)))
   if mirror then m = Mat4.mul(m, Mat4.scale(-1, 1, 1)) end
   return Mat4.mul(m, Mat4.translate(-8, 0, 0))
@@ -586,10 +604,11 @@ local function figureMatrix(f, offX, offZ)
   local b = FirstPerson.cardBlend()
   local wx, wz = f.wx + (offX or 0), f.wz + (offZ or 0)
   local m = Mat4.translate(wx, f.y, wz)
-  if b > 0 and f.w and f.w > 0 then
-    local half = f.w / 2
+  local half = (f.w or 0) / 2
+  local turn = half > 0 and cardTurn(wx + half, wz) or 0
+  if turn ~= 0 then
     m = Mat4.mul(m, Mat4.translate(half, 0, 0))
-    m = Mat4.mul(m, Mat4.rotateY(FirstPerson.cardYaw(wx + half, wz) * b))
+    m = Mat4.mul(m, Mat4.rotateY(turn))
     m = Mat4.mul(m, Mat4.translate(-half, 0, 0))
   end
   return Mat4.mul(m, Mat4.rotateX((leanAngle() - math.pi / 2) * (1 - b)))
@@ -1231,6 +1250,7 @@ local function shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
   -- and the sprite cards swap frames as it circles them, so a turn on the
   -- spot re-fits and redraws exactly like a camera move ("" outside 1ST)
   put(FirstPerson.signature())
+  put(SpinCam.signature())
   -- and the window box, because WHICH neighbours went into the light is a
   -- function of it (see ViewBox.signature): opening the row out brings a
   -- map back inside the cut, and a sun map recorded without it would leave
@@ -1269,7 +1289,7 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
   -- has to follow them (VR frames only; see render)
   if battleToken then sig = sig .. "|btl" .. tostring(battleToken) end
   if not ShadowMap.stale(sig) then return end
-  if not ShadowMap.begin(cx, cy, vw, vh) then return end
+  if not ShadowMap.begin(cx, cy, vw, vh, true) then return end
 
   ShadowMap.draw(terrain, atlasFor(state.map), nil)
   -- The window box's coarse cut, here and at every neighbour loop below

@@ -855,7 +855,11 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
 
   local lift = Voxel3D.lift
   local focus = { cx, lift, cy }
-  local eye = { cx, lift + dist * math.cos(a), cy + dist * math.sin(a) }
+  -- the bearing ROTATE CAM has turned the map to: 0, due south, as ever
+  local turn = V.require("SpinCam").angle()
+  local sb, cb = math.sin(turn), math.cos(turn)
+  local out = dist * math.sin(a)
+  local eye = { cx + out * sb, lift + dist * math.cos(a), cy + out * cb }
   -- exposed for camera-facing billboards (VoxelScene yaws sprites at it)
   Voxel3D.eye = eye
   Voxel3D.focus = focus
@@ -863,7 +867,7 @@ function Voxel3D.viewProjection(cx, cy, vw, vh)
   -- perpendicular to the view direction in the YZ plane: north is screen-up
   -- when looking straight down, +Y is screen-up when looking level. Never
   -- parallel to the view direction, so there is no degenerate a = 0 case.
-  local up = { 0, math.sin(a), -math.cos(a) }
+  local up = { -math.cos(a) * sb, math.sin(a), -math.cos(a) * cb }
 
   local proj = Mat4.perspective(fov, vw / vh,
                                 math.max(1, dist * 0.05), dist * 4 + 4096)
@@ -1165,11 +1169,14 @@ local function drawPines(w,h,sky,hy,cx)
   g.origin();g.setShader();g.setDepthMode()
   local ok=pcall(function()
     local line=math.max(Voxel3D.camera and 0.052*h or 0.09*h,hy or 0)
+    -- ROTATE CAM sweeps the ridges past, whole spans per full turn so that
+    -- coming round to north lands them where they started.
+    local turn=Voxel3D.camera and 0 or -V.require("SpinCam").angle()
     -- Reuse the far ridge at a different scale, phase and parallax.
     for i=0,2 do
       local scale=h/(i==0 and 360 or i==1 and 265 or 197)
       local span=512*scale
-      local x=-(((cx*(i==0 and 0.017 or i==1 and 0.035 or 0.07)+(i==0 and 193 or 0))*scale)%span)
+      local x=-(((turn*512*(i==0 and 1 or i==1 and 2 or 3)/(2*math.pi)+cx*(i==0 and 0.017 or i==1 and 0.035 or 0.07)+(i==0 and 193 or 0))*scale)%span)
       local y=line+h*(i==0 and -0.087 or i==1 and -0.055 or -0.014)
       local v=i==0 and 0.78 or i==1 and 0.67 or 0.46
       -- Atmospheric perspective: far crowns approach sky blue while

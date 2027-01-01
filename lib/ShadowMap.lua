@@ -347,7 +347,10 @@ end
 -- continuously with the camera reprojects every shadow edge a fraction of a
 -- texel every frame and the whole world's shadows crawl and shimmer while
 -- you walk.
-local function fit(cx, cy, vw, vh)
+--
+-- `turned` is the overworld's orbit asking for the box to go round with
+-- ROTATE CAM; a staged battle shares this fit and its camera never turns.
+local function fit(cx, cy, vw, vh, turned)
   local f = sunDir()
   local view = Mat4.lookAt({ 0, 0, 0 }, f, { 0, 0, -1 })
 
@@ -358,9 +361,14 @@ local function fit(cx, cy, vw, vh)
   -- near ground does; half the depth is a serviceable stand-in for the
   -- frustum's true spread and costs a good deal less resolution
   local spread = north * 0.5
-  local xs = { cx - vw / 2 - spread, cx + vw / 2 + spread + reach }
+  local side = vw / 2 + spread
+  local x0, x1, z0, z1 = -side, side, -north, vh / 2
+  if turned then
+    x0, x1, z0, z1 = V.require("SpinCam").bounds(north, vh / 2, side)
+  end
+  local xs = { cx + x0, cx + x1 + reach }
   local ys = { -32, ShadowMap.HEIGHT }         -- -32 covers recessed water
-  local zs = { cy - north, cy + vh / 2 + reach }
+  local zs = { cy + z0, cy + z1 + reach }
 
   local l, r, b, t, zn, zf
   for _, x in ipairs(xs) do
@@ -479,11 +487,11 @@ end
 
 -- Begin the sun pass. Returns false when it could not start, in which case
 -- the caller must not draw into it or call finish.
-function ShadowMap.begin(cx, cy, vw, vh)
+function ShadowMap.begin(cx, cy, vw, vh, turned)
   local sh = getShader()
   if not sh then return false end
   -- fit first: it is what decides which resolution rung this view wants
-  fit(cx, cy, vw, vh)
+  fit(cx, cy, vw, vh, turned)
   local c = getCanvas(ShadowMap.res)
   if not c then return false end
   local ok = pcall(love.graphics.setCanvas, { c, depth = true })

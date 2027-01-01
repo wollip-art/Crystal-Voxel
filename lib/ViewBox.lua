@@ -329,12 +329,14 @@ function ViewBox.frame(cx, cy, vw, vh, level)
   --
   -- The same floor Diorama.radius keeps: a box smaller than a couple of
   -- tiles is not a viewport, it is a hole the player is standing in.
-  local rx = math.max(24, side)
-  local rz = math.max(24, (north + south) * 0.5)
+  -- ROTATE CAM turns the trapezoid, and the rectangle goes round that.
+  local x0, x1, z0, z1 = V.require("SpinCam").bounds(north, south, side)
+  local rx = math.max(24, (x1 - x0) * 0.5)
+  local rz = math.max(24, (z1 - z0) * 0.5)
   local bent = curved()
   local fade = bent and math.max(1, math.min(rx, rz) * ViewBox.FADE_FRAC) or 0
   ViewBox.cull = {
-    x = cx, y = 0, z = cy - (north - south) * 0.5,
+    x = cx + (x0 + x1) * 0.5, y = 0, z = cy + (z0 + z1) * 0.5,
     -- `r` is what the ball and the pillar kinds are sized by and the box
     -- is not; carried so the cut table has one shape whoever made it
     r = math.max(rx, rz), rx = rx, rz = rz,

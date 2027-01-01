@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.2
+
+- New ROTATE CAM setting, off by default (Gold, Silver and Crystal). Push the right stick left or right to turn the map around you, and click it to swing back to north. Walking follows the view, so up always goes away from the camera, and people show their side or back as you circle them. It also makes the right stick work in the 1ST and 3RD views.
+
 ## 1.20.1
 
 - Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.
