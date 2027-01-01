@@ -2,7 +2,7 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
-## Unreleased
+## 1.21.0
 
 - In Gold, Silver and Crystal, the 3D world and battle arenas follow G1R's DMG, Classic and custom palettes. Both Shader FX slots still run on the finished frame.
 - The flower pots at the graves in Lavender Town's Soul House are now 3D.
