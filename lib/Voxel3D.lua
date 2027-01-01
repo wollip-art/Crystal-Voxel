@@ -33,6 +33,7 @@ local VoxelGrid = V.require("VoxelGrid")
 local WorldCurve = V.require("WorldCurve")
 local Sky = V.require("Sky")
 local DayNight = V.require("DayNight")
+local Lighting = V.require("Lighting")
 local GlassMask = V.require("GlassMask")
 local PixelCanvas = V.require("PixelCanvas")
 
@@ -90,6 +91,10 @@ local SHADER = [[
   varying float vLamplight;
   varying vec3 vSun;          // this fragment's place in the sun's view
   varying float vFog;         // how deep into the map's haze it stands
+  // from the eye to this fragment, in world pixels: what the lamp's pool is
+  // measured in and the face's normal is read off. Relative to the eye so
+  // the numbers stay small, and highp for the same reason as vGrid.
+  varying LOVE_HIGHP_OR_MEDIUMP vec3 vAway;
   varying float vFirefly;     // zero normally, night glow on firefly cards
   // Explicitly qualified, and it has to be: an unqualified float takes each
   // STAGE's default precision, and those do not agree -- highp in the vertex
@@ -125,6 +130,8 @@ local SHADER = [[
   uniform vec4 fogInfo;       // density, start, heightK; density 0 = clear
   uniform vec4 movingLight; // daylight, dusk, slow wind phase, reserved
   uniform vec4 doorLights;
+  uniform vec4 doorLightsFar; // the third and fourth nearest
+  uniform vec3 doorPower;     // squared reach, brightness, loss with height
   uniform vec4 grassWind;     // enabled, time, wind pixels, speed
   uniform vec4 grassPlayer;   // world x, world z, radius, push pixels
   uniform vec2 grassPrevious; // previous player world xz for swept contact
@@ -163,9 +170,11 @@ local SHADER = [[
     if (movingLight.y > 0.0) {
       vec2 u=w.xz-doorLights.xy;
       vec2 v=w.xz-doorLights.zw;
-      float r=min(dot(u,u),dot(v,v))+w.y*w.y*.6;
-      float light=max(0.0,1.0-r/650.0);
-      vLamplight=light*light*movingLight.y;
+      vec2 s=w.xz-doorLightsFar.xy;
+      vec2 t=w.xz-doorLightsFar.zw;
+      float r=min(min(dot(u,u),dot(v,v)),min(dot(s,s),dot(t,t)))+w.y*w.y*doorPower.z;
+      float light=max(0.0,1.0-r/doorPower.x);
+      vLamplight=light*light*movingLight.y*doorPower.y;
     }
     // The shadow lookup runs off `sunModel`, not `model`. For terrain the
     // two are the same matrix, but a character is drawn as a slab LEANING
@@ -178,6 +187,7 @@ local SHADER = [[
     // answered. (The pull below is excluded for the same reason: it is a
     // depth trick aimed at the camera's own buffer.)
     vSun = (sunVP * (sunModel * vertex_position)).xyz;
+    vAway = w.xyz - eye;
 
     // Wind and player contact are applied in world space, before the curved
     // world and camera pull. vertex y is 0..8 for these tuft meshes, which
@@ -376,6 +386,42 @@ local SHADER = [[
     return 1.0 - sunDark * edge * (1.0 - lit * 0.25);
   }
 
+@LIGHTING@
+#ifdef VOXEL_RELIEF
+  uniform vec4 lightDir;      // toward the light, w = how dark a back goes
+  uniform float lightRebake;  // 1 = undo the baked noon face shade
+  uniform float card;         // 1 for sprites, grass and flowers
+#endif
+
+  // Everything the light does to this fragment: cast shadow, which way the
+  // face is turned, and the grade (see lib/Lighting).
+  vec3 surfaceLight() {
+    float dark = 1.0 - sunlight(vSun);
+    float flare = 0.0;
+    float bake = 1.0;
+#ifdef VOXEL_RELIEF
+    // The face's own normal, off the screen derivatives of its position, so
+    // no mesh has to carry one. Turned toward the eye rather than trusted:
+    // which way the cross product comes out depends on the canvas's up.
+    vec3 n = cross(dFdx(vAway), dFdy(vAway));
+    float len = length(n);
+    if (len > 1e-8 && card < 0.5) {
+      n /= len;
+      if (dot(n, vAway) > 0.0) n = -n;
+      float d = dot(n, lightDir.xyz);
+      dark = max(dark, lightDir.w * (1.0 - smoothstep(-0.1, 0.38, d)));
+      d = max(d, 0.0);
+      flare = lightKey.w * d * d * (1.0 - min(1.0, dark * lightShade.w));
+      // FACE_SHADE is the noon sun's, baked into every mesh. Once the sun
+      // has gone round, the faces it calls dark are the ones being lit.
+      vec3 was = vec3(n.x > 0.0 ? 0.84 : 0.72, n.y > 0.0 ? 1.0 : 0.55,
+                      n.z > 0.0 ? 0.90 : 0.68);
+      bake = mix(1.0, mix(0.84, 1.0, abs(n.y)) / dot(n * n, was), lightRebake);
+    }
+#endif
+    return gradeLight(dark, flare, vAway) * min(1.0, vShade * bake);
+  }
+
 #ifdef VOXEL_GRID
   uniform float gridDark;     // how far toward black a seam pulls; 0 = off
   uniform float gridWidth;    // seam width, in display pixels
@@ -437,7 +483,7 @@ local SHADER = [[
 #endif
     // the hour's tint multiplies like the sun terms do: it is LIGHT, the
     // same warm or moonlit cast on every surface, not a palette swap
-    vec3 rgb = p.rgb * vShade * sunlight(vSun) * dayTint;
+    vec3 rgb = p.rgb * surfaceLight() * dayTint;
     rgb += vLamplight * (p.rgb + vec3(.12)) * vec3(.58,.31,.08);
 #ifdef VOXEL_GRID
     // darken what is there rather than painting a colour, so a seam across
@@ -496,6 +542,7 @@ local SHADER = [[
   }
 #endif
 ]]
+SHADER = SHADER:gsub("@LIGHTING@", function() return Lighting.GLSL end)
 
 -- Compilations of SHADER, by what is compiled INTO it: the voxel
 -- wireframe, and the diorama's viewport. Variants rather than branches,
@@ -513,14 +560,19 @@ local SHADER = [[
 -- Each entry is nil = untried, false = unavailable.
 local shaders = {}
 
-local function shaderKey(grid, cull)
+--
+-- RELIEF is LIGHTING's face normal. It needs derivatives as the grid does,
+-- and is dropped the same way where they are refused.
+local function shaderKey(grid, cull, relief)
   return (grid and "grid" or "plain") .. (cull and "+cull" or "")
+         .. (relief and "+relief" or "")
 end
 local activeShader = nil      -- the variant this pass bound
 -- Cache only immutable identity transforms and scalar pull. Arbitrary
 -- matrices can be mutated by callers in place, so always upload those.
 -- Reset at every scene (including each eye) and retry failed sends.
 local modelIdentitySent, sunIdentitySent, lastPull = false, false, nil
+local lastCard = nil
 
 -- Scene canvases, one per NAMED SLOT. There are exactly two callers and
 -- they want different sizes -- the free-roam pass renders at the window's
@@ -616,15 +668,16 @@ end
 -- the diorama's viewport; nil comes back when that combination will not
 -- build -- callers then fall back to a plainer one rather than losing the
 -- whole 3D pass.
-function Voxel3D.shader(grid, cull)
+function Voxel3D.shader(grid, cull, relief)
   grid, cull = grid and true or false, cull and true or false
-  local key = shaderKey(grid, cull)
+  local key = shaderKey(grid, cull, relief)
   if shaders[key] == nil then
-    if grid and not derivativesOK() then
+    if (grid or relief) and not derivativesOK() then
       shaders[key] = false
     else
       local src = (grid and "#define VOXEL_GRID 1\n" or "")
-                  .. (cull and "#define VOXEL_CULL 1\n" or "") .. SHADER
+                  .. (cull and "#define VOXEL_CULL 1\n" or "")
+                  .. (relief and "#define VOXEL_RELIEF 1\n" or "") .. SHADER
       local ok, sh = pcall(MetalUniforms.newShader, src)
       shaders[key] = ok and sh or false
     end
@@ -973,6 +1026,10 @@ end
 -- answers it, so a caller that never does draws exactly what it always drew.
 Voxel3D.tint = { 1, 1, 1 }
 
+-- And how hard it falls: what Lighting.frame answered for the map being
+-- drawn, set the same way. nil is the plain multiply from before.
+Voxel3D.light = nil
+
 -- The map's haze, set the same way (VoxelScene and BattleScene ask
 -- ForestAtmos, who knows which maps have weather): a table of
 -- { color = {r,g,b}, density, start, heightK }, or nil for a clear day.
@@ -1199,13 +1256,17 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   -- be, which is worse than losing the seams.
   local grid = VoxelGrid.enabled()
   local cut = Voxel3D.cull ~= nil
-  local sh = grid and Voxel3D.shader(true, cut) or nil
+  local light = Voxel3D.light
+  local function build(g, c)
+    return light and Voxel3D.shader(g, c, true) or Voxel3D.shader(g, c)
+  end
+  local sh = grid and build(true, cut) or nil
   if not sh then
     grid = false
-    sh = Voxel3D.shader(false, cut)
+    sh = build(false, cut)
   end
   if not sh and cut then
-    cut, sh = false, Voxel3D.shader(false, false)
+    cut, sh = false, build(false, false)
   end
   if not sh then return false end
   local name = slot or "world"
@@ -1323,29 +1384,38 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   pcall(sh.send, sh, "ghostColor", Voxel3D.GHOST_COLOR)
   -- the hour's light, as the caller last set it (see Voxel3D.tint)
   pcall(sh.send, sh, "dayTint", Voxel3D.tint or { 1, 1, 1 })
+  Lighting.send(sh, light, Voxel3D.eye)
+  pcall(sh.send, sh, "lightDir", light and light.dir or { 0, 1, 0, 0 })
+  pcall(sh.send, sh, "lightRebake", light and light.rebake or 0)
+  pcall(sh.send, sh, "card", 0)
+  lastCard = 0
   local source = Voxel3D.outdoorMap
   Voxel3D.outdoorMap = nil
   local night = source and Voxel3D.glassNight or 0
-  local lamps = {-500,-500,-500,-500}
+  -- the nearest doors' lamps: two, or four where LIGHTING turns them up
+  local lamps, near, lit = {}, {}, light and 4 or 2
   if night > .01 then
-    local first, second=math.huge,math.huge
     for _,door in ipairs(source.def.warps or {}) do
       -- a cave mouth ($7B) is a door to the game, but nobody lit a lamp in it
       if door.x and door.y and source.isDoorTileCell and source:isDoorTileCell(door.x,door.y)
          and not (source.cellCollision and source:cellCollision(door.x,door.y)==0x7B) then
         local x,z=door.x*16+8,door.y*16+19
-        local d=(x-cx)^2+(z-cy)^2
-        if d<first then
-          second,first=first,d
-          lamps[3],lamps[4],lamps[1],lamps[2]=lamps[1],lamps[2],x,z
-        elseif d<second then
-          second,lamps[3],lamps[4]=d,x,z
-        end
+        near[#near+1]={(x-cx)^2+(z-cy)^2,x,z}
       end
     end
+    table.sort(near,function(a,b) return a[1]<b[1] end)
   end
-  pcall(sh.send,sh,"doorLights",lamps)
-  pcall(sh.send,sh,"movingLight",{source and (1-night) or 0,night,
+  for i=1,4 do
+    local door=i<=lit and near[i]
+    lamps[i*2-1],lamps[i*2]=door and door[2] or -500,door and door[3] or -500
+  end
+  pcall(sh.send,sh,"doorLights",{lamps[1],lamps[2],lamps[3],lamps[4]})
+  pcall(sh.send,sh,"doorLightsFar",{lamps[5],lamps[6],lamps[7],lamps[8]})
+  pcall(sh.send,sh,"doorPower",Lighting.doorPower())
+  -- squared where the sun still has its weight at dusk, or a lamp on ground
+  -- that is already gold burns out to yellow
+  pcall(sh.send,sh,"movingLight",{source and (1-night) or 0,
+        light and night*night or night,
         (love.timer.getTime() % 120)*math.pi/30,
         3.2 * math.sin((love.timer.getTime() % 4)*math.pi/2)})
   pcall(sh.send, sh, "fireflyNight", Voxel3D.fireflyNight or 0)
@@ -1827,6 +1897,14 @@ function Voxel3D.draw(mesh, texture, model, pull, sunModel)
   local p = pull or 0
   if p ~= lastPull then
     if pcall(sh.send, sh, "pull", p) then lastPull = p else lastPull = nil end
+  end
+  -- What is pulled camera-ward is a card standing in for something round --
+  -- a person, a tuft, a flower. It has a front only because it turns to the
+  -- camera, so its face says nothing about the light.
+  local c = p > 0 and 1 or 0
+  if c ~= lastCard then
+    pcall(sh.send, sh, "card", c)
+    lastCard = c
   end
   if mesh.isModelBatch then
     -- the mirrored field flips x only, which leaves the same cells in view

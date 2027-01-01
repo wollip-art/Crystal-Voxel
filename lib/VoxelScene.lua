@@ -1283,6 +1283,7 @@ local function castShadows(state, terrain, nbMesh, posed, cx, cy, vw, vh,
                            atlasFor, water, nbWater, battleCards, battleToken)
   if not ShadowMap.available() then return end
   local sig = shadowSignature(terrain, nbMesh, posed, cx, cy, vw, vh)
+              .. ShadowMap.sceneSignature(state.map, state.neighbors)
   -- a staged fight's pics move every frame the animation does, and the sun
   -- has to follow them (VR frames only; see render)
   if battleToken then sig = sig .. "|btl" .. tostring(battleToken) end
@@ -1508,6 +1509,9 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   local posed, me = posesOf(state, spriteColors)
   followStorey(state.map, me)
   Waterfall.step(state.map, me)
+  -- how hard that light falls (see Lighting), its lamp over the player
+  Voxel3D.light = V.require("Lighting").frame(state.map, outdoor,
+      me and me.px + 8 or cx, (me and me.gh or 0) + 12, me and me.py + 8 or cy)
 
   -- The first-person rig, built (or blended) for this frame and handed to
   -- Voxel3D BEFORE either pass runs: the sun's box is fitted around this

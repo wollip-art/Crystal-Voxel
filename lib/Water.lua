@@ -502,6 +502,7 @@ uniform float sunDark;
 uniform float sunBias;
 uniform vec2 sunTexel;
 uniform vec3 dayTint;
+@LIGHTING@
 
 // the frame as it stood before the water went down, and its depth. The
 // depth sampler is qualified because GLSL ES defaults samplers to LOWP no
@@ -1049,7 +1050,8 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
   if (p.a < 0.5) discard;
   // `face` is the column's own side shading, which is what makes a crest
   // read as a solid thing with a lit flank rather than as a bright patch
-  vec3 base = p.rgb * vShade * face * sunlight(vSun) * dayTint;
+  vec3 light = gradeLight(1.0 - sunlight(vSun), 0.0, surf - eye) * dayTint;
+  vec3 base = p.rgb * vShade * face * light;
 
   // the reflection follows the WAVES' own shape -- the tilt this column
   // takes from the neighbours it stands beside -- rather than an invented
@@ -1119,13 +1121,13 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
     // The water mesh already interpolates contact occlusion from land.
     // Use it for a shallow, lighter band without another texture lookup.
     float bank = smoothstep(0.03, 0.40, 1.0 - vShade);
-    vec3 shallows = vec3(0.23, 0.69, 0.79) * dayTint * face;
+    vec3 shallows = vec3(0.23, 0.69, 0.79) * light * face;
     rgb = mix(rgb, shallows, 0.54 * bank);
     // Broken highlights on a world-space pixel grid. The engine tile
     // clock freezes these along with waves when animation is paused.
     float pulse = fract(dot(col,vec2(0.019,0.089)) + waveT*0.21);
     float sparkle = step(0.946,pulse) * step(0.73,fract(col.y*0.382));
-    rgb += dayTint * vec3(0.12,0.16,0.16) * sparkle * (0.4 + bank);
+    rgb += light * vec3(0.12,0.16,0.16) * sparkle * (0.4 + bank);
   }
 
 #ifdef VOXEL_GRID
@@ -1142,6 +1144,9 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
 }
 #endif
 ]]
+SHADER_SRC = SHADER_SRC:gsub("@LIGHTING@", function()
+  return V.require("Lighting").GLSL
+end)
 
 -- The crater list is Sky's (Sky.MOON_CRATERS), pasted in as source rather
 -- than sent as a uniform array: GLSL ES has no array constructors worth
@@ -1328,6 +1333,7 @@ function Water.begin(ctx)
   local texel = 1 / ShadowMap.res
   send("sunTexel", { texel, texel })
   send("dayTint", Voxel3D.tint or { 1, 1, 1 })
+  V.require("Lighting").send(sh, Voxel3D.light, Voxel3D.eye)
 
   send("rays", level >= 2 and 1 or 0)
   -- the horizon lean, and the direction it leans toward (see Water.lean)

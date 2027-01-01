@@ -34,8 +34,29 @@ Shadows.LABEL = "SHADOWS"
 -- for as much as the geometry is -- a world where a building throws
 -- nothing reads as flat however many voxels it is made of. The row is for
 -- the machine that cannot carry them, not a look anybody is choosing.
+--
+-- REAL (iPhone and iPad only) tries the sun's pass there, where ON means the
+-- flat drop shadows under characters: it was switched off on iOS as
+-- known-bad, most likely because LOVE 12 leaves canvases drawn with our own
+-- matrices upside down (Renderer.mirrorsWorldOverride), which ShadowMap now
+-- allows for. Untested on a device, so it is a rung to pick, never a default.
 Shadows.setting = ModSetting.new(Shadows.KEY, Shadows.LABEL,
-                                 { true, false }, { "ON", "OFF" })
+                                 { true, false, "real" },
+                                 { "ON", "OFF", "REAL (BETA)" })
+
+function Shadows.onIOS()
+  local ok, os = pcall(function() return love.system.getOS() end)
+  return ok and os == "iOS"
+end
+
+Shadows.setting:setGate(function(value)
+  return value ~= "real" or Shadows.onIOS()
+end)
+
+-- Whether the sun's pass may run here: always, except on iOS without REAL.
+function Shadows.mapped()
+  return not Shadows.onIOS() or Shadows.setting:get() == "real"
+end
 
 function Shadows.enabled()
   return Shadows.setting:get() and true or false
@@ -50,7 +71,7 @@ function Shadows.toggle(game)
 end
 
 function Shadows.sync(value)
-  Shadows.setting:sync(value and true or false)
+  Shadows.setting:sync(value)
 end
 
 function Shadows.row()

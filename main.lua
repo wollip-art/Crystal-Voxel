@@ -740,6 +740,10 @@ local SETTINGS = {
   { Shadows.setting,
     "Real cast shadows from the sun, and the first thing to switch off on a "
     .. "phone or an old machine." },
+  { V.require("Lighting").setting,
+    "How hard the light falls. DRAMATIC has deep blue shadows, a low gold sun "
+    .. "at dawn and dusk, pools of lamplight in caves and brighter doorways at "
+    .. "night. SOFT is half of that, and CLASSIC is the even light from before." },
   { ViewBox.setting,
     "How far the outdoor world is built and drawn. SHORT and MEDIUM use less "
     .. "memory, so pick one if the game closes when you walk between areas. "

@@ -2,6 +2,17 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- The light is more dramatic. Sunlit ground is warm and shadows are deep and blue, and walls, roofs, trees and cliffs are darker on the side turned away from the sun, wherever the sun is and however you turn the camera.
+- Dawn and dusk have long shadows and a low gold sun. They used to have no shadows at all.
+- At night the moon throws cool light with darker shadows, and up to four nearby doorways cast wider pools of warm light instead of two.
+- Caves are darker away from you, with a pool of lamplight around the player. Rooms have a softer version.
+- 3D battles use the same light.
+- The new **LIGHTING** setting picks DRAMATIC (default), SOFT or CLASSIC. CLASSIC is the light from 1.21.3.
+- On iPhone and iPad, **SHADOWS** has a third choice, **REAL (BETA)**: full shadows from buildings, trees and cliffs instead of only flat ones under characters. It uses more memory and has not been tested on a device yet. If anything looks wrong, set it back to ON.
+- At sunset and under the moon, trees and buildings just outside the view cast their shadows into it.
+
 ## 1.21.3
 
 - The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.
