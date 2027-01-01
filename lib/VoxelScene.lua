@@ -443,6 +443,12 @@ local function groundAt(map, cellX, cellY, entity)
      and (s.class == "counter" or s.class == "desk" or s.class == "table") then
     return math.max(0, s.h or 0)
   end
+  -- The dolls and trophies set up in the bedroom (its variable sprites $F1
+  -- and $F2) stand on the low table, not on the floor inside it.
+  if s.class == "table" and map.id == "PLAYERS_HOUSE_2F" and entity
+     and entity.def and (entity.def.sprite == 0xF1 or entity.def.sprite == 0xF2) then
+    return math.max(0, s.h or 0)
+  end
   if s.class == "ledge" or s.class == "stool" or s.class == "bed" then
     return math.min(4, math.max(0, s.h or 0))
   end
@@ -465,7 +471,9 @@ end
 -- The sheet frame and mirror flag the 2D path would draw for this pose
 -- (same tables as SpriteRenderer). Shared by the billboard pass and the
 -- shadow pass so a walking character's shadow swings its legs too.
+local BIG_FRAME = { big_sym = "sym", big_asym = "asym" }
 local function frameFor(def, facing, phase, flip)
+  if BIG_FRAME[facing] then return BIG_FRAME[facing], false end
   local SR = require("src.render.SpriteRenderer")
   local frame, mirror = 0, false
   if (def.frames or 1) > 1 then
@@ -507,7 +515,12 @@ local function cardTurn(wx, wz)
   return turn + ((d + math.pi) % (2 * math.pi) - math.pi) * b
 end
 
+-- A big doll is one drawing from every side, and so is a Pokemon's menu icon:
+-- its second frame is a hop, not its back.
 local function viewFacing(p)
+  if BIG_FRAME[p.facing] or (p.sprite.def.frames or 1) == 2 then
+    return p.facing
+  end
   if FirstPerson.cardBlend() > 0.5 then
     if p.isPlayer then
       return FirstPerson.playerFacing(p.facing, p.px + 8, p.py + 8)
@@ -969,6 +982,16 @@ local function followStorey(map, me)
   storeyMap, Voxel3D.lift = map, lift
 end
 
+-- A big doll (NPC.bigObject) fills two cells by two from its own cell, its
+-- top left one, so its card stands in the middle of the two southern cells.
+local function poseBig(e, p)
+  if not e.bigObject then return p end
+  p.px, p.py = p.px + 8, p.py + 16
+  p.facing = e.bigFacing == "asym" and "big_asym" or "big_sym"
+  p.phase, p.flip = 0, false
+  return p
+end
+
 local function posesOf(state, spriteColors)
   local colors = spriteColors(state.map)
   local posed = {}
@@ -979,13 +1002,13 @@ local function posesOf(state, spriteColors)
   TowerDoors.step(state)
   for _, g in ipairs(state.ghosts or {}) do
     local sprite, vx, vy, facing, phase, flip = g.npc:pose()
-    posed[#posed + 1] = {
+    posed[#posed + 1] = poseBig(g.npc, {
       sprite = sprite, px = vx + g.ox, py = g.npc.py + g.oy + standOffset(sprite, dy),
       nearPost = postInFront(g.map, vx, g.npc.py + dy),
       facing = facing, phase = phase, flip = flip,
       gh = groundAt(g.map or state.map, g.npc.cellX, g.npc.cellY, g.npc),
       lift = g.npc.py - vy, colors = spriteColors(g.map or state.map),
-    }
+    })
   end
   for _, e in ipairs(state.entities or {}) do
     if not (state.flyAnim and e == state.player) then
@@ -1002,7 +1025,7 @@ local function posesOf(state, spriteColors)
       if ROCKS[rock] then still = RockSmash.pose(e, rock, p)
       elseif rock == ODD_TREE then still = TreeDance.pose(e, p)
       else still = e == state.player or TowerDoors.shows(p) end
-      if still then posed[#posed + 1] = p end
+      if still then posed[#posed + 1] = poseBig(e, p) end
       if e == state.player then
         me = p
         -- marked so the camera draw can leave the card out in first

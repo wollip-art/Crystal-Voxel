@@ -2,6 +2,14 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## After 1.21.4
+
+- The big Snorlax, Onix and Lapras dolls show whole. Only their top left quarter was drawn. The Snorlax asleep outside Vermilion had the same fault.
+- The pink, polka dot and Pikachu beds are beds, and the Magnaplant, Tropicplant and Jumboplant are potted plants. They were all plain blocks.
+- The Pikachu, Clefairy and Jigglypuff posters hang flat on the wall instead of bulging out of it.
+- Dolls and trophies stand on the table instead of sinking into it.
+- Putting a carpet, bed or plant away no longer leaves black holes in the bedroom floor.
+
 ## 1.21.4
 
 - ROTATE CAM is now on by default: the right stick turns the map around you, and clicking it swings back to north. If you already chose ON or OFF, your choice is kept. A control you have bound to the right stick or its click keeps working instead of the camera.
