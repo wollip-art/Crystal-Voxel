@@ -318,6 +318,14 @@ local function runGeometry(map, bodyOnly, masks, sink, waterSink)
     local run = S.runs[k]
     if run then return run.h end
     local s = S.shapeAt[k]
+    if not s and (tx < 0 or ty < 0 or tx >= width or ty >= height) then
+      -- The sea does not end with the ring (see Horizon): without this its
+      -- last row was shaded as a shore, a pale line round every island.
+      local last = (S.ring or RING * 4)
+      s = S.shapeAt[keyOf(math.max(-last, math.min(width + last - 1, tx)),
+                          math.max(-last, math.min(height + last - 1, ty)))]
+      return s and s.class == "water" and s.h or 0
+    end
     return s and s.h or 0
   end
 

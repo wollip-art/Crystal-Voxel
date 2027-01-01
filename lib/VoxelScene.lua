@@ -868,6 +868,7 @@ function VoxelScene.prefetch(state)
       end
     end
   end
+  V.require("Horizon").update(state, wanted)
   Voxel.ready = terrain ~= nil
   return terrain, nbMesh, water, nbWater
 end
@@ -1201,7 +1202,7 @@ function VoxelScene.drawWater(draws, cast)
     })
     if ok then
       for _, d in ipairs(draws) do
-        Water.draw(d[1], d[2], d[3])
+        Water.draw(d[1], d[2], d[3], d[4])
       end
       Water.finish()
       plain = false
@@ -1464,7 +1465,11 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- nil for every map without an entry -- a clear day, exactly as before.
   local ForestAtmos = V.require("ForestAtmos")
   local atmos = ForestAtmos.frame(state.map)
-  Voxel3D.fog = atmos and atmos.fog or nil
+  -- outdoors, distance fades the country round the maps into the sky. Not in
+  -- a headset's diorama, which is a cut piece of map on a table.
+  local horizon = outdoor and not (eyes and Diorama() and Diorama().on)
+                  and V.require("Horizon") or nil
+  Voxel3D.fog = atmos and atmos.fog or horizon and horizon.fog(state.map) or nil
   -- and the DIORAMA modes' viewport and chroma key (lib/Diorama, driven by
   -- the headset -- lib/VR sets them for the length of one frame). Both are
   -- put back to nil at the end of this function, so no other pass in the
@@ -1504,6 +1509,8 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
     if gbcPack then return nil end
     return colorsFor(map)
   end
+
+  if horizon then horizon.prepare(state.map, atlasFor) end
 
   local posed, me = posesOf(state, spriteColors)
   followStorey(state.map, me)
@@ -1576,20 +1583,9 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- about anything but their viewpoint.
   local function drawScene()
 
+  -- the country past the maps goes down first (see lib/Horizon)
+  if horizon then horizon.draw(state.map) end
   Voxel3D.draw(terrain, atlasFor(state.map), nil)
-  -- iPad patch: fill the void past the border ring (portrait mode sees past
-  -- it) with water, trees or the map's own border, by context. See
-  -- lib/VoidBackdrop. Only over the FULL build, which carries the ring.
-  -- iPad patch: a black floor past the 3D border, for the portrait /
-  -- zoomed-out views that see past it (lib/VoidBackdrop)
-  pcall(function()
-    local floor = V.require("VoidBackdrop").get(state)
-    if floor then
-      Voxel3D.glass(false)   -- no window glow on a plain black floor
-      Voxel3D.draw(floor, atlasFor(state.map), nil)
-      Voxel3D.glass(true)
-    end
-  end)
   -- the view's coarse cut, exactly as the sun pass took it: the same
   -- test on the same maps, so the light and the eye can never disagree
   -- about which neighbours are in this frame (see ViewBox.showsMap)
@@ -1653,6 +1649,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- which is the same answer the shadow map's own pass gives (see
   -- ShadowMap.sprites) -- people do not shadow water either way.
   local waterDraws = {}
+  if horizon then horizon.addSea(state.map, waterDraws) end
   if water then
     waterDraws[#waterDraws + 1] = { water, atlasFor(state.map), nil }
   end

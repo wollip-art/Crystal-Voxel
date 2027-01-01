@@ -456,6 +456,8 @@ precision highp float;
 #endif
 uniform mat4 vp;
 uniform vec3 eye;
+uniform vec4 seaFog;         // distance haze: its colour, and its density
+uniform float seaFogStart;   // and how far from the eye it begins
 uniform vec2 screen;         // the canvas, in pixels
 uniform float cell;          // one diorama pixel, in canvas pixels
 uniform float pxAngle;       // radians of view one screen pixel subtends
@@ -1138,6 +1140,11 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
   float cull = dioramaCull(vec3(vBent.x, vBent.y + bendDrop(vBent.xz),
                                 vBent.z));
   if (cull <= 0.0) discard;
+  // the same haze the scene shader lays over the land (see Voxel3D.fog)
+  if (seaFog.w > 0.0) {
+    float run = max(0.0, length(vBent - eye) - seaFogStart);
+    rgb = mix(rgb, seaFog.rgb, 1.0 - exp(-seaFog.w * run));
+  }
   return vec4(rgb, cull) * color;
 }
 #endif
@@ -1307,6 +1314,11 @@ function Water.begin(ctx)
                     or { 0, 0, 0 })
   send("cullRect", cull and { cull.rx or cull.r, cull.rz or cull.r }
                    or { 0, 0 })
+  local fog = V.require("Voxel3D").fog
+  local haze = fog and fog.sky and fog.color
+  send("seaFog", haze and { haze[1], haze[2], haze[3], fog.density }
+                 or { 0, 0, 0, 0 })
+  send("seaFogStart", haze and fog.start or 0)
   send("screen", { ctx.screen[1], ctx.screen[2] })
   send("cell", math.max(1, ctx.cell or 1))
   -- how much of the view one screen pixel is worth: what sets the relief
@@ -1430,8 +1442,14 @@ end
 -- Draw one water mesh with `model` applied. Mirrors Voxel3D.draw, minus the
 -- camera-ward pull (a flat sheet has nothing to lean over) and the separate
 -- sun transform (water is terrain: the sun saw the same matrix).
-function Water.draw(mesh, texture, model)
+-- `whole`: RENDER DIST does not cut this sheet (lib/Horizon's sea).
+function Water.draw(mesh, texture, model, whole)
   if not (active and mesh) then return end
+  local cut = V.require("Voxel3D").cull
+  if cut then
+    pcall(active.send, active, "cullShape",
+          whole and { 0, 0, 0 } or { cut.r, cut.invFade, cut.kind })
+  end
   if texture then mesh:setTexture(texture) end
   pcall(active.send, active, "model", "row", model or Mat4.identity())
   -- Per draw rather than per pass, and read off the TEXTURE rather than

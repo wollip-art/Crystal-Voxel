@@ -2,6 +2,14 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.21.4
+
+- The world no longer ends. Past the edge of every outdoor map the sea, the forest or the cliffs around it carry on to the horizon and fade into the sky, whichever way you turn the camera. Cinnabar, Cianwood and Olivine stand in open sea, Mt. Moon's cliffs rise into mountains, and the roof of the Tin Tower looks down on the forest round Ecruteak.
+- RENDER DIST on MEDIUM and SHORT fades far maps into the same country instead of into empty sky.
+- The backgrounds of 3D battles outdoors carry on past the map's edge too.
+- The sea has no pale line where the map's own water stops.
+- Terrain meshes rebuild once after upgrading.
+
 ## 1.21.3
 
 - The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.
