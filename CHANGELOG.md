@@ -2,6 +2,13 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.21.5
+
+- The inside of the Burned Tower is rebuilt from its tiles. The logs are round and charred with rings on their cut tops (they had Sprout Tower's yellow ones), and the fallen rocks are the smooth boulders the tiles draw.
+- The hole in its floor is a real hole with splintered boards, and the ladder down stands in the broken floor.
+- Around the floor stand the scorched remains of the outer walls, with two fallen beams. Light falls in through the burnt roof, and ash drifts down.
+- In its basement the cliffs no longer turn into plain blocks once the ladder up has appeared. The stairs are stone steps, the two small mounds are as low as they are drawn, and light shines down through the hole above.
+
 ## 1.21.4
 
 - ROTATE CAM is now on by default: the right stick turns the map around you, and clicking it swings back to north. If you already chose ON or OFF, your choice is kept. A control you have bound to the right stick or its click keeps working instead of the camera.

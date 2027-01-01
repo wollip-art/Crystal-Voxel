@@ -32,6 +32,7 @@ WATER = 20
 SOUTHWARD = {37, 38, 39} | MOUTH        # face seen from the south
 STOREY = 16                             # as high as a flight of stairs climbs
 OUTCROP = 25                            # a lone rock stands above the storey
+MOUND = {"BURNED_TOWER_B1F": 10}        # or is as low as its one drawn course
 HOP = {"south": lambda i, j: j, "east": lambda i, j: i, "west": lambda i, j: 15 - i,
        "southeast": lambda i, j: max(i, j), "southwest": lambda i, j: max(15 - i, j)}
 # a plain piece of wall: which way it falls, and how far down a pixel is
@@ -217,6 +218,9 @@ class Map:
             d = max(8 - u, u - 23, v - 23, 0)
             if u + v < 11 or 31 - u + v < 11:
                 return self.foot[cx, cy]       # the drawn corners are cut off
+            if self.id in MOUND:
+                top = MOUND[self.id]
+                return self.foot[cx, cy] + (max(2, top - COURSE[min(d, 8) - 1] + bump) if d else top)
             return self.foot[cx, cy] + (max(3, OUTCROP - (0, 1, 2, 4, 6, 9, 13, 17, 21)[d] + bump)
                                         if d else OUTCROP - (1 if ink > 2 else 0))
         # a cliff: how far this pixel is from the rock one can stand on
