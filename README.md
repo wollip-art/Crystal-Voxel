@@ -30,6 +30,12 @@ What changed in each version is in [CHANGELOG.md](CHANGELOG.md).
 3. Fully close and restart the game. Enable the 3D overworld. For a quick lighting check, compare Day and Night in the Goldenrod Flower Shop using DAYTIME. Sync follows your local clock.
 4. To roll back, disable this build, enable the previous copy (or import its ZIP) and restart.
 
+## Color and shaders
+
+In Gold, Silver and Crystal, choose **COLOR** in G1R's Options menu. **GEN 2** keeps the original colors. DMG, Classic and custom palettes also apply to the 3D world and battles.
+
+Use **SHADER FX** and **SHADER FX 2** to layer presets over the finished frame. Both slots share G1R's shader folder. If the Windows downloader crashes, extract the [Libretro Slang shader pack](https://buildbot.libretro.com/assets/frontend/shaders_slang.zip) into `%APPDATA%\pokemon-love2d\shaders` for a standard installation. Preserve the folder structure so presets can find their dependencies. Reopen the shader menu to refresh the list.
+
 ## Testing and bug reports
 
 Version 1.14.0-rc.1 is the last one confirmed on both Windows and iPad. Later

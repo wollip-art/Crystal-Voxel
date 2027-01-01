@@ -2,6 +2,12 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- In Gold, Silver and Crystal, the 3D world and battle arenas follow G1R's DMG, Classic and custom palettes. Both Shader FX slots still run on the finished frame.
+- The flower pots at the graves in Lavender Town's Soul House are now 3D.
+- Kanto's stone posts hide the feet of walkers behind them and the pink flowers along their edges when the camera turns.
+
 ## 1.20.3
 
 - Cliffs in the caves with upper floors follow their tile art, like Victory Road's: a row of rounded stones for every row drawn, ending where you stop walking. This covers Union Cave, Dark Cave, Slowpoke Well, Mt. Mortar, Rock Tunnel 1F, Silver Cave, the Whirl Islands and Burned Tower's basement. Tall cliffs in Silver Cave, Mt. Mortar and the Whirl Islands rise all the way up in stones, with their cave mouths cut into the foot.
