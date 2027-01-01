@@ -502,6 +502,8 @@ uniform float sunDark;
 uniform float sunBias;
 uniform vec2 sunTexel;
 uniform vec3 dayTint;
+uniform vec3 fogColor;       // the haze, as the scene shader has it
+uniform vec4 fogInfo;        // density, start, heightK; density 0 = clear
 
 // the frame as it stood before the water went down, and its depth. The
 // depth sampler is qualified because GLSL ES defaults samplers to LOWP no
@@ -1131,6 +1133,10 @@ vec4 effect(EFFECT_PREC vec4 color, Image tex, EFFECT_PREC vec2 tc,
 #ifdef VOXEL_GRID
   rgb *= 1.0 - gridDark * columnSeam(hit, sheet, axis);
 #endif
+  if (fogInfo.x > 0.0) {
+    float fogRun = max(0.0, length(sheet - eye) - fogInfo.y);
+    rgb = mix(rgb, fogColor, 1.0 - exp(-fogInfo.x * fogRun));
+  }
   // and the diorama's rim, over the finished surface. Per FRAGMENT here,
   // where the scene shader answers per vertex: this stage already carries
   // the world position it marched with, so the exact answer is free --
@@ -1328,6 +1334,10 @@ function Water.begin(ctx)
   local texel = 1 / ShadowMap.res
   send("sunTexel", { texel, texel })
   send("dayTint", Voxel3D.tint or { 1, 1, 1 })
+  local fog = Voxel3D.fog
+  send("fogColor", fog and fog.color or { 0, 0, 0 })
+  send("fogInfo", fog and { fog.density or 0, fog.start or 0,
+                            fog.heightK or 0, 0 } or { 0, 0, 0, 0 })
 
   send("rays", level >= 2 and 1 or 0)
   -- the horizon lean, and the direction it leans toward (see Water.lean)

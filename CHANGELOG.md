@@ -2,6 +2,12 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## Unreleased
+
+- Weather outdoors: rain with splashes and a grey sky, fog with drifting mist, and leaves on the wind (red in Ecruteak, petals in Cherrygrove). On AUTO it changes every eight minutes and differs by area: the Lake of Rage is mostly rainy, Lavender Town often foggy, and forest routes see the most leaves. Rooms, caves and battles have none.
+- Gusts of wind pass over the land now and then: trees lean, tall grass bends and flowers dance, then it goes still again.
+- The new WEATHER row picks one: AUTO, RAIN, FOG, LEAVES, WIND (a breeze under a clear sky) or OFF. OFF looks and runs exactly as before.
+
 ## 1.21.3
 
 - The elevator doors in the Celadon and Goldenrod department stores stand upright in the back wall on every floor: two steel leaves set into a dark frame, under their row of lamps. They used to lie flat on the floor.
