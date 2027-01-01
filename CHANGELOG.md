@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## 1.20.2
+
+- Waterfalls are white water on the iPad. The rapids and the gap around you came out black on Retina screens. The foam is also thicker, with blue water between the streaks and in the gap, and it shows even in a cave you haven't lit with FLASH.
+
 ## 1.20.1
 
 - Planters stand a little lower than your character. The ones in the Celadon and Goldenrod Dept. Stores (1F, 6F and Goldenrod's roof) and one in Saffron's train station used to be tall solid blocks; they are now low boxes with leaves in them.
