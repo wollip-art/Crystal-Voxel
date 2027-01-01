@@ -16,6 +16,7 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 - Olivine Gym matches its drawing. Jasmine stands on a raised floor of sand with a bank of rocks round it, and you climb real steps to reach her; it used to be a pit behind a wall. The boulders are round and lit from the top left as drawn, and the pink pipes along both sides are ribbed and round with closed ends instead of boxes.
 - 3D battles in Olivine Gym are fought on the runner in front of the steps, not inside the rocks.
 - Terrain meshes rebuild once after upgrading.
+- People standing behind a table, counter, couch, fence or sign stay behind it. Their feet were drawn on top of it, as with the farmer at Moomoo Farm.
 
 ## 1.21.4
 
