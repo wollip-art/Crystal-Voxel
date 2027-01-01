@@ -2,6 +2,10 @@
 
 Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18" and so on.
 
+## After 1.21.4
+
+- People standing behind a table, counter, couch, fence or sign stay behind it. Their feet were drawn on top of it, as with the farmer at Moomoo Farm.
+
 ## 1.21.4
 
 - ROTATE CAM is now on by default: the right stick turns the map around you, and clicking it swings back to north. If you already chose ON or OFF, your choice is kept. A control you have bound to the right stick or its click keeps working instead of the camera.

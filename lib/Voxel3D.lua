@@ -125,6 +125,7 @@ local SHADER = [[
   uniform mat4 sunVP;         // world -> the shadow map's unit cube
   uniform vec3 eye;
   uniform float pull;
+  uniform float footPull;    // a card's pull at its feet; < 0 = same all over
   uniform float grassRoot;   // pull a blade gives up per pixel of height
   uniform vec3 curve;         // xy = the focus in world XZ, z = k; 0 = off
   uniform vec4 fogInfo;       // density, start, heightK, share of its own
@@ -345,6 +346,20 @@ local SHADER = [[
     float reach = pull;
     if (grassWind.x > 0.5 && VertexGrass.w < 0.5)
       reach = max(0.0, pull - grassRoot * vertex_position.y);
+    // A character behind a table (VoxelScene's footPull): the feet are pulled
+    // less than the head, so they stay behind it. Only the depth is taken from
+    // the pulled point. Two rows pulled by different amounts have different w,
+    // and that would bend the drawing between them.
+    if (footPull >= 0.0) {
+      reach = mix(footPull, pull, clamp(vertex_position.y / 16.0, 0.0, 1.0));
+      vec3 ray = eye - w.xyz;
+      float gap = length(ray);
+      vec4 at = vp * w;
+      vec4 pulled = vp * vec4(w.xyz + ray / max(gap, 1e-4)
+                              * min(reach, gap * 0.5), 1.0);
+      at.z = pulled.z / max(pulled.w, 1e-4) * at.w;
+      return at;
+    }
     if (reach > 0.0) {
       vec3 toEye = eye - w.xyz;
       float range = length(toEye);
@@ -614,6 +629,7 @@ local activeShader = nil      -- the variant this pass bound
 -- matrices can be mutated by callers in place, so always upload those.
 -- Reset at every scene (including each eye) and retry failed sends.
 local modelIdentitySent, sunIdentitySent, lastPull = false, false, nil
+local lastFoot = nil
 local lastCard = nil
 
 -- Scene canvases, one per NAMED SLOT. There are exactly two callers and
@@ -1450,6 +1466,7 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   Voxel3D.focusW = m[13] * cx + m[14] * 0 + m[15] * cy + m[16]
   activeShader = sh
   modelIdentitySent, sunIdentitySent, lastPull = false, false, nil
+  lastFoot = nil
   active = true
   return true
 end
@@ -1876,7 +1893,10 @@ end
 -- to `model` because for everything but a character the two are one matrix.
 -- A character is drawn leaning and cast upright, so it must hand over the
 -- upright transform or it reads its own shadow as falling on itself.
-function Voxel3D.draw(mesh, texture, model, pull, sunModel)
+--
+-- `footPull` is a 16px card's pull at its feet, rising to `pull` at its head;
+-- nil pulls the whole mesh alike.
+function Voxel3D.draw(mesh, texture, model, pull, sunModel, footPull)
   if not (active and mesh) then return end
   -- the variant beginScene actually bound, not whichever one is default:
   -- sending a uniform to the other shader would go nowhere
@@ -1899,6 +1919,11 @@ function Voxel3D.draw(mesh, texture, model, pull, sunModel)
   local p = pull or 0
   if p ~= lastPull then
     if pcall(sh.send, sh, "pull", p) then lastPull = p else lastPull = nil end
+  end
+  local foot = footPull or -1
+  if foot ~= lastFoot then
+    if pcall(sh.send, sh, "footPull", foot) then lastFoot = foot
+    else lastFoot = nil end
   end
   -- What is pulled camera-ward is a card standing in for something round --
   -- a person, a tuft, a flower. It has a front only because it turns to the
