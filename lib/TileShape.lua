@@ -1004,9 +1004,24 @@ function TileShape.rockLift(map, cx, cy, py)
   return (at(cy))
 end
 
+-- Gen 1's cave walls in tiers: the CAVERN table of data/cave_levels.lua, read
+-- the same way, for rock nobody climbs. `cap` is the tile on every step and
+-- `face` the one on every drop.
+local function tierAt(map, tx, ty)
+  if map.tileset.id ~= "CAVERN" then return nil end
+  local levels = V.data("cave_levels").CAVERN[map.id]
+  if not levels then return nil end
+  local row = levels[math.max(1, math.min(#levels, ty + 1))]
+  local v = row:byte(math.max(1, math.min(#row, tx + 1))) - 48
+  if v == 0 then return nil end
+  return storeyShape("wall", v, levels.top, nil, levels.face, levels.cap)
+end
+
 function TileShape.at(map, shapes, tile, tx, ty)
   local plateau = plateauAt(map, tile, tx, ty)
   if plateau then return plateau end
+  local tier = tierAt(map, tx, ty)
+  if tier then return tier end
   local flight = crystalFlightAt(map, tile, tx, ty)
   if flight then return flight end
   local storey = shapes.rockTop
