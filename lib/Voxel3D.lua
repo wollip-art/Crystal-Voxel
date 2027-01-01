@@ -128,15 +128,33 @@ local SHADER = [[
   uniform vec4 grassWind;     // enabled, time, wind pixels, speed
   uniform vec4 grassPlayer;   // world x, world z, radius, push pixels
   uniform vec2 grassPrevious; // previous player world xz for swept contact
+  // THE WIND (see Voxel3D.breeze): strength, time, and the world's origin,
+  // so a gust keeps its place when the player crosses into the next map
+  uniform vec4 breeze;
+  uniform float flowerSway;   // 1 for the flowers' own draw
   attribute float VertexShade;
   attribute vec4 VertexGrass;
   // shared .vox models only (see ModelBatch): where this copy stands
   uniform float instanced;
   attribute vec4 InstancePlace;
   attribute vec4 InstanceScale;
+
+  // How hard it blows at world `q`, 0..1. Two slow waves roll over the
+  // ground with the wind and only where both crest is there a gust, so most
+  // of the time it is still and then a breath of it passes through.
+  float gustAt(vec2 q) {
+    float front = dot(q + breeze.zw, vec2(0.0065, 0.0025)) - breeze.y * 0.55;
+    float swell = sin(front) + sin(front * 0.37 + 1.7);
+    return smoothstep(0.5, 1.7, swell);
+  }
+
   vec4 position(mat4 transform_projection, vec4 vertex_position) {
     float shade = VertexShade;
+    float treeSway = 0.0;
+    vec2 root = vec2(0.0);
     if (instanced > 0.5) {
+      treeSway = InstanceScale.w * vertex_position.y * InstanceScale.y;
+      root = InstancePlace.xz;
       vertex_position.xyz = InstancePlace.xyz + vertex_position.xyz * InstanceScale.xyz;
       shade *= InstancePlace.w;
     }
@@ -178,6 +196,24 @@ local SHADER = [[
     // answered. (The pull below is excluded for the same reason: it is a
     // depth trick aimed at the camera's own buffer.)
     vSun = (sunVP * (sunModel * vertex_position)).xyz;
+
+    // The wind, after the shadow lookup so that nothing flickers in and out
+    // of its own shade. A tree leans as one piece from its rooted foot.
+    if (breeze.x > 0.0) {
+      if (treeSway > 0.0) {
+        vec2 at = (model * vec4(root.x, 0.0, root.y, 1.0)).xz;
+        float high = min(treeSway / 40.0, 1.6);
+        float rock = sin(breeze.y * 2.3 + dot(at, vec2(0.05, 0.03)));
+        float lean = gustAt(at) * (1.9 + 1.1 * rock) + 0.15 * rock;
+        w.xz += vec2(0.94, 0.34) * (lean * high * high * breeze.x);
+      } else if (flowerSway > 0.5) {
+        float tip = clamp(vertex_position.y / 8.0, 0.0, 1.0);
+        float beat = breeze.y * 5.5 + dot(w.xz, vec2(0.09, 0.13));
+        float gust = gustAt(w.xz) * breeze.x;
+        w.x += tip * gust * (0.7 + 1.5 * sin(beat));
+        w.y += tip * gust * 0.5 * sin(beat * 2.0);
+      }
+    }
 
     // Wind and player contact are applied in world space, before the curved
     // world and camera pull. vertex y is 0..8 for these tuft meshes, which
@@ -222,6 +258,11 @@ local SHADER = [[
       } else {
         vec2 offset = vec2(wave * grassWind.z, 0.0);
         vec2 clump = VertexGrass.yz;
+        // under WEATHER the same sway rests between gusts and leans into them
+        if (breeze.x > 0.0) {
+          float gust = gustAt(clump) * breeze.x;
+          offset.x = offset.x * (0.45 + 1.1 * gust) + 1.6 * gust;
+        }
         float bodyDist = length(clump - grassPlayer.xy);
         float touch = 1.0 - smoothstep(grassPlayer.z * 0.45,
                                        grassPlayer.z, bodyDist);
@@ -981,6 +1022,12 @@ Voxel3D.tint = { 1, 1, 1 }
 -- last one's weather.
 Voxel3D.fog = nil
 
+-- The wind, set the same way (VoxelScene asks lib/Weather): a table of
+-- { strength, time, origin x, origin z }, or nil for still air, which is the
+-- default and sends strength 0: trees and flowers stand, grass moves as it
+-- always did.
+Voxel3D.breeze = nil
+
 -- THE DIORAMA'S VIEWPORT, set the same way (VoxelScene asks lib/Diorama,
 -- who is told by lib/VR what the headset is doing): a table of
 -- { x, y, z, r, invFade, kind }, kind 1 for the ball and 2 for the staged
@@ -1382,6 +1429,8 @@ function Voxel3D.beginScene(w, h, cx, cy, vw, vh, sky, slot)
   -- still until the dedicated grass pass enables it
   pcall(sh.send, sh, "grassWind", { 0, 0, 0, 0 })
   pcall(sh.send, sh, "grassRoot", 0)
+  pcall(sh.send, sh, "breeze", Voxel3D.breeze or { 0, 0, 0, 0 })
+  pcall(sh.send, sh, "flowerSway", 0)
   pcall(sh.send, sh, "grassPlayer", { -100000, -100000, 1, 0 })
   pcall(sh.send, sh, "grassPrevious", { -100000, -100000 })
   -- the curved world bends about the camera's focus, so the horizon keeps
@@ -1705,6 +1754,12 @@ function Voxel3D.grassWind(on, px, pz, previousX, previousZ, root)
           Voxel3D.GRASS_INTERACT_RADIUS, Voxel3D.GRASS_INTERACT_PIXELS })
   pcall(activeShader.send, activeShader, "grassPrevious",
         { previousX or px or -100000, previousZ or pz or -100000 })
+end
+
+-- true around the flowers' own draws: lets Voxel3D.breeze reach them.
+function Voxel3D.flowerSway(on)
+  if not (active and activeShader) then return end
+  pcall(activeShader.send, activeShader, "flowerSway", on and 1 or 0)
 end
 
 function Voxel3D.endGhost()

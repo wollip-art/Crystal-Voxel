@@ -5,6 +5,9 @@ Newest first. Versions 1.19.0 and earlier were called "Preview 19", "Preview 18"
 ## Unreleased
 
 - ROTATE CAM is now on by default: the right stick turns the map around you, and clicking it swings back to north. If you already chose ON or OFF, your choice is kept. A control you have bound to the right stick or its click keeps working instead of the camera.
+- Weather outdoors: rain with splashes and a grey sky, fog with drifting mist, and leaves on the wind (red in Ecruteak, petals in Cherrygrove). On AUTO it changes every eight minutes and differs by area: the Lake of Rage is mostly rainy, Lavender Town often foggy, and forest routes see the most leaves. Rooms, caves and battles have none.
+- Gusts of wind pass over the land now and then: trees lean, tall grass bends and flowers dance, then it goes still again.
+- The new WEATHER row picks one: AUTO, RAIN, FOG, LEAVES, WIND (a breeze under a clear sky) or OFF. OFF looks and runs exactly as before.
 
 ## 1.21.3
 

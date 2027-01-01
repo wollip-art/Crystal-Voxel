@@ -27,6 +27,7 @@ local VoxelGrid = V.require("VoxelGrid")
 local DayNight = V.require("DayNight")
 local FirstPerson = V.require("FirstPerson")
 local SpinCam = V.require("SpinCam")
+local Weather = V.require("Weather")
 local BattleBillboard = V.require("BattleBillboard")
 -- Optional: supplied by the VOXEL_VR companion mod when installed.
 -- Resolved lazily so a companion loaded after this file still works.
@@ -1465,6 +1466,14 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   local ForestAtmos = V.require("ForestAtmos")
   local atmos = ForestAtmos.frame(state.map)
   Voxel3D.fog = atmos and atmos.fog or nil
+  -- and the WEATHER (lib/Weather): nil when it is OFF and indoors, and then
+  -- nothing below runs
+  local weather = Weather.frame(state)
+  if weather then
+    Weather.applyLight(weather, Voxel3D)
+    Voxel3D.breeze = Weather.breeze(weather)
+    Voxel3D.fog = Voxel3D.fog or Weather.haze(weather, Voxel.FOCAL * vh)
+  end
   -- and the DIORAMA modes' viewport and chroma key (lib/Diorama, driven by
   -- the headset -- lib/VR sets them for the length of one frame). Both are
   -- put back to nil at the end of this function, so no other pass in the
@@ -1576,6 +1585,9 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- about anything but their viewpoint.
   local function drawScene()
 
+  if weather and not Voxel3D.keyColor then
+    Weather.cover(weather, skyStrength(Voxel.angle))
+  end
   Voxel3D.draw(terrain, atlasFor(state.map), nil)
   -- iPad patch: fill the void past the border ring (portrait mode sees past
   -- it) with water, trees or the map's own border, by context. See
@@ -1814,6 +1826,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   local fpull = math.max(0, pull - 8 * math.sin(lean))
   -- flowers are snugged casters too, so they read their own shadowing
   -- through the same snugged transform the sun stored them with
+  Voxel3D.flowerSway(true)
   Voxel3D.draw(ChunkMesher.flowers(state.map), atlasFor(state.map), nil,
                fpull, ShadowMap.snug(nil))
   for _, nb in ipairs(state.neighbors or {}) do
@@ -1823,6 +1836,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
                    ShadowMap.snug(Mat4.translate(nb.ox, 0, nb.oy)))
     end
   end
+  Voxel3D.flowerSway(false)
 
   -- The map's atmosphere -- god rays down from the invisible canopy, and
   -- whatever drifts through them (see ForestAtmos). Additive over the
@@ -1831,6 +1845,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- should fall across and inside drawScene so VR gets them per eye. On
   -- the one map that has any, today.
   ForestAtmos.draw(state.map)
+  if weather then Weather.draw(weather, vw, vh) end
   -- iPad Edition 1.05: sunbeams, window glass by the clock, the healing
   -- glow (see RoomLight) -- indoors only, same slot and same rules
   pcall(function() V.require("RoomLight").draw(state) end)
@@ -1872,7 +1887,7 @@ function VoxelScene.render(state, w, h, vw, vh, paletteFor, eyes)
   -- the viewport fields are this function's for the length of this
   -- function, whichever way it leaves (see where they are set)
   local function done(result)
-    Voxel3D.cull, Voxel3D.keyColor = nil, nil
+    Voxel3D.cull, Voxel3D.keyColor, Voxel3D.breeze = nil, nil, nil
     ViewBox.stop()
     return result
   end
