@@ -7038,8 +7038,10 @@ return {
         tiles = { { 55, 40 }, { 56, 78 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
-      { id = "gravestone_b", vox = "gravestone_b",
-        tiles = { { 55, 40 }, { 56, 63 } },
+      -- Soul House: the flower starts in the last two lines of $3f.
+      -- Cover its pot ($4f) with the same checked floor as the left side.
+      { id = "gravestone_b", vox = "gravestone_b", ground = 1,
+        tiles = { { 55, 40 }, { 56, 63 }, { 1, 79 } },
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>

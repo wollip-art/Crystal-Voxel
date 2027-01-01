@@ -1548,6 +1548,15 @@ function TileShape.propsForward(tilesetId)
   return entry and entry.props_forward == true or false
 end
 
+-- The 2x2 drawing claimed by kanto_stone_post, in 8px tile coordinates.
+function TileShape.stonePostAt(map, tx, ty)
+  return map and map.tileset and map.tileset.id == "TILESET_KANTO"
+     and tx >= 0 and ty >= 0
+     and tx + 1 < map.def.width * 4 and ty + 1 < map.def.height * 4
+     and map:tileAt(tx, ty) == 42 and map:tileAt(tx + 1, ty) == 43
+     and map:tileAt(tx, ty + 1) == 58 and map:tileAt(tx + 1, ty + 1) == 59
+end
+
 -- Drop the cache: a mod that shadows data/voxel_heights.lua or a tileset
 -- record needs the next lookup to re-resolve (hot reload, mod toggle).
 function TileShape.invalidate()

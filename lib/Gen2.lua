@@ -122,6 +122,58 @@ function Gen2.drawFxOriented(canvas, draw)
   if not ok then error(err, 0) end
 end
 
+-- G1R bakes the selected ramp into map images and sprites. Use that
+-- same ramp for models. CLASSIC gets its green tint later in Game2.
+local palette
+function Gen2.displayRamp()
+  if not Gen2.active() then return nil end
+  if palette == nil then
+    local ok, p = pcall(require, "src.render.GbcPalette")
+    palette = ok and p or false
+  end
+  if palette and palette.resolve then return palette.resolve(nil) end
+end
+
+-- Lighting, sky and particles introduce colours outside the selected
+-- ramp. Project onto its nearest segment to preserve already coloured
+-- tiles, including inverted palettes, and keep smooth shadow gradients.
+local rampShader, sentRamp
+local function displayShader(ramp)
+  if not ramp then return nil end
+  if rampShader == nil then
+    local ok, shader = pcall(love.graphics.newShader, [[
+      extern vec3 shade0, shade1, shade2, shade3;
+      vec3 segment(vec3 p, vec3 a, vec3 b) {
+        vec3 d = b - a;
+        return a + d * clamp(dot(p-a,d) / max(dot(d,d),0.0001),0.0,1.0);
+      }
+      vec4 effect(vec4 tint, Image tex, vec2 uv, vec2 screen) {
+        vec4 c = Texel(tex, uv);
+        vec3 p = c.rgb / max(c.a,0.0001);
+        vec3 a = segment(p,shade0,shade1);
+        vec3 b = segment(p,shade1,shade2);
+        vec3 d = segment(p,shade2,shade3);
+        vec3 q = dot(p-a,p-a) <= dot(p-b,p-b) ? a : b;
+        if (dot(p-d,p-d) < dot(p-q,p-q)) q = d;
+        return vec4(q*c.a,c.a) * tint;
+      }
+    ]])
+    rampShader = ok and shader or false
+    if not ok and V.dlog then V.dlog("Palette shader: " .. tostring(shader)) end
+  end
+  if not rampShader then return nil end
+  if ramp ~= sentRamp then
+    for i = 1, 4 do
+      local c = ramp[i]
+      local ok = pcall(rampShader.send, rampShader, "shade" .. (i-1),
+                       { c[1]/255, c[2]/255, c[3]/255 })
+      if not ok then sentRamp = nil; return nil end
+    end
+    sentRamp = ramp
+  end
+  return rampShader
+end
+
 -- `slot` keeps the battle's shot apart from the overworld's: the arena's is
 -- held for the length of a frame the world may also be drawn in, and one
 -- shared canvas would let either paint over the other. The copy takes the
@@ -129,7 +181,10 @@ end
 local flipCanvases = {}
 function Gen2.unflip(canvas, slot)
   slot = slot or "world"
-  if not (canvas and Gen2.mirrored()) then return canvas end
+  if not canvas then return canvas end
+  local mirror = Gen2.mirrored()
+  local shader = displayShader(Gen2.displayRamp())
+  if not (mirror or shader) then return canvas end
   local w, h = canvas:getDimensions()
   local dpi = canvas.getDPIScale and canvas:getDPIScale() or 1
   local flipCanvas = flipCanvases[slot]
@@ -145,10 +200,11 @@ function Gen2.unflip(canvas, slot)
   local ok = pcall(function()
     G.setCanvas(flipCanvas)
     G.origin()
-    G.setShader()
+    G.setScissor()
+    G.setShader(shader)
     G.setColor(1, 1, 1, 1)
     G.setBlendMode("replace", "premultiplied")
-    G.draw(canvas, 0, h, 0, 1, -1)
+    G.draw(canvas, 0, mirror and h or 0, 0, 1, mirror and -1 or 1)
   end)
   G.pop()
   return ok and flipCanvas or canvas

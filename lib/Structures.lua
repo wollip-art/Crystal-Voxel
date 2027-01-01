@@ -4683,13 +4683,26 @@ local function flowerTemplate(map, data, tileId)
   return quads
 end
 
+-- A spinning camera can put a post in front of a flower from any side.
+-- Draw the bordering cell at terrain depth so the camera pull can't
+-- carry petals through the stone. The same atlas UVs still animate.
+local function flowerBesidePost(map, tx, ty)
+  if map.tileset.id ~= "TILESET_KANTO" then return false end
+  local x, y = tx - tx % 2, ty - ty % 2
+  for j = y - 2, y + 2, 2 do
+    for i = x - 2, x + 2, 2 do
+      if TileShape.stonePostAt(map, i, j) then return true end
+    end
+  end
+  return false
+end
+
 function Structures.buildFlowers(S, map, tw, th, x0, x1, y0, y1, data)
   local templates = {}
   -- flowerQuads, not objectQuads: flowers sit on WALKABLE cells, so
   -- their mesh draws after the characters with the character pull
   -- (ChunkMesher's flower mesh) -- terrain-baked they lose the depth
   -- fight against the pulled card whenever the player stands among them
-  local quads = S.flowerQuads
   for ty = y0, y1 do
     for tx = x0, x1 do
       Budget.tick()
@@ -4724,6 +4737,7 @@ function Structures.buildFlowers(S, map, tw, th, x0, x1, y0, y1, data)
             tpl = flowerTemplate(map, data, tileId)
             templates[tileId] = tpl
           end
+          local quads = flowerBesidePost(map, tx, ty) and S.objectQuads or S.flowerQuads
           local wx, wz = tx * 8, ty * 8
           for _, q in ipairs(tpl) do
             quads[#quads + 1] = {

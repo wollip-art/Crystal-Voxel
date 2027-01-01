@@ -130,6 +130,8 @@ local function rampFrom(data, tiles, perRow)
 end
 
 local function mapVoxColors(map)
+  local ramp = V.require("Gen2").displayRamp()
+  if ramp then return ramp end
   local spec = map and map.tileset and VOX_SAMPLE[map.tileset.id]
   if not spec then return nil end
   local okG, G2 = pcall(V.require, "Gen2")
@@ -587,8 +589,23 @@ local function billboardMatrix(px, py, y, mirror)
   return Mat4.mul(m, Mat4.translate(-8, 0, 0))
 end
 
-local function billboardPull()
-  return VoxelScene.pull(math.max(leanAngle(), 0.05))
+local function billboardPull(nearPost)
+  local pull = VoxelScene.pull(math.max(leanAngle(), 0.05))
+  return nearPost and math.min(pull, 2) or pull
+end
+
+-- Kanto's 11px stone posts can cover the toes of a walker immediately
+-- north of them. The normal wall clearance pulls the feet through the
+-- cap. Check both halves of the moving card, including between cells.
+local function postInFront(map, px, py)
+  if not (map and map.tileset and map.tileset.id == "TILESET_KANTO") then
+    return false
+  end
+  local ty = 2 * (math.floor((py + 8) / 16) + 1)
+  for cx = math.floor(px / 16), math.floor((px + 15) / 16) do
+    if TileShape.stonePostAt(map, 2 * cx, ty) then return true end
+  end
+  return false
 end
 
 -- An authored FIGURE's card -- a person the tileset draws INTO a piece of
@@ -644,7 +661,7 @@ end
 -- `lift` raises the figure off the ground plane (ledge hops arc UP in 3D,
 -- where the 2D path could only slide the sprite north).
 local function drawEntity(sprite, px, py, facing, phase, flip, gh, colors,
-                          lift)
+                          lift, nearPost)
   local def = sprite.def
   local y = gh + (lift or 0)
   do
@@ -679,7 +696,7 @@ local function drawEntity(sprite, px, py, facing, phase, flip, gh, colors,
   -- vertex asks whether the light reached it; see ShadowMap.snug for why
   -- the lookup must match the stored transform to the letter
   Voxel3D.draw(mesh, tex, billboardMatrix(px, py, y, mirror),
-               billboardPull(),
+               billboardPull(nearPost),
                ShadowMap.snug(Voxel3D.casterMatrix(px, py, y, mirror)))
   return true
 end
@@ -710,7 +727,7 @@ local function drawGhost(p)
   end
   local y = p.gh + (p.lift or 0)
   Voxel3D.draw(mesh, tex, billboardMatrix(p.px, p.py, y, mirror),
-               billboardPull())
+               billboardPull(p.nearPost))
 end
 
 -- Render the world. `state` is the OverworldState; `vw`/`vh` the world view
@@ -994,6 +1011,7 @@ local function posesOf(state, spriteColors)
     local sprite, vx, vy, facing, phase, flip = g.npc:pose()
     posed[#posed + 1] = {
       sprite = sprite, px = vx + g.ox, py = g.npc.py + g.oy + standOffset(sprite, dy),
+      nearPost = postInFront(g.map, vx, g.npc.py + dy),
       facing = facing, phase = phase, flip = flip,
       gh = groundAt(g.map or state.map, g.npc.cellX, g.npc.cellY, g.npc),
       lift = g.npc.py - vy, colors = spriteColors(g.map or state.map),
@@ -1004,6 +1022,7 @@ local function posesOf(state, spriteColors)
       local sprite, vx, vy, facing, phase, flip = e:pose()
       local p = {
         sprite = sprite, px = vx, py = e.py + standOffset(sprite, dy),
+        nearPost = postInFront(state.map, vx, e.py + dy),
         facing = facing, phase = phase, flip = flip,
         gh = groundAt(state.map, e.cellX, e.cellY, e),
         lift = e.py - vy, colors = colors,
@@ -1099,7 +1118,7 @@ local function drawCast(state, posed, atlasFor)
   for _, p in ipairs(posed) do
     if not (p.isPlayer and hideMe) then
       drawEntity(p.sprite, p.px, p.py, viewFacing(p), p.phase, p.flip, p.gh,
-                 p.colors, p.lift)
+                 p.colors, p.lift, p.nearPost)
     end
   end
   RockSmash.each(function(mesh, model, b)
