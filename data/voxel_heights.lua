@@ -262,6 +262,17 @@ for i, tiles in ipairs({ { { 6, 7 }, { 22, 23 } }, { { 130, 131 }, { 146, 147 } 
 end
 ICE_MODELS[#ICE_MODELS + 1] = ladder("ice_up", 10, 154)
 ICE_MODELS[#ICE_MODELS + 1] = ladder("ice_down", 42, 154, true)
+-- The Hall of Fame: tools/league_rooms.py; the room round them is lib/RoomStage.lua
+ICE_MODELS[#ICE_MODELS + 1] = { id = "fame_machine", vox = "fame_machine", maps = { "HALL_OF_FAME" },
+    tiles = { { 40, 83, 44, 45, 45, 46, 83, 41 }, { 62, 56, 73, 14, 15, 74, 57, 63 },
+              { 40, 84, 72, 30, 31, 75, 86, 41 }, { 62, 84, 88, 89, 90, 91, 85, 63 },
+              { 76, 77, 56, 47, 47, 57, 78, 79 }, { 92, 93, 87, 71, 71, 71, 94, 95 } },
+    roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+    slab = 0, frontEave = 0 }
+ICE_MODELS[#ICE_MODELS + 1] = { id = "fame_terminal", vox = "fame_terminal", maps = { "HALL_OF_FAME" },
+    tiles = { { 38, 39 }, { 54, 55 }, { 69, 70 } },
+    roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+    slab = 0, frontEave = 0 }
 
 return {
   version = 1,
@@ -4062,6 +4073,12 @@ return {
         roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
         slab = 0, frontEave = 0 },
       -- </furniture>
+      -- the elevator door on every floor (tools/mart_lift.py). Its lower
+      -- cell is walked into, so unclaimed it lay flat in a gap in the wall
+      { id = "mart_lift_door", vox = "mart_lift_door",
+        tiles = { { 6, 7 }, { 22, 23 } },
+        roofRows = 0, roofBack = 0, roofFront = 0, roofCycle = { 0 },
+        slab = 0, frontEave = 0 },
       -- the planters on 1F and 6F, and the ones along the roof's railing:
       -- a box with leaves in it, a little lower than a character
       { id = "mart_planter", vox = "mart_planter",

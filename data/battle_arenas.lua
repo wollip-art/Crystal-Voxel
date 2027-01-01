@@ -201,7 +201,9 @@ return {
                         shape = "wide", turn = 90, cam = "wide" },
   ["FIGHTING_DOJO"] = { x = 3, y = 5,
                         shape = "narrow", turn = 90, cam = "wide" },
-  ["LANCES_ROOM"] = { x = 4, y = 2, shape = "wide", cam = "wide" },
+  -- up the carpet, the dais and a dragon behind the foe; the nearest open
+  -- ground puts the camera inside the far wall
+  ["LANCES_ROOM"] = { x = 3, y = 6, shape = "wide", cam = "wide", first = true },
   ["LORELEIS_ROOM"] = { x = 4, y = 2, shape = "narrow" },
   ["MT_MOON_1F"] = { x = 25, y = 16, shape = "wide" },
   ["MT_MOON_B1F"] = { x = 4, y = 11, shape = "wide" },
