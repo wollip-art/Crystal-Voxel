@@ -184,9 +184,16 @@ end
 -- Whether a cell's box can reach the picture: false only when all eight
 -- corners are beyond the same side of the view. `m` is row-major world ->
 -- clip, and `curve` drops the far ground exactly as the shader does.
-local function visible(cell, m, ox, oz, curve)
+-- `cut` is the scene's viewport (Voxel3D.cull): a cell whose nearest point
+-- is outside its radius has nothing left to draw.
+local function visible(cell, m, ox, oz, curve, cut)
   local lo, hi = cell.lo, cell.hi
   local x0, x1, z0, z1 = lo[1] + ox, hi[1] + ox, lo[3] + oz, hi[3] + oz
+  if cut and not cut.rx then
+    local dx = math.max(x0 - cut.x, cut.x - x1, 0)
+    local dz = math.max(z0 - cut.z, cut.z - z1, 0)
+    if dx * dx + dz * dz > cut.r * cut.r then return false end
+  end
   local y0, y1 = lo[2], hi[2]
   if curve and curve.k > 0 then
     local dx = math.max(math.abs(x0 - curve.x), math.abs(x1 - curve.x))
@@ -212,7 +219,7 @@ end
 -- Draw with `shader` bound and its `model` matrix already sent. `clip` is
 -- the pass's world -> clip matrix (nil draws every cell); `model` may only
 -- be a translation for a cell to be skipped.
-function ModelBatch:draw(shader, texture, clip, model, curve)
+function ModelBatch:draw(shader, texture, clip, model, curve, cut)
   local g = love.graphics
   if self.loose then
     if texture and self.loose:getTexture() ~= texture then
@@ -226,7 +233,7 @@ function ModelBatch:draw(shader, texture, clip, model, curve)
   shader:send("instanced", 1)
   local ok, err = pcall(function()
     for _, cell in ipairs(self.cells) do
-      if not clip or visible(cell, clip, ox, oz, curve) then
+      if not clip or visible(cell, clip, ox, oz, curve, cut) then
         local mesh = cell.model.mesh
         -- one mesh serves every cell and map, so each draw says whose
         -- placements and whose colours it wears

@@ -53,7 +53,7 @@ local floor, sqrt, min, max = math.floor, math.sqrt, math.min, math.max
 local ForestAtmos = {}
 
 -- The viewport, as both shaders here take it (see Voxel3D.cull: the field
--- is set for a headset's diorama frame and for an orbit rung's window box,
+-- is set for a headset's diorama frame and for RENDER DIST's shorter rungs,
 -- and nil for every other, where kind 0 means "no cut"). Read through
 -- V.require rather than held as an upvalue because this file loads before
 -- Voxel3D on some paths.

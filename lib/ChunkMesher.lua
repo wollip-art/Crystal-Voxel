@@ -2009,9 +2009,13 @@ end
 -- door means rebuilding the whole neighbourhood on the way out -- a
 -- flat-world flash after every house. One set of history makes the
 -- round trip free while staying bounded at two neighbourhoods.
+--
+-- `exact` drops that history: RENDER DIST passes it when the player walked
+-- out of range of a map, which is not coming back through a door.
 local prevLive = {}
 
-function ChunkMesher.setLive(live)
+function ChunkMesher.setLive(live, exact)
+  if exact then prevLive = {} end
   for id, c in pairs(cache) do
     if not live[id] and not prevLive[id] then
       releaseEntry(c)
