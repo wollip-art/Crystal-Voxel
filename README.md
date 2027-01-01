@@ -60,11 +60,7 @@ In Gold, Silver and Crystal, choose **COLOR** in G1R's Options menu. **GEN 2** k
 
 Use **SHADER FX** and **SHADER FX 2** to layer presets over the finished frame. Both slots share G1R's shader folder. If the Windows downloader crashes, extract the [Libretro Slang shader pack](https://buildbot.libretro.com/assets/frontend/shaders_slang.zip) into `%APPDATA%\pokemon-love2d\shaders` for a standard installation. Preserve the folder structure so presets can find their dependencies. Reopen the shader menu to refresh the list.
 
-## Testing and bug reports
-
-Version 1.14.0-rc.1 is the last one confirmed on both Windows and iPad.
-Version 1.21.0 passed Lua and game compatibility checks on Windows.
-In-game testing is still pending.
+## Bug reports
 
 Please include the host version, device, map, camera mode, DAYTIME setting and
 a screenshot with any visual bug report. Leave out saves and ROMs.
