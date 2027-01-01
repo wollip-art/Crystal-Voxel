@@ -1759,5 +1759,6 @@ mod.hooks:wrap("ui.options.rows", function(next, game, rows)
 end)
 
 IdMigration.finish()
+V.require("AddonCompat").install()
 
 V.log:info("main.lua load complete")
